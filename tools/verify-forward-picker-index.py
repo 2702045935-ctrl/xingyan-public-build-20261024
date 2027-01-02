@@ -72,12 +72,16 @@ require(
     "private func sendSelected()" in picker
     and "withTaskGroup(of: (Int, Int).self)" in picker
     and "app.previewOutgoingMessage(" in picker
+    and "pickedOrder.first(where: { picked.contains($0) })" in picker
+    and "pickedOrder.append(id)" in picker
+    and "pickedOrder.removeAll { $0 == id }" in picker
+    and "app.presentChatAfterCardDismissal(target)" in picker
     and "onSent()\n        dismiss()" in picker
     and picker.index("onSent()\n        dismiss()")
         < picker.index("app.previewOutgoingMessage(")
     and "await app.loadChats()" in picker,
-    "forwarding must dismiss immediately, then publish optimistic multi-target "
-    "summaries and retain the existing ordered send path",
+    "forwarding must dismiss immediately, publish optimistic summaries, jump "
+    "to the first selected target and retain the ordered send path",
 )
 
 require(

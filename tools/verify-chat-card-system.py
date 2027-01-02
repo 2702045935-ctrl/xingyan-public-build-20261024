@@ -39,7 +39,7 @@ require(
     "private enum NativeChatCardMetrics" in CELL
     and "static var width: CGFloat { ChatMessageSurface.cardWidth }" in CELL
     and "static let richHeight: CGFloat = 106" in CELL
-    and "static let chatRecordHeight: CGFloat = 144" in CELL
+    and "static let chatRecordHeight: CGFloat = 164" in CELL
     and "static let simpleHeight: CGFloat = 58" in CELL
     and "let cardWidth = min(NativeChatCardMetrics.width, maxBubble)" in CELL,
     "every native file, record, invite, link and utility card must reuse "

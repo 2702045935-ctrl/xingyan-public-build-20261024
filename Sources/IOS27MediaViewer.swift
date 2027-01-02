@@ -1,5 +1,99 @@
 import SwiftUI
 import UIKit
+import Photos
+
+/// Bounded, sequential Photos export used by every multi-image viewer. Only
+/// one decoded image is retained at a time so large galleries cannot spike
+/// memory or block the main thread.
+enum PhotoAlbumBatchSaver {
+    static func requestAddAccess() async -> Bool {
+        let status = await PHPhotoLibrary.requestAuthorization(
+            for: .addOnly
+        )
+        return status == .authorized || status == .limited
+    }
+
+    /// Prefer the original file resource. Photos then imports the untouched
+    /// bytes without decoding every full-resolution picture in app memory.
+    static func save(path: String) async -> Bool {
+        if let local = LocalStore.localURL(path),
+           FileManager.default.fileExists(atPath: local.path) {
+            if await write(fileURL: local) {
+                return true
+            }
+            if let image = UIImage(contentsOfFile: local.path),
+               await write(image) {
+                return true
+            }
+        }
+
+        var remoteData: Data?
+        if let url = API.shared.assetURL(path) {
+            remoteData = try? await API.shared.imageData(url)
+        }
+        if remoteData == nil {
+            remoteData = await Task.detached(
+                priority: .userInitiated
+            ) {
+                LocalStore.read(path)
+            }.value
+        }
+        if let data = remoteData, !data.isEmpty {
+            let ext = (path as NSString).pathExtension.isEmpty
+                ? "jpg"
+                : (path as NSString).pathExtension.lowercased()
+            let temporary = FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "photo-save-\(UUID().uuidString).\(ext)"
+                )
+            defer { try? FileManager.default.removeItem(at: temporary) }
+            let written = await Task.detached(
+                priority: .userInitiated
+            ) {
+                (try? data.write(to: temporary, options: .atomic)) != nil
+            }.value
+            if written, await write(fileURL: temporary) {
+                return true
+            }
+            if let image = UIImage(data: data), await write(image) {
+                return true
+            }
+        }
+        guard let cached = ImageStore.shared.getBestAvailable(path) else {
+            return false
+        }
+        return await write(cached)
+    }
+
+    private static func write(fileURL: URL) async -> Bool {
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                let request = PHAssetCreationRequest.forAsset()
+                request.addResource(
+                    with: .photo,
+                    fileURL: fileURL,
+                    options: nil
+                )
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private static func write(_ image: UIImage) async -> Bool {
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAsset(
+                    from: image
+                )
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+}
 
 /// iOS 27 Photos-style full-screen media viewer. The image/video pixels stay
 /// edge-to-edge; navigation and actions are independent native Liquid Glass
@@ -23,6 +117,9 @@ struct IOS27PhotoPager: View {
     @State private var chromeVisible = false
     @State private var hideChromeTask: Task<Void, Never>?
     @State private var saved = false
+    @State private var savingOne = false
+    @State private var savingAll = false
+    @State private var savedMessage = ""
     @State private var showForward = false
     @State private var showShare = false
     @State private var shareItems: [Any] = []
@@ -142,7 +239,7 @@ struct IOS27PhotoPager: View {
                 VStack(spacing: 0) {
                     topBar
                     Spacer(minLength: 0)
-                    if saved {
+                    if saved || savingAll {
                         savedPill
                             .padding(.bottom, 10)
                             .transition(
@@ -275,6 +372,19 @@ struct IOS27PhotoPager: View {
                             systemImage: "arrowshape.turn.up.right"
                         )
                     }
+                    if paths.count > 1 {
+                        Button {
+                            saveAll()
+                        } label: {
+                            Label(
+                                "\(Tr("保存全部")) \(paths.count) "
+                                    + Tr("张"),
+                                systemImage: "photo.stack"
+                            )
+                        }
+                        .disabled(savingAll || savingOne)
+                    }
+                    Divider()
                     Button {
                         save(index)
                     } label: {
@@ -285,6 +395,7 @@ struct IOS27PhotoPager: View {
                                 : "arrow.down.to.line"
                         )
                     }
+                    .disabled(savingAll || savingOne)
                     Button {
                         shareCurrent()
                     } label: {
@@ -342,7 +453,11 @@ struct IOS27PhotoPager: View {
     }
 
     private var savedPill: some View {
-        Text(Tr("已保存到相册"))
+        Text(
+            savedMessage.isEmpty
+                ? Tr("已保存到相册")
+                : savedMessage
+        )
             .font(systemTextFont(
                 12.5,
                 .medium,
@@ -423,11 +538,26 @@ struct IOS27PhotoPager: View {
             ) {
                 shareCurrent()
             }
-            actionButton(
-                saved ? Tr("已保存") : Tr("保存"),
-                saved ? "checkmark" : "arrow.down.to.line"
-            ) {
-                save(index)
+            if paths.count > 1 {
+                actionButton(
+                    savingAll ? Tr("保存中") : Tr("保存全部"),
+                    savingAll ? "hourglass" : "photo.stack"
+                ) {
+                    saveAll()
+                }
+                .disabled(savingAll || savingOne)
+            } else {
+                actionButton(
+                    savingOne
+                        ? Tr("保存中")
+                        : (saved ? Tr("已保存") : Tr("保存")),
+                    savingOne
+                        ? "hourglass"
+                        : (saved ? "checkmark" : "arrow.down.to.line")
+                ) {
+                    save(index)
+                }
+                .disabled(savingOne || savingAll)
             }
             if let onOpenDetails {
                 actionButton(
@@ -514,24 +644,78 @@ struct IOS27PhotoPager: View {
     }
 
     private func save(_ i: Int) {
-        guard paths.indices.contains(i) else { return }
+        guard paths.indices.contains(i),
+              !savingOne,
+              !savingAll else { return }
         let path = paths[i]
+        savingOne = true
         Task {
-            var data = LocalStore.read(path)
-            if data == nil, let url = API.shared.assetURL(path) {
-                data = try? await API.shared.imageData(url)
-            }
-            guard let image = data.flatMap(UIImage.init(data:))
-                    ?? ImageStore.shared.getBestAvailable(path) else {
+            defer { savingOne = false }
+            guard await PhotoAlbumBatchSaver.requestAddAccess() else {
+                app.show(Tr("没有相册保存权限"))
                 return
             }
-            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+            guard await PhotoAlbumBatchSaver.save(path: path) else {
+                app.show(Tr("保存失败"))
+                return
+            }
+            savingOne = false
+            savedMessage = Tr("已保存到相册")
             withAnimation(.easeOut(duration: 0.18)) {
                 saved = true
             }
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             withAnimation(.easeOut(duration: 0.18)) {
                 saved = false
+                savedMessage = ""
+            }
+        }
+    }
+
+    private func saveAll() {
+        guard paths.count > 1,
+              !savingAll,
+              !savingOne else { return }
+        savingAll = true
+        savedMessage = "\(Tr("正在保存")) 0 / \(paths.count)"
+        Task {
+            guard await PhotoAlbumBatchSaver.requestAddAccess() else {
+                savingAll = false
+                savedMessage = ""
+                app.show(Tr("没有相册保存权限"))
+                return
+            }
+            var savedCount = 0
+            for (offset, path) in paths.enumerated() {
+                if Task.isCancelled { break }
+                savedMessage =
+                    "\(Tr("正在保存")) \(offset + 1) / \(paths.count)"
+                if await PhotoAlbumBatchSaver.save(path: path) {
+                    savedCount += 1
+                }
+            }
+            savingAll = false
+            guard savedCount > 0 else {
+                savedMessage = ""
+                app.show(Tr("保存失败"))
+                return
+            }
+            if savedCount == paths.count {
+                savedMessage =
+                    "\(Tr("已保存到相册")) \(savedCount) \(Tr("张"))"
+            } else {
+                savedMessage =
+                    "\(Tr("已保存到相册")) \(savedCount) / "
+                    + "\(paths.count) \(Tr("张"))"
+                app.show(Tr("部分照片保存失败，请重试"))
+            }
+            withAnimation(.easeOut(duration: 0.18)) {
+                saved = true
+            }
+            try? await Task.sleep(nanoseconds: 2_400_000_000)
+            withAnimation(.easeOut(duration: 0.18)) {
+                saved = false
+                savedMessage = ""
             }
         }
     }

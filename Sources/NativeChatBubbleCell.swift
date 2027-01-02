@@ -33,9 +33,9 @@ private enum NativeChatCardMetrics {
     static let linkPreview: CGFloat = 56
     static let simpleHeight: CGFloat = 58
     static let simpleIcon: CGFloat = 32
-    static let chatRecordHeight: CGFloat = 144
-    static let chatRecordFooterHeight: CGFloat = 34
-    static let chatRecordIcon: CGFloat = 36
+    static let chatRecordHeight: CGFloat = 164
+    static let chatRecordFooterHeight: CGFloat = 36
+    static let chatRecordIcon: CGFloat = 40
 }
 
 struct NativeChatBubbleModel {
@@ -274,9 +274,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let cardFooterChevron = UIImageView()
     private let titleLabel = UILabel()
     private let chatRecordMetaLabel = UILabel()
+    private let chatRecordPreviewSurface = UIView()
     private let bodyLabel = UILabel()
     private let bodyTextView = UITextView()
-    private let detailLabel = UILabel()
+    private let detailLabel = NativeInsetLabel()
     private let playView = UIImageView()
     private let systemLabel = NativeInsetLabel()
     private let progressView = UIProgressView(progressViewStyle: .default)
@@ -635,6 +636,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         chatRecordMetaLabel.numberOfLines = 1
         chatRecordMetaLabel.lineBreakMode = .byTruncatingTail
         chatRecordMetaLabel.isHidden = true
+        chatRecordPreviewSurface.isUserInteractionEnabled = false
+        chatRecordPreviewSurface.layer.cornerRadius = 10
+        chatRecordPreviewSurface.layer.cornerCurve = .continuous
+        chatRecordPreviewSurface.layer.borderWidth = 0.5
+        chatRecordPreviewSurface.isHidden = true
         bodyLabel.numberOfLines = 0
         bodyLabel.lineBreakMode = .byWordWrapping
         bodyLabel.backgroundColor = .clear
@@ -710,6 +716,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(cardFooter)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(chatRecordMetaLabel)
+        bubbleView.addSubview(chatRecordPreviewSurface)
         bubbleView.addSubview(bodyLabel)
         bubbleView.addSubview(bodyTextView)
         bubbleView.addSubview(detailLabel)
@@ -1462,6 +1469,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
         iconView.layer.borderWidth = 0
+        iconView.layer.borderColor = UIColor.clear.cgColor
         groupInviteAvatarView.isHidden = true
         groupInviteAvatarView.invalidate()
         inviterAvatarToken = UUID()
@@ -1489,6 +1497,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         chatRecordMetaLabel.isHidden = true
         chatRecordMetaLabel.text = nil
         chatRecordMetaLabel.attributedText = nil
+        chatRecordPreviewSurface.isHidden = true
+        chatRecordPreviewSurface.backgroundColor = .clear
+        chatRecordPreviewSurface.layer.borderColor = UIColor.clear.cgColor
+        detailLabel.contentInsets = .zero
+        detailLabel.backgroundColor = .clear
+        detailLabel.layer.cornerRadius = 0
+        detailLabel.layer.borderWidth = 0
+        detailLabel.layer.borderColor = UIColor.clear.cgColor
+        detailLabel.clipsToBounds = false
         liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
         bodyLabel.isHidden = true
@@ -1905,22 +1922,31 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 cardFooterAction.isHidden = true
             }
             if model.chatRecord {
-                let jade = UIColor(C.green)
+                let accent = UIColor(ChatTheme.link)
+                let previewFill = dark
+                    ? UIColor.white.withAlphaComponent(0.045)
+                    : UIColor(hex: 0xF4F5F7)
+                let previewEdge = dark
+                    ? UIColor.white.withAlphaComponent(0.075)
+                    : UIColor(hex: 0xE3E5E9)
                 iconView.isHidden = false
                 iconView.image = UIImage(
-                    systemName: "bubble.left.and.bubble.right.fill"
+                    systemName: "rectangle.stack.fill"
                 )
-                iconView.tintColor = jade
-                iconView.backgroundColor = jade.withAlphaComponent(
-                    dark ? 0.16 : 0.10
+                iconView.tintColor = accent
+                iconView.backgroundColor = accent.withAlphaComponent(
+                    dark ? 0.18 : 0.10
                 )
-                iconView.layer.cornerRadius = 11
+                iconView.layer.cornerRadius = 11.5
                 iconView.layer.cornerCurve = .continuous
+                iconView.layer.borderWidth = 0.55
+                iconView.layer.borderColor = accent
+                    .withAlphaComponent(dark ? 0.24 : 0.16).cgColor
                 imageView.isHidden = true
                 titleLabel.numberOfLines = 1
-                titleLabel.font = UIFontMetrics(forTextStyle: .subheadline)
+                titleLabel.font = UIFontMetrics(forTextStyle: .headline)
                     .scaledFont(
-                        for: .systemFont(ofSize: 15.5, weight: .semibold)
+                        for: .systemFont(ofSize: 16, weight: .semibold)
                     )
                 chatRecordMetaLabel.isHidden = false
                 let source = model.chatRecordSource.trimmingCharacters(
@@ -1928,31 +1954,60 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 )
                 chatRecordMetaLabel.text = source.isEmpty
                     ? Tr("聊天记录")
-                    : source
+                    : Tr("来自") + " " + source
+                chatRecordMetaLabel.font =
+                    UIFontMetrics(forTextStyle: .caption1)
+                    .scaledFont(
+                        for: .systemFont(
+                            ofSize: 11.5,
+                            weight: .medium
+                        )
+                    )
+                chatRecordMetaLabel.textColor = secondary
                 detailLabel.numberOfLines = 3
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
-                    .scaledFont(for: .systemFont(ofSize: 12.5, weight: .regular))
+                    .scaledFont(
+                        for: .systemFont(
+                            ofSize: 12.5,
+                            weight: .regular
+                        )
+                    )
                 detailLabel.textColor = UIColor(ChatTheme.secondary)
+                detailLabel.contentInsets = UIEdgeInsets(
+                    top: 5,
+                    left: 9,
+                    bottom: 5,
+                    right: 9
+                )
                 detailLabel.attributedText = Self.chatRecordPreviewText(
                     model.detail,
                     primary: primary,
                     secondary: secondary
                 )
-                cardFooter.backgroundColor = jade.withAlphaComponent(
-                    dark ? 0.07 : 0.045
-                )
-                cardFooterSymbol.tintColor = jade
-                cardFooterAction.backgroundColor = jade.withAlphaComponent(
-                    dark ? 0.18 : 0.10
-                )
+                chatRecordPreviewSurface.isHidden = false
+                chatRecordPreviewSurface.backgroundColor = previewFill
+                chatRecordPreviewSurface.layer.borderColor =
+                    previewEdge.cgColor
+                cardFooter.backgroundColor = .clear
+                cardFooterSeparator.backgroundColor =
+                    previewEdge
+                cardFooterSymbol.tintColor = accent
+                cardFooterAction.backgroundColor = .clear
                 cardFooterAction.font = UIFontMetrics(forTextStyle: .caption1)
                     .scaledFont(
-                        for: .systemFont(ofSize: 10.5, weight: .semibold)
+                        for: .systemFont(ofSize: 11.5, weight: .regular)
                     )
-                cardFooterAction.layer.cornerRadius = 10
-                cardFooterAction.clipsToBounds = true
-                cardFooterAction.textColor = jade
-                cardFooterAction.textAlignment = .center
+                cardFooterAction.layer.cornerRadius = 0
+                cardFooterAction.clipsToBounds = false
+                cardFooterAction.textColor = secondary
+                cardFooterAction.textAlignment = .right
+                cardFooterLabel.font = UIFontMetrics(forTextStyle: .caption1)
+                    .scaledFont(
+                        for: .systemFont(ofSize: 12, weight: .medium)
+                    )
+                cardFooterLabel.textColor = primary
+                cardFooterChevron.tintColor =
+                    secondary.withAlphaComponent(0.80)
             }
             if !model.footerTitle.isEmpty {
                 cardFooter.isHidden = false
@@ -2438,11 +2493,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 || model.style == .file)
         bubbleView.layer.shadowPath = path.cgPath
         bubbleView.layer.shadowColor = UIColor.black.cgColor
-        bubbleView.layer.shadowOpacity = materialBubble
-            ? (model.mine ? (dark ? 0.20 : 0.10) : 0)
-            : 0
-        bubbleView.layer.shadowRadius = 2.2
-        bubbleView.layer.shadowOffset = CGSize(width: 0, height: 1)
+        let elevatedRecordCard = model.chatRecord && !glassActive
+        if elevatedRecordCard {
+            bubbleView.layer.shadowOpacity = dark ? 0.18 : 0.065
+            bubbleView.layer.shadowRadius = 5
+            bubbleView.layer.shadowOffset = CGSize(width: 0, height: 2)
+        } else {
+            bubbleView.layer.shadowOpacity = materialBubble
+                ? (model.mine ? (dark ? 0.20 : 0.10) : 0)
+                : 0
+            bubbleView.layer.shadowRadius = 2.2
+            bubbleView.layer.shadowOffset = CGSize(width: 0, height: 1)
+        }
         if glassActive {
             bubbleGlassView.frame = bubbleView.bounds
             bubbleGlassView.layer.cornerRadius = min(
@@ -2663,6 +2725,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             progressView.frame = .zero
         case .card:
             chatRecordMetaLabel.frame = .zero
+            chatRecordPreviewSurface.frame = .zero
             if model.groupInvite == nil {
                 groupInviteAvatarView.frame = .zero
                 groupInviteInviterAvatarView.frame = .zero
@@ -2854,37 +2917,46 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         1,
                         bubbleView.bounds.height - recordFooterHeight
                     )
-                    let textX = inset
-                    let textWidth = max(1, bubbleView.bounds.width - inset * 2)
+                    let contentInset: CGFloat = 14
                     let iconSide = NativeChatCardMetrics.chatRecordIcon
                     iconView.frame = CGRect(
-                        x: 12,
-                        y: 10,
+                        x: contentInset,
+                        y: 12,
                         width: iconSide,
                         height: iconSide
                     )
-                    let textLeft = iconView.frame.maxX + 10
+                    let textLeft = iconView.frame.maxX + 12
                     let headingWidth = max(
                         1,
-                        bubbleView.bounds.width - textLeft - inset
+                        bubbleView.bounds.width - textLeft - contentInset
                     )
                     titleLabel.frame = CGRect(
                         x: textLeft,
-                        y: 8,
+                        y: 10,
                         width: headingWidth,
-                        height: 20
+                        height: 22
                     )
                     chatRecordMetaLabel.frame = CGRect(
                         x: textLeft,
-                        y: 28,
+                        y: 33,
                         width: headingWidth,
-                        height: 14
+                        height: 16
                     )
+                    let previewFrame = CGRect(
+                        x: contentInset,
+                        y: 60,
+                        width: max(
+                            1,
+                            bubbleView.bounds.width - contentInset * 2
+                        ),
+                        height: max(42, recordContentHeight - 68)
+                    )
+                    chatRecordPreviewSurface.frame = previewFrame
                     detailLabel.frame = CGRect(
-                        x: textX,
-                        y: 46,
-                        width: textWidth,
-                        height: max(28, recordContentHeight - 50)
+                        x: previewFrame.minX,
+                        y: previewFrame.minY,
+                        width: previewFrame.width,
+                        height: previewFrame.height
                     )
                     cardFooter.frame = CGRect(
                         x: 0,
@@ -2901,22 +2973,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     ]
                     cardFooter.clipsToBounds = true
                     cardFooterSeparator.frame = CGRect(
-                        x: 0,
+                        x: contentInset,
                         y: 0,
-                        width: cardFooter.bounds.width,
+                        width: max(
+                            1,
+                            cardFooter.bounds.width - contentInset * 2
+                        ),
                         height: 0.5
                     )
                     cardFooterIcon.frame = .zero
                     cardFooterSymbol.frame = CGRect(
-                        x: 12,
-                        y: 9,
+                        x: contentInset,
+                        y: 10,
                         width: 16,
                         height: 16
                     )
-                    let chevronX = cardFooter.bounds.width - 18
+                    let chevronX = cardFooter.bounds.width - 20
                     cardFooterChevron.frame = CGRect(
                         x: chevronX,
-                        y: 12,
+                        y: 13,
                         width: 5,
                         height: 10
                     )
@@ -2926,22 +3001,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                             .font: cardFooterAction.font as Any
                         ]).width
                     )
-                    let pillWidth = actionText.isEmpty
-                        ? 0
-                        : max(30, actionTextWidth + 16)
-                    cardFooterAction.frame = pillWidth > 0
-                        ? CGRect(
-                            x: chevronX - 8 - pillWidth,
-                            y: (recordFooterHeight - 20) / 2,
-                            width: pillWidth,
-                            height: 20
+                    cardFooterAction.frame = actionText.isEmpty
+                        ? .zero
+                        : CGRect(
+                            x: chevronX - 8 - actionTextWidth,
+                            y: 0,
+                            width: actionTextWidth,
+                            height: recordFooterHeight
                         )
-                        : .zero
-                    let labelWidth = pillWidth > 0
+                    let labelWidth = !actionText.isEmpty
                         ? max(1, cardFooterAction.frame.minX - 44)
                         : max(1, chevronX - 42)
                     cardFooterLabel.frame = CGRect(
-                        x: 38,
+                        x: 40,
                         y: 0,
                         width: labelWidth,
                         height: recordFooterHeight
@@ -3781,16 +3853,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             for: .systemFont(ofSize: 12.5, weight: .regular)
         )
         let nameFont = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .systemFont(ofSize: 12.5, weight: .semibold)
+            for: .systemFont(ofSize: 12, weight: .semibold)
         )
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
-        paragraph.lineSpacing = 2
+        paragraph.lineSpacing = 1.6
         let output = NSMutableAttributedString()
         let lines = raw.split(
             separator: "\n",
             omittingEmptySubsequences: false
-        ).prefix(3)
+        ).filter { !String($0).trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty }.prefix(3)
         for (index, value) in lines.enumerated() {
             let line = String(value)
             if let colon = line.firstIndex(where: {
@@ -3803,7 +3877,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     string: name + "：",
                     attributes: [
                         .font: nameFont,
-                        .foregroundColor: primary.withAlphaComponent(0.88),
+                        .foregroundColor: primary.withAlphaComponent(0.92),
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -3811,7 +3885,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     string: content,
                     attributes: [
                         .font: baseFont,
-                        .foregroundColor: secondary,
+                        .foregroundColor: secondary.withAlphaComponent(0.96),
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -3820,7 +3894,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     string: line,
                     attributes: [
                         .font: baseFont,
-                        .foregroundColor: secondary,
+                        .foregroundColor: secondary.withAlphaComponent(0.96),
                         .paragraphStyle: paragraph
                     ]
                 ))

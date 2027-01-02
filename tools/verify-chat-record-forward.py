@@ -83,17 +83,39 @@ require(
 require(
     "var chatRecordSource = \"\"" in CELL
     and "private let chatRecordMetaLabel = UILabel()" in CELL
+    and "private let chatRecordPreviewSurface = UIView()" in CELL
+    and "private let detailLabel = NativeInsetLabel()" in CELL
     and "private static func chatRecordPreviewText(" in CELL
-    and "bubble.left.and.bubble.right.fill" in CELL
-    and "static let chatRecordHeight: CGFloat = 144" in CELL
-    and "static let chatRecordFooterHeight: CGFloat = 34" in CELL
+    and 'systemName: "rectangle.stack.fill"' in CELL
+    and 'Tr("来自") + " " + source' in CELL
+    and "chatRecordPreviewSurface.frame = previewFrame" in CELL
+    and "detailLabel.contentInsets = UIEdgeInsets(" in CELL
+    and "static let chatRecordHeight: CGFloat = 164" in CELL
+    and "static let chatRecordFooterHeight: CGFloat = 36" in CELL
+    and "static let chatRecordIcon: CGFloat = 40" in CELL
     and "let recordFooterHeight =\n                        NativeChatCardMetrics.chatRecordFooterHeight"
     in CELL
-    and "let pillWidth = actionText.isEmpty" in CELL
-    and "cardFooterAction.backgroundColor = jade.withAlphaComponent(" in CELL
+    and "cardFooterAction.backgroundColor = .clear" in CELL
     and "model.chatRecordSource = snapshot.sourceName" in CHAT,
-    "the chat-record card must show a semantic icon tile, source line, "
-    "sender-weighted preview and compact count pill",
+    "the chat-record card must show a neutral iMessage surface, layered "
+    "icon tile, source line, inset sender-weighted preview and count footer",
+)
+require(
+    "private struct ChatRecordTranscriptRow" in RECORD
+    and "private struct ChatRecordTranscriptSection" in RECORD
+    and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in RECORD
+    and "TimeFmt.minutesBetween(" in RECORD
+    and "showsSenderName: isGroupConversation" in RECORD
+    and "showsTime: row.showsTime" in RECORD
+    and "alignment: mine ? .trailing : .leading" in RECORD
+    and "BubbleFill(" in RECORD
+    and "BubbleShape(" in RECORD
+    and "ChatRecordAlbum(paths: paths)" in RECORD
+    and "width: 136" in RECORD
+    and "fallbackName: headerTitle" in RECORD,
+    "opening a merged record must render a native chat transcript with "
+    "centered time separators, sender-aware bubbles, avatars, album media "
+    "and compact system-blue attachment cards",
 )
 require(
     "app.previewOutgoingMessage(" in (

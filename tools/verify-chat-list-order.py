@@ -10,6 +10,9 @@ NATIVE = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
 CARD = (ROOT / "Sources" / "NativeChatDeleteCard.swift").read_text(
     encoding="utf-8"
 )
+ROW_ORDER = (
+    ROOT / "Sources" / "ConversationRowOrderStore.swift"
+).read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -105,6 +108,29 @@ require(
     and "let ta = activity[$0.id] ?? .distantPast" in ORDER
     and "if ta != tb { return ta > tb }" in ORDER,
     "normal conversation order must depend only on stable activity, never transient rank fields",
+)
+require(
+    "func promoteToFront(_ chatId: String)" in ROW_ORDER
+    and "orderedChatIds.removeAll { $0 == chatId }" in ROW_ORDER
+    and "private func moveToFront(_ chatId: String) -> Bool" in ROW_ORDER
+    and "orderedChatIds.insert(chatId, at: 0)" in ROW_ORDER
+    and "activityDriven: Bool = false" in ROW_ORDER
+    and "activityLeaderStamp: String = \"\"" in ROW_ORDER
+    and "private struct ActivityCursor" in ROW_ORDER
+    and "activityCursor != nextCursor" in ROW_ORDER
+    and "_ = moveToFront(leader)" in ROW_ORDER
+    and "private func persistActivityLeader(" in ROW_ORDER
+    and "let tracksActivity = chatFilter == .all" in CHATS
+    and "activityDriven: tracksActivity" in CHATS
+    and "private func nativeConversationActivityStamp(" in CHATS
+    and "ConversationRowOrderStore.shared.promoteToFront(" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8")
+    and "promoteConversationForRecentActivity" not in APP,
+    "fresh outgoing or incoming activity must promote that ordinary "
+    "conversation to the first row in the presentation layer without "
+    "touching AppState, rebuilding the list or ignoring the user's saved "
+    "order for unchanged rows",
 )
 BADGE = APP.split("func refreshDotCounts()", 1)[1].split(
     "func rememberLastUser()", 1

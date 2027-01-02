@@ -4156,9 +4156,23 @@ struct ChatsView: View {
                 },
                 uniquingKeysWith: { first, _ in first }
             )
+            let baselineIds = baseline.compactMap { $0.chat?.id }
+            let tracksActivity = chatFilter == .all
+                && keyword.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty
+            let activityLeaderStamp: String
+            if tracksActivity, let leader = baseline.first?.chat {
+                activityLeaderStamp =
+                    nativeConversationActivityStamp(leader)
+            } else {
+                activityLeaderStamp = ""
+            }
             let orderedChatIds = ConversationRowOrderStore.shared
                 .resolvedOrder(
-                    for: baseline.compactMap { $0.chat?.id }
+                    for: baselineIds,
+                    activityDriven: tracksActivity,
+                    activityLeaderStamp: activityLeaderStamp
                 )
             regularEntries = orderedChatIds.compactMap { byChatId[$0] }
         }
@@ -4239,6 +4253,21 @@ struct ChatsView: View {
             signature: "\(L.tabH)-\(L.safeBottom)"
         ))
         return entries
+    }
+
+    private func nativeConversationActivityStamp(_ chat: Chat) -> String {
+        guard let message = chat.lastMessage else {
+            return "updated:" + (chat.updatedAt ?? "")
+        }
+        let id = (message.id ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !id.isEmpty { return "id:" + id }
+        if let seq = message.seq, seq > 0 { return "seq:\(seq)" }
+        let created = (message.createdAt ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return created.isEmpty
+            ? "updated:" + (chat.updatedAt ?? "")
+            : "at:" + created
     }
 
     private func commitConversationRowReorder(_ orderedEntryIDs: [String]) {

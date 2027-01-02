@@ -3459,6 +3459,7 @@ struct ChatDetailView: View {
 
     @State private var unreadPresentation = ChatUnreadPresentation()
     @State private var chatJumpCapsuleVisible = false
+    @State private var chatJumpTargetIsAbove = false
     @State private var chatJumpScrollHintShown = false
     @State private var chatJumpHideTask: Task<Void, Never>?
     @State private var exitConsumed = false
@@ -5038,15 +5039,28 @@ struct ChatDetailView: View {
                             }
                         } label: {
                             VStack(spacing: 2) {
-                                VStack(spacing: -7) {
-                                    Image(systemName: "chevron.down")
-                                    Image(systemName: "chevron.down")
-                                }
-                                .font(.system(
-                                    size: 11,
+                                Image(systemName: "chevron.down")
+                                    .font(.system(
+                                    size: 13,
                                     weight: .bold
                                 ))
+                                .rotationEffect(
+                                    .degrees(
+                                        chatUnreadJumpCount > 0
+                                            && chatJumpTargetIsAbove
+                                            ? 180 : 0
+                                    )
+                                )
                                 .symbolRenderingMode(.hierarchical)
+                                .animation(
+                                    reduceMotion
+                                        ? nil
+                                        : .interactiveSpring(
+                                            response: 0.28,
+                                            dampingFraction: 0.78
+                                        ),
+                                    value: chatJumpTargetIsAbove
+                                )
 
                                 Text(
                                     chatUnreadJumpCount > 0
@@ -5831,6 +5845,7 @@ struct ChatDetailView: View {
             ChatRecordDetailView(snapshot: snapshot) {
                 chatRecordPreview = nil
             }
+            .environmentObject(app)
         }
         .fullScreenCover(item: $groupInviteCard) { info in
             GroupInviteLandingView(info: info) { joined in
@@ -7677,7 +7692,8 @@ struct ChatDetailView: View {
             model.detail = snapshot.previewLines.joined(separator: "\n")
             model.footerTitle = Tr("聊天记录")
             model.footerSymbol = "bubble.left.and.bubble.right.fill"
-            model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
+            model.footerTrailing =
+                "\(snapshot.records.count) " + Tr("条消息")
             return model
         }
 
@@ -7909,7 +7925,8 @@ struct ChatDetailView: View {
                 model.detail = snapshot.previewLines.joined(separator: "\n")
                 model.footerTitle = Tr("聊天记录")
                 model.footerSymbol = "bubble.left.and.bubble.right.fill"
-                model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
+                model.footerTrailing =
+                    "\(snapshot.records.count) " + Tr("条消息")
             } else {
                 model.title = ChatRecordSnapshot.recoverTitle(message.body)
                     ?? Tr("聊天记录")
@@ -8789,10 +8806,22 @@ struct ChatDetailView: View {
 
     private func trackVisibleUnreadProgress(firstID: String,
                                             lastID: String) {
-        _ = firstID
         seedUnreadMessageIDsIfNeeded()
 
+        let currentTop = visibleMessageIndex(for: firstID)
         let currentBottom = visibleMessageIndex(for: lastID)
+        let firstUnread = unreadPresentation.messageIDs.compactMap {
+            msgIndex[$0]
+        }.min()
+        let targetIsAbove: Bool
+        if let firstUnread, let currentTop {
+            targetIsAbove = firstUnread < currentTop
+        } else {
+            targetIsAbove = false
+        }
+        if chatJumpTargetIsAbove != targetIsAbove {
+            chatJumpTargetIsAbove = targetIsAbove
+        }
 
         if unreadPresentation.hasUserScrolled,
            let currentBottom,

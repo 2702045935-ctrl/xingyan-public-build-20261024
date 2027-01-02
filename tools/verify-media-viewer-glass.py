@@ -107,6 +107,26 @@ require(
     "imagery so controls remain legible on every image brightness",
 )
 require(
+    "import Photos" in VIEWER
+    and "enum PhotoAlbumBatchSaver" in VIEWER
+    and "static func requestAddAccess() async -> Bool" in VIEWER
+    and "static func save(path: String) async -> Bool" in VIEWER
+    and "PHAssetCreationRequest.forAsset()" in VIEWER
+    and "request.addResource(" in VIEWER
+    and "PHPhotoLibrary.shared().performChanges" in VIEWER
+    and "private func saveAll()" in VIEWER
+    and VIEWER.count("PhotoAlbumBatchSaver.save(path: path)") >= 2
+    and "\"\\(Tr(\"正在保存\")) \\(offset + 1) / \\(paths.count)\""
+    in VIEWER
+    and 'systemImage: "photo.stack"' in VIEWER
+    and "private func saveAll()" in CORE
+    and "PhotoAlbumBatchSaver.requestAddAccess()" in CORE
+    and "PhotoAlbumBatchSaver.save(path: path)" in CORE
+    and "savingAll ? Tr(\"保存中\") : Tr(\"保存全部\")" in CORE,
+    "multi-image viewers must offer one-tap save-all through sequential "
+    "Photos export with add-only authorization and bounded image memory",
+)
+require(
     "private var messagesChatHeader: some View" in CHAT
     and "return ZStack(alignment: .top)" in CHAT
     and "messagesChatAvatar" in CHAT

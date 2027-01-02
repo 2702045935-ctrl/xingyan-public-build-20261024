@@ -250,8 +250,12 @@ require(
     and "hideAfter: 2_200_000_000" in CHAT
     and "chatJumpCapsuleVisible" in JUMP
     and 'Image(systemName: "chevron.down")' in JUMP
-    and JUMP.count('Image(systemName: "chevron.down")') == 2
-    and "VStack(spacing: -7)" in JUMP
+    and JUMP.count('Image(systemName: "chevron.down")') == 1
+    and ".rotationEffect(" in JUMP
+    and "chatJumpTargetIsAbove" in JUMP
+    and "let targetIsAbove: Bool" in CHAT
+    and "targetIsAbove = firstUnread < currentTop" in CHAT
+    and "chatJumpTargetIsAbove = targetIsAbove" in CHAT
     and "minWidth: 66" in JUMP
     and ".padding(.vertical, 4)" in JUMP
     and "chevron.up" not in JUMP
@@ -267,10 +271,10 @@ require(
     and ".padding(.bottom, chatFloatingControlBottomInset)" not in JUMP
     and "chatJumpWallShape" not in CHAT,
     "the chat jump control must appear only transiently after the reader "
-    "leaves the bottom or a new message arrives, matching WeChat timing, as one floating native glass capsule with "
-    "two same-direction down chevrons stacked vertically and an unread-count caption instead "
-    "of stacked up/down buttons, placed at the vertical center of the "
-    "right safe edge",
+    "leaves the bottom or a new message arrives as one floating native glass "
+    "capsule; its single arrow points toward the oldest unread message, "
+    "rotating down for newer messages and up for unread messages above the "
+    "visible viewport",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH

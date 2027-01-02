@@ -4224,6 +4224,9 @@ struct PhotoPager: View {
     @EnvironmentObject private var app: AppState
     @State private var index = 0
     @State private var saved = false
+    @State private var savingOne = false
+    @State private var savingAll = false
+    @State private var savedMessage = ""
     @State private var showForward = false
 
     @State private var shareItems: [Any] = []
@@ -4270,8 +4273,14 @@ struct PhotoPager: View {
 
                 if showActions { topBar }
                 Spacer(minLength: 0)
-                if saved || (!showActions && paths.count > 1) {
-                    Text(saved ? Tr("已保存到相册") : "\(index + 1) / \(paths.count)")
+                if saved || savingAll || (!showActions && paths.count > 1) {
+                    Text(
+                        savingAll || saved
+                            ? (savedMessage.isEmpty
+                                ? Tr("已保存到相册")
+                                : savedMessage)
+                            : "\(index + 1) / \(paths.count)"
+                    )
                         .font(pfExact(showActions ? 12.5 : 14, .medium))
                         .foregroundColor(.white.opacity(0.92))
                         .padding(.horizontal, 10)
@@ -4369,8 +4378,27 @@ struct PhotoPager: View {
         HStack(spacing: 2) {
             barButton(Tr("转发"), "arrowshape.turn.up.right") { showForward = true }
             barButton(Tr("分享"), "square.and.arrow.up") { shareCurrent() }
-            barButton(saved ? Tr("已保存") : Tr("保存"),
-                      saved ? "checkmark" : "arrow.down.to.line") { save(index) }
+            if paths.count > 1 {
+                barButton(
+                    savingAll ? Tr("保存中") : Tr("保存全部"),
+                    savingAll ? "hourglass" : "photo.stack"
+                ) {
+                    saveAll()
+                }
+                .disabled(savingAll || savingOne)
+            } else {
+                barButton(
+                    savingOne
+                        ? Tr("保存中")
+                        : (saved ? Tr("已保存") : Tr("保存")),
+                    savingOne
+                        ? "hourglass"
+                        : (saved ? "checkmark" : "arrow.down.to.line")
+                ) {
+                    save(index)
+                }
+                .disabled(savingOne || savingAll)
+            }
             if let onOpenDetails {
                 barButton(Tr("阅读模式"), "info.circle") {
                     onOpenDetails()
@@ -4441,9 +4469,12 @@ struct PhotoPager: View {
     }
 
     private func save(_ i: Int) {
-        guard i >= 0, i < paths.count else { return }
+        guard i >= 0, i < paths.count,
+              !savingOne, !savingAll else { return }
         let path = paths[i]
+        savingOne = true
         Task {
+            defer { savingOne = false }
             var data = LocalStore.read(path)
             if data == nil, let url = API.shared.assetURL(path) {
                 data = try? await API.shared.imageData(url)
@@ -4451,9 +4482,56 @@ struct PhotoPager: View {
             guard let img = data.flatMap(UIImage.init(data:))
                     ?? ImageStore.shared.getBestAvailable(path) else { return }
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
+            savingOne = false
+            savedMessage = Tr("已保存到相册")
             saved = true
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             saved = false
+            savedMessage = ""
+        }
+    }
+
+    private func saveAll() {
+        guard paths.count > 1,
+              !savingAll,
+              !savingOne else { return }
+        savingAll = true
+        savedMessage = "\(Tr("正在保存")) 0 / \(paths.count)"
+        Task {
+            guard await PhotoAlbumBatchSaver.requestAddAccess() else {
+                savingAll = false
+                savedMessage = ""
+                app.show(Tr("没有相册保存权限"))
+                return
+            }
+            var savedCount = 0
+            for (offset, path) in paths.enumerated() {
+                if Task.isCancelled { break }
+                savedMessage =
+                    "\(Tr("正在保存")) \(offset + 1) / \(paths.count)"
+                if await PhotoAlbumBatchSaver.save(path: path) {
+                    savedCount += 1
+                }
+            }
+            savingAll = false
+            guard savedCount > 0 else {
+                savedMessage = ""
+                app.show(Tr("保存失败"))
+                return
+            }
+            if savedCount == paths.count {
+                savedMessage =
+                    "\(Tr("已保存到相册")) \(savedCount) \(Tr("张"))"
+            } else {
+                savedMessage =
+                    "\(Tr("已保存到相册")) \(savedCount) / "
+                    + "\(paths.count) \(Tr("张"))"
+                app.show(Tr("部分照片保存失败，请重试"))
+            }
+            saved = true
+            try? await Task.sleep(nanoseconds: 2_400_000_000)
+            saved = false
+            savedMessage = ""
         }
     }
 

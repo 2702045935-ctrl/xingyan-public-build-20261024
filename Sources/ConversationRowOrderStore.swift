@@ -6,11 +6,17 @@ import Foundation
 /// service rows, filtering and the chat data kernel keep their existing
 /// ownership and ordering rules.
 final class ConversationRowOrderStore {
+    private struct ActivityCursor: Codable, Equatable {
+        var chatId: String
+        var stamp: String
+    }
+
     static let shared = ConversationRowOrderStore()
 
     private let defaults: UserDefaults
     private var owner = ""
     private var orderedChatIds: [String] = []
+    private var activityCursor: ActivityCursor?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -23,8 +29,16 @@ final class ConversationRowOrderStore {
         guard nextOwner != owner else { return }
         owner = nextOwner
         orderedChatIds = []
-        guard !nextOwner.isEmpty,
-              let data = defaults.data(forKey: storageKey(nextOwner)),
+        activityCursor = nil
+        guard !nextOwner.isEmpty else { return }
+        if let data = defaults.data(forKey: activityCursorKey(nextOwner)),
+           let decoded = try? JSONDecoder().decode(
+                ActivityCursor.self,
+                from: data
+           ) {
+            activityCursor = decoded
+        }
+        guard let data = defaults.data(forKey: storageKey(nextOwner)),
               let decoded = try? JSONDecoder().decode(
                 [String].self,
                 from: data
@@ -37,7 +51,11 @@ final class ConversationRowOrderStore {
     /// Applies the saved order to the rows that are visible in the current
     /// filter. Newly discovered chats enter above the saved region so they are
     /// never hidden behind an old manual arrangement.
-    func resolvedOrder(for baselineChatIds: [String]) -> [String] {
+    func resolvedOrder(
+        for baselineChatIds: [String],
+        activityDriven: Bool = false,
+        activityLeaderStamp: String = ""
+    ) -> [String] {
         let baseline = unique(baselineChatIds)
         guard !baseline.isEmpty else { return [] }
         if orderedChatIds.isEmpty {
@@ -45,13 +63,68 @@ final class ConversationRowOrderStore {
             // can then update only its visible slots without disturbing rows
             // hidden by that filter.
             orderedChatIds = baseline
+            if activityDriven {
+                persistActivityLeader(
+                    chatId: baseline.first ?? "",
+                    stamp: activityLeaderStamp
+                )
+            }
             return baseline
+        }
+        if activityDriven,
+           let leader = baseline.first {
+            let nextCursor = ActivityCursor(
+                chatId: leader,
+                stamp: activityLeaderStamp
+            )
+            let activityChanged = activityCursor != nil
+                && activityCursor != nextCursor
+            if activityChanged, orderedChatIds.contains(leader) {
+                _ = moveToFront(leader)
+                persist()
+            }
+            persistActivityLeader(
+                chatId: leader,
+                stamp: activityLeaderStamp
+            )
         }
         let visible = Set(baseline)
         let known = orderedChatIds.filter(visible.contains)
         let knownSet = Set(known)
         let fresh = baseline.filter { !knownSet.contains($0) }
         return fresh + known
+    }
+
+    /// A conversation with fresh activity always returns to the head of the
+    /// ordinary conversation run, even after the user arranged rows by hand.
+    /// The seed guard keeps a cold deep-open from replacing the complete order
+    /// with a one-item list; once seeded, this is one remove/insert and one
+    /// small defaults write.
+    func promoteToFront(_ chatId: String) {
+        let clean = chatId.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !clean.isEmpty, !orderedChatIds.isEmpty else { return }
+        guard moveToFront(clean) else { return }
+        persist()
+    }
+
+    private func moveToFront(_ chatId: String) -> Bool {
+        let before = orderedChatIds
+        orderedChatIds.removeAll { $0 == chatId }
+        orderedChatIds.insert(chatId, at: 0)
+        return orderedChatIds != before
+    }
+
+    private func persistActivityLeader(chatId: String, stamp: String) {
+        let next = ActivityCursor(chatId: chatId, stamp: stamp)
+        guard activityCursor != next else { return }
+        activityCursor = next
+        guard !owner.isEmpty,
+              let data = try? JSONEncoder().encode(next) else {
+            return
+        }
+        defaults.set(data, forKey: activityCursorKey(owner))
     }
 
     /// Commits the result of one native drag session.
@@ -104,6 +177,10 @@ final class ConversationRowOrderStore {
 
     private func storageKey(_ userId: String) -> String {
         "chris.conversationRowOrder." + userId
+    }
+
+    private func activityCursorKey(_ userId: String) -> String {
+        "chris.conversationRowActivity." + userId
     }
 
     private func persist() {

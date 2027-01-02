@@ -348,64 +348,181 @@ private enum AnyJSON: Codable {
     }
 }
 
+private struct ChatRecordTranscriptRow: Identifiable {
+    let id: String
+    let record: ChatRecordEntry
+    let showsTime: Bool
+}
+
+private struct ChatRecordTranscriptSection: Identifiable {
+    let date: String
+    var rows: [ChatRecordTranscriptRow]
+
+    var id: String { date }
+}
+
 struct ChatRecordDetailView: View {
     let snapshot: ChatRecordSnapshot
     let onClose: () -> Void
 
-    private var rows: [(date: String, records: [ChatRecordEntry])] {
-        var order: [String] = []
-        var groups: [String: [ChatRecordEntry]] = [:]
-        for record in snapshot.records {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var scheme
+
+    private var rows: [ChatRecordTranscriptSection] {
+        var sections: [ChatRecordTranscriptSection] = []
+        var previous: ChatRecordEntry?
+        var previousDate = ""
+        for (index, record) in snapshot.records.enumerated() {
             let date = Self.dayLabel(record.createdAt)
-            if groups[date] == nil {
-                groups[date] = []
-                order.append(date)
+            let showsTime: Bool
+            if let previous {
+                showsTime = date != previousDate
+                    || TimeFmt.minutesBetween(
+                        previous.createdAt,
+                        record.createdAt
+                    ) >= 5
+            } else {
+                showsTime = true
             }
-            groups[date]?.append(record)
+            let row = ChatRecordTranscriptRow(
+                id: "\(date)-\(index)-\(record.id)",
+                record: record,
+                showsTime: showsTime
+            )
+            if sections.last?.date == date {
+                sections[sections.count - 1].rows.append(row)
+            } else {
+                sections.append(
+                    ChatRecordTranscriptSection(
+                        date: date,
+                        rows: [row]
+                    )
+                )
+            }
+            previous = record
+            previousDate = date
         }
-        return order.map { ($0, groups[$0] ?? []) }
+        return sections
+    }
+
+    private var isGroupConversation: Bool {
+        let myId = app.me?.id ?? ""
+        let otherSenderIds = Set(
+            snapshot.records.compactMap { record -> String? in
+                let id = record.senderId.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                guard !id.isEmpty, id != myId else { return nil }
+                return id
+            }
+        )
+        return otherSenderIds.count > 1
+            || snapshot.title.contains("群")
+            || snapshot.title.localizedCaseInsensitiveContains("group")
+    }
+
+    private var heroAvatarPath: String {
+        let myId = app.me?.id ?? ""
+        return snapshot.records.first(where: {
+            $0.senderId != myId && !$0.senderAvatar.isEmpty
+        })?.senderAvatar
+            ?? snapshot.records.first(where: {
+                !$0.senderAvatar.isEmpty
+            })?.senderAvatar
+            ?? ""
+    }
+
+    private var headerTitle: String {
+        let source = snapshot.sourceName.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return source.isEmpty ? snapshot.title : source
+    }
+
+    private var headerDetail: String {
+        var parts: [String] = []
+        if headerTitle != snapshot.title, !snapshot.title.isEmpty {
+            parts.append(snapshot.title)
+        }
+        parts.append("\(snapshot.records.count) " + Tr("条消息"))
+        return parts.joined(separator: " · ")
+    }
+
+    private func isMine(_ record: ChatRecordEntry) -> Bool {
+        guard let myId = app.me?.id, !myId.isEmpty else { return false }
+        return record.senderId == myId
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("聊天记录"), back: onClose)
+        ZStack {
+            ChatDefaultWallpaper(preset: ChatTheme.preset)
+                .ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 0) {
-                    header
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, group in
-                        Text(group.date)
-                            .font(systemTextFont(
-                                11.5,
-                                .medium,
-                                relativeTo: .caption1
-                            ))
-                            .foregroundStyle(C.subLabel)
-                            .padding(.top, 16)
-                            .padding(.bottom, 8)
+            VStack(spacing: 0) {
+                NavBar(title: Tr("聊天记录"), back: onClose)
 
-                        ForEach(group.records) { record in
-                            ChatRecordDetailRow(record: record)
-                            HairLine(inset: 58)
-                                .padding(.leading, 52)
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(spacing: 0) {
+                        header
+                        ForEach(rows) { section in
+                            Text(section.date)
+                                .font(systemTextFont(
+                                    11.5,
+                                    .semibold,
+                                    relativeTo: .footnote
+                                ))
+                                .foregroundStyle(ChatTheme.secondary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 24)
+                                .background {
+                                    Capsule(style: .continuous)
+                                        .fill(
+                                            Color.dyn(
+                                                0xF7F7F9,
+                                                0x18181B
+                                            )
+                                            .opacity(0.86)
+                                        )
+                                        .overlay {
+                                            Capsule(style: .continuous)
+                                                .stroke(
+                                                    ChatTheme.separator
+                                                        .opacity(0.46),
+                                                    lineWidth: 0.5
+                                                )
+                                        }
+                                }
+                                .padding(.top, 18)
+                                .padding(.bottom, 12)
+                                .frame(maxWidth: .infinity)
+
+                            ForEach(section.rows) { row in
+                                ChatRecordBubbleRow(
+                                    record: row.record,
+                                    mine: isMine(row.record),
+                                    showsSenderName: isGroupConversation,
+                                    showsTime: row.showsTime
+                                )
+                                .padding(.bottom, 4)
+                            }
                         }
-                    }
 
-                    HStack(spacing: 6) {
-                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                        HStack(spacing: 6) {
+                            Image(
+                                systemName:
+                                    "bubble.left.and.bubble.right.fill"
+                            )
                             .font(.system(size: 11, weight: .semibold))
-                        Text(Tr("聊天记录"))
-                            .font(pf(11.5, .medium))
+                            Text(Tr("聊天记录"))
+                                .font(pf(11.5, .medium))
+                        }
+                        .foregroundStyle(ChatTheme.secondary)
+                        .padding(.vertical, 24)
                     }
-                    .foregroundStyle(C.subLabel)
-                    .padding(.vertical, 24)
+                    .padding(.bottom, max(24, L.safeBottom))
                 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, max(24, L.safeBottom))
             }
-            .background(C.pageBg)
         }
-        .background(C.pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack(onBack: onClose)
         .hidesTabBar()
@@ -413,29 +530,61 @@ struct ChatRecordDetailView: View {
 
     private var header: some View {
         VStack(spacing: 7) {
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(OrbitTheme.jade)
-                .frame(width: 48, height: 48)
-                .background(
-                    Circle().fill(OrbitTheme.jade.opacity(0.11))
+            if isGroupConversation {
+                Image(systemName: "rectangle.stack.fill")
+                    .font(.system(size: 21, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(ChatTheme.link)
+                    .frame(width: 56, height: 56)
+                    .background {
+                        Circle()
+                            .fill(ChatTheme.bubbleOther)
+                            .overlay {
+                                Circle()
+                                    .stroke(
+                                        ChatTheme.separator.opacity(0.55),
+                                        lineWidth: 0.6
+                                    )
+                            }
+                            .shadow(
+                                color: .black.opacity(
+                                    scheme == .dark ? 0.22 : 0.08
+                                ),
+                                radius: 9,
+                                y: 3
+                            )
+                    }
+            } else {
+                Avatar(
+                    path: heroAvatarPath,
+                    size: 56,
+                    radius: 28,
+                    circle: true,
+                    fallbackName: headerTitle
                 )
-            Text(snapshot.title)
+                .shadow(
+                    color: .black.opacity(
+                        scheme == .dark ? 0.24 : 0.10
+                    ),
+                    radius: 9,
+                    y: 3
+                )
+            }
+
+            Text(headerTitle)
                 .font(pf(18, .semibold))
                 .foregroundStyle(C.label)
                 .multilineTextAlignment(.center)
-            Text(
-                snapshot.sourceName
-                    + " · "
-                    + "\(snapshot.records.count)"
-                    + Tr(" 条消息")
-            )
-            .font(pf(12))
-            .foregroundStyle(C.subLabel)
+                .lineLimit(2)
+            Text(headerDetail)
+                .font(pf(12, .medium))
+                .foregroundStyle(ChatTheme.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 20)
-        .padding(.bottom, 10)
+        .padding(.top, 18)
+        .padding(.bottom, 4)
     }
 
     private static func dayLabel(_ raw: String) -> String {
@@ -444,39 +593,126 @@ struct ChatRecordDetailView: View {
     }
 }
 
-private struct ChatRecordDetailRow: View {
+private struct ChatRecordBubbleRow: View {
     let record: ChatRecordEntry
+    let mine: Bool
+    let showsSenderName: Bool
+    let showsTime: Bool
+
+    private var usesBubble: Bool {
+        record.kind == "text" || record.kind == "note"
+    }
+
+    private var bubbleInk: Color {
+        mine ? ChatTheme.mineInk : ChatTheme.ink
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Avatar(
-                path: record.senderAvatar,
-                size: 34,
-                radius: 17,
-                circle: true
-            )
+        VStack(spacing: 9) {
+            if showsTime, !Self.clock(record.createdAt).isEmpty {
+                Text(Self.clock(record.createdAt))
+                    .font(systemTextFont(
+                        11.5,
+                        .medium,
+                        relativeTo: .caption1
+                    ))
+                    .foregroundStyle(ChatTheme.secondary)
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .frame(height: 24)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(
+                                Color.dyn(0xF7F7F9, 0x18181B)
+                                    .opacity(0.88)
+                            )
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .stroke(
+                                        ChatTheme.separator.opacity(0.42),
+                                        lineWidth: 0.5
+                                    )
+                            }
+                    }
+            }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(record.senderName)
-                        .font(systemTextFont(
-                            11.5,
-                            .medium,
-                            relativeTo: .caption1
-                        ))
-                        .foregroundStyle(C.subLabel)
-                        .lineLimit(1)
-                    Text(Self.clock(record.createdAt))
-                        .font(pf(10))
-                        .foregroundStyle(C.time.opacity(0.72))
-                        .monospacedDigit()
+            HStack(alignment: .top, spacing: 8) {
+                if mine { Spacer(minLength: 44) }
+
+                if !mine {
+                    Avatar(
+                        path: record.senderAvatar,
+                        size: 36,
+                        radius: 18,
+                        circle: true,
+                        fallbackName: record.senderName
+                    )
                 }
 
-                content
+                VStack(
+                    alignment: mine ? .trailing : .leading,
+                    spacing: 3
+                ) {
+                    let senderName = record.senderName
+                        .trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        )
+                    if !mine, showsSenderName, !senderName.isEmpty {
+                        Text(senderName)
+                            .font(systemTextFont(
+                                11.5,
+                                .medium,
+                                relativeTo: .caption1
+                            ))
+                            .foregroundStyle(ChatTheme.secondary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 3)
+                    }
+
+                    messageBody
+                }
+
+                if mine {
+                    Avatar(
+                        path: record.senderAvatar,
+                        size: 36,
+                        radius: 18,
+                        circle: true,
+                        fallbackName: record.senderName
+                    )
+                } else {
+                    Spacer(minLength: 44)
+                }
             }
-            Spacer(minLength: 4)
         }
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(
+            maxWidth: .infinity,
+            alignment: mine ? .trailing : .leading
+        )
+    }
+
+    @ViewBuilder
+    private var messageBody: some View {
+        if usesBubble {
+            content
+                .padding(.horizontal, 13)
+                .padding(.vertical, 9)
+                .background {
+                    BubbleFill(
+                        mine: mine,
+                        tail: false
+                    )
+                }
+                .clipShape(
+                    BubbleShape(
+                        mine: mine,
+                        tail: false
+                    )
+                )
+        } else {
+            content
+        }
     }
 
     @ViewBuilder
@@ -485,18 +721,14 @@ private struct ChatRecordDetailRow: View {
         case "text":
             Text(record.content)
                 .font(pf(L.chatFontSize))
-                .foregroundStyle(C.label)
+                .foregroundStyle(bubbleInk)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         case "image":
             ChatRecordImage(path: record.content)
         case "images":
             let paths = Self.strings(record.content, key: "paths")
-            HStack(spacing: 5) {
-                ForEach(Array(paths.prefix(3).enumerated()), id: \.offset) { _, path in
-                    ChatRecordImage(path: path)
-                }
-            }
+            ChatRecordAlbum(paths: paths)
         case "video", "livephoto":
             let path = Self.string(record.content, key: "cover")
                 ?? Self.string(record.content, key: "url")
@@ -522,7 +754,8 @@ private struct ChatRecordDetailRow: View {
             ChatRecordLabel(
                 symbol: "waveform",
                 title: "\(max(1, seconds))″",
-                detail: Tr("语音")
+                detail: Tr("语音"),
+                width: 136
             )
         case "location":
             ChatRecordLabel(
@@ -606,7 +839,7 @@ private struct ChatRecordDetailRow: View {
         case "note":
             Text(record.content)
                 .font(pf(L.chatFontSize))
-                .foregroundStyle(C.label)
+                .foregroundStyle(bubbleInk)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         case "chat_record":
@@ -615,7 +848,7 @@ private struct ChatRecordDetailRow: View {
                 symbol: "bubble.left.and.bubble.right.fill",
                 title: nested?.title ?? Tr("聊天记录"),
                 detail: nested.map {
-                    "\($0.records.count)" + Tr("条消息")
+                    "\($0.records.count) " + Tr("条消息")
                 } ?? ChatRecordSnapshot.kindLabel(record.kind)
             )
         default:
@@ -682,8 +915,89 @@ private struct ChatRecordImage: View {
             RemoteImage(path: path, mode: .fill, maxSide: 420)
                 .frame(width: 142, height: 108)
                 .clipShape(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(
+                        cornerRadius: 16,
+                        style: .continuous
+                    )
                 )
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: 16,
+                        style: .continuous
+                    )
+                    .stroke(
+                        Color.white.opacity(0.10),
+                        lineWidth: 0.5
+                    )
+                }
+        }
+    }
+}
+
+private struct ChatRecordAlbum: View {
+    let paths: [String]
+
+    var body: some View {
+        let clean = Array(
+            paths.filter { !$0.isEmpty }.prefix(3)
+        )
+        if clean.isEmpty {
+            ChatRecordLabel(
+                symbol: "photo",
+                title: Tr("图片"),
+                detail: "",
+                width: 136
+            )
+        } else if clean.count == 1 {
+            ChatRecordImage(path: clean[0])
+        } else {
+            let side: CGFloat = clean.count == 2 ? 102 : 68
+            HStack(spacing: 4) {
+                ForEach(
+                    Array(clean.enumerated()),
+                    id: \.offset
+                ) { index, path in
+                    ZStack {
+                        RemoteImage(
+                            path: path,
+                            mode: .fill,
+                            maxSide: 320
+                        )
+                        if index == 2, paths.count > 3 {
+                            Color.black.opacity(0.40)
+                            Text("+\(paths.count - 3)")
+                                .font(pf(17, .semibold))
+                                .foregroundStyle(.white)
+                                .monospacedDigit()
+                        }
+                    }
+                    .frame(width: side, height: side)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                        .stroke(
+                            Color.white.opacity(0.10),
+                            lineWidth: 0.5
+                        )
+                    }
+                }
+            }
+            .padding(3)
+            .background(
+                Color(uiColor: .secondarySystemFill),
+                in: RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+            )
         }
     }
 }
@@ -692,35 +1006,54 @@ private struct ChatRecordLabel: View {
     let symbol: String
     let title: String
     let detail: String
+    var width: CGFloat = 228
 
     var body: some View {
+        let resolvedWidth = min(width, max(132, L.width - 122))
         HStack(spacing: 10) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(OrbitTheme.jade)
+                .foregroundStyle(ChatTheme.link)
                 .frame(width: 34, height: 34)
                 .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(OrbitTheme.jade.opacity(0.10))
+                    RoundedRectangle(
+                        cornerRadius: 10,
+                        style: .continuous
+                    )
+                    .fill(ChatTheme.link.opacity(0.11))
                 )
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(pf(14, .medium))
-                    .foregroundStyle(C.label)
+                    .font(pf(14, .semibold))
+                    .foregroundStyle(ChatTheme.ink)
                     .lineLimit(2)
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(pf(11))
-                        .foregroundStyle(C.subLabel)
+                        .font(pf(11, .medium))
+                        .foregroundStyle(ChatTheme.secondary)
                         .lineLimit(1)
                 }
             }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 11)
-        .frame(height: 56)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(C.cardBg)
-        )
+        .frame(width: resolvedWidth, height: 56)
+        .background {
+            RoundedRectangle(
+                cornerRadius: 16,
+                style: .continuous
+            )
+            .fill(ChatTheme.bubbleOther)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+                .stroke(
+                    Color(uiColor: .separator).opacity(0.42),
+                    lineWidth: 0.5
+                )
+            }
+        }
     }
 }

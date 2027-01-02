@@ -270,6 +270,7 @@ struct ForwardPickerView: View {
     @State private var keyword = ""
     @State private var sending = false
     @State private var picked: Set<String> = []
+    @State private var pickedOrder: [String] = []
     @State private var sections: [ForwardPickerSection] = []
     @State private var directoryReady = false
     @State private var activeLetter: String?
@@ -616,6 +617,7 @@ struct ForwardPickerView: View {
                         reduceMotion ? nil : .easeOut(duration: 0.18)
                     ) {
                         picked.removeAll()
+                        pickedOrder.removeAll()
                     }
                 } label: {
                     Text(Tr("清除"))
@@ -861,7 +863,13 @@ struct ForwardPickerView: View {
         withAnimation(
             reduceMotion ? nil : .easeOut(duration: 0.14)
         ) {
-            if picked.contains(id) { picked.remove(id) } else { picked.insert(id) }
+            if picked.contains(id) {
+                picked.remove(id)
+                pickedOrder.removeAll { $0 == id }
+            } else {
+                picked.insert(id)
+                pickedOrder.append(id)
+            }
         }
     }
 
@@ -933,6 +941,10 @@ struct ForwardPickerView: View {
         let payloads = uniqueItems
         guard !targets.isEmpty, !payloads.isEmpty else { return }
         sending = true
+        let firstTargetId =
+            pickedOrder.first(where: { picked.contains($0) })
+            ?? targets.first?.id
+            ?? ""
         let targetIds = targets.map(\.id)
         var plans: [ForwardSendPlan] = []
         plans.reserveCapacity(targets.count)
@@ -969,6 +981,26 @@ struct ForwardPickerView: View {
                         kind: item.kind,
                         content: item.content
                     )
+                }
+            }
+            if !firstTargetId.isEmpty {
+                if let userId = app.me?.id, !userId.isEmpty {
+                    ConversationRowOrderStore.shared.bind(
+                        userId: userId
+                    )
+                    ConversationRowOrderStore.shared.promoteToFront(
+                        firstTargetId
+                    )
+                }
+                Task { @MainActor [app] in
+                    try? await Task.sleep(
+                        nanoseconds: 260_000_000
+                    )
+                    guard !Task.isCancelled,
+                          let target = app.chats.first(where: {
+                              $0.id == firstTargetId
+                          }) else { return }
+                    app.presentChatAfterCardDismissal(target)
                 }
             }
             var delivered = 0
