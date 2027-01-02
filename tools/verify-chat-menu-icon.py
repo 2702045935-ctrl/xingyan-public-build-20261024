@@ -89,12 +89,13 @@ require(
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW
     and "static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)" in VIEW
-    and "size: presentation.iconSize" in VIEW
-    and "weight: .semibold" in VIEW
-    and "size: presentation.textSize" in VIEW
-    and "weight: presentation.textWeight" in VIEW,
-    "chat chrome icons must use the restrained iOS 27 icon hierarchy with "
-    "one shared compact/expanded/prominent search typography scale",
+    and 'Image(systemName: "magnifyingglass")' in VIEW
+    and ".font(.system(size: 17, weight: .semibold))" in VIEW
+    and "showSearch = true" in VIEW
+    and "IOS27ConversationSearchControl" not in VIEW
+    and "chatsSearchBar" not in VIEW,
+    "chat chrome icons must use the restrained iOS 27 icon hierarchy, with "
+    "conversation search consolidated into one 17pt semibold top control",
 )
 require(
     'symbol: "square.and.pencil"' in VIEW

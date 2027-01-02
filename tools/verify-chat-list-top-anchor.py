@@ -73,16 +73,13 @@ require(
     "let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()" in CHATS
     and "let rawEntries = hasInitializedChatCache" in CHATS
     and "nativeChatEntries(snapshot)" in CHATS
-    and "let visibleEntries =\n"
-        "                landscape\n"
-        "                && landscapeSplitActive\n"
-        "                && !StressChatWindow.isActive\n"
-        "                ? rawEntries.filter { $0.id != \"search\" }\n"
-        "                : rawEntries" in CHATS
-    and "items: visibleEntries" in CHATS,
+    and "id: \"top\",\n                kind: .top" in CHATS
+    and "id: \"search\",\n                kind: .search" not in CHATS
+    and "items: rawEntries," in CHATS
+    and "case .search" not in CHATS,
     "the portrait search anchor and rows must exist in the first rendered "
-    "list frame, while only the landscape split hides the embedded anchor "
-    "in favour of its floating iMessage search field",
+    "list frame through one non-removable top spacer, while search is exposed "
+    "only from the header control and never as a list row",
 )
 require(
     "python3 tools/verify-chat-list-top-anchor.py" in WORKFLOW,

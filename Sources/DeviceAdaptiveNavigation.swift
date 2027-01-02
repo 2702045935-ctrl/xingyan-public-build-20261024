@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum DeviceAdaptiveMetrics {
-    static let padRailWidth: CGFloat = 76
+    static let padRailWidth: CGFloat = 72
 }
 
 enum DeviceAdaptiveCapabilities {
@@ -207,19 +207,19 @@ struct DeviceNavigationRail: View {
 
     private var railFill: Color {
         scheme == .dark
-            ? Color(hex: 0x101214)
-            : Color(hex: 0xF7F7FA)
+            ? Color(hex: 0x111214)
+            : Color(hex: 0xF5F5F8)
     }
 
     private var selectionFill: Color {
         Color(uiColor: .systemBlue).opacity(
-            scheme == .dark ? 0.20 : 0.12
+            scheme == .dark ? 0.18 : 0.10
         )
     }
 
     private var selectionStroke: Color {
         Color(uiColor: .systemBlue).opacity(
-            scheme == .dark ? 0.30 : 0.20
+            scheme == .dark ? 0.22 : 0.14
         )
     }
 
@@ -229,18 +229,18 @@ struct DeviceNavigationRail: View {
 
     private var inactiveInk: Color {
         scheme == .dark
-            ? Color.white.opacity(0.58)
-            : Color(hex: 0x74777D)
+            ? Color.white.opacity(0.54)
+            : Color(hex: 0x73767C)
     }
 
     private var capsuleTint: Color {
         scheme == .dark
-            ? Color.white.opacity(0.055)
-            : Color.white.opacity(0.16)
+            ? Color.white.opacity(0.04)
+            : Color.white.opacity(0.10)
     }
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             railItems
 
             if returnCenter.tab == selection,
@@ -248,23 +248,23 @@ struct DeviceNavigationRail: View {
                 Rectangle()
                     .fill(
                         scheme == .dark
-                            ? Color.white.opacity(0.10)
-                            : Color.black.opacity(0.08)
+                            ? Color.white.opacity(0.08)
+                            : Color.black.opacity(0.06)
                     )
-                    .frame(width: 32, height: 0.5)
-                    .padding(.vertical, 2)
+                    .frame(width: 28, height: 0.5)
+                    .padding(.vertical, 1)
                     .accessibilityHidden(true)
 
                 railBackButton(action: back)
             }
         }
-        .padding(6)
-        .frame(width: 68)
+        .padding(5)
+        .frame(width: 64)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(
                     RoundedRectangle(
-                        cornerRadius: 34,
+                        cornerRadius: 32,
                         style: .continuous
                     )
                 ),
@@ -272,42 +272,42 @@ struct DeviceNavigationRail: View {
                 showsEdge: true,
                 clear: true,
                 tint: capsuleTint,
-                veilStrength: 0.18
+                veilStrength: 0.14
             )
         }
         .clipShape(
             RoundedRectangle(
-                cornerRadius: 34,
+                cornerRadius: 32,
                 style: .continuous
             )
         )
         .overlay {
             RoundedRectangle(
-                cornerRadius: 34,
+                cornerRadius: 32,
                 style: .continuous
             )
             .stroke(
                 LinearGradient(
                     colors: [
                         Color.white.opacity(
-                            scheme == .dark ? 0.24 : 0.86
+                            scheme == .dark ? 0.18 : 0.72
                         ),
                         Color.white.opacity(
-                            scheme == .dark ? 0.045 : 0.16
+                            scheme == .dark ? 0.03 : 0.10
                         )
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: 0.72
+                lineWidth: 0.6
             )
         }
         .shadow(
             color: Color.black.opacity(
-                scheme == .dark ? 0.30 : 0.15
+                scheme == .dark ? 0.24 : 0.10
             ),
-            radius: 18,
-            y: 9
+            radius: 14,
+            y: 7
         )
         .frame(
             maxWidth: .infinity,
@@ -332,7 +332,7 @@ struct DeviceNavigationRail: View {
     }
 
     private var railItems: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             ForEach(Array(items.enumerated()), id: \.offset) {
                 index, item in
                 railButton(
@@ -426,7 +426,7 @@ struct DeviceNavigationRail: View {
     }
 
     private func dockIndex(atY y: CGFloat) -> Int {
-        let pitch: CGFloat = 59
+        let pitch: CGFloat = 54
         return min(
             max(0, Int(y / pitch)),
             max(0, items.count - 1)
@@ -440,32 +440,32 @@ struct DeviceNavigationRail: View {
             SystemHaptics.selection()
             action()
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(activeInk)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 26, height: 26)
 
                 Text(Tr("返回"))
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(activeInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(height: 50)
             .background {
                 ZStack {
                     RoundedRectangle(
-                        cornerRadius: 18,
+                        cornerRadius: 16,
                         style: .continuous
                     )
                     .fill(selectionFill)
                     NativeMediaGlassSurface(
                         shape: AnyShape(
                             RoundedRectangle(
-                                cornerRadius: 18,
+                                cornerRadius: 16,
                                 style: .continuous
                             )
                         ),
@@ -473,21 +473,21 @@ struct DeviceNavigationRail: View {
                         showsEdge: true,
                         clear: true,
                         tint: activeInk.opacity(
-                            scheme == .dark ? 0.10 : 0.055
+                            scheme == .dark ? 0.08 : 0.045
                         ),
-                        veilStrength: 0.12
+                        veilStrength: 0.10
                     )
                 }
                 .overlay {
                     RoundedRectangle(
-                        cornerRadius: 18,
+                        cornerRadius: 16,
                         style: .continuous
                     )
-                    .stroke(selectionStroke, lineWidth: 0.7)
+                    .stroke(selectionStroke, lineWidth: 0.6)
                 }
             }
             .contentShape(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
         }
         .buttonStyle(DeviceNavigationRailPressStyle())
@@ -507,7 +507,7 @@ struct DeviceNavigationRail: View {
             SystemHaptics.selection()
             onSelect(index)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 ZStack(alignment: .topTrailing) {
                     Group {
                         if index == 4, !avatarPath.isEmpty {
@@ -519,7 +519,7 @@ struct DeviceNavigationRail: View {
                                 mode: .fill,
                                 maxSide: 96
                             )
-                            .frame(width: 30, height: 30)
+                            .frame(width: 28, height: 28)
                             .clipShape(Circle())
                             .overlay {
                                 Circle()
@@ -535,14 +535,14 @@ struct DeviceNavigationRail: View {
                                   ? item.selectedSymbol
                                   : item.symbol)
                                 .font(.system(
-                                    size: 21,
+                                    size: 20,
                                     weight: selected ? .semibold : .medium
                                 ))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(
                                     selected ? activeInk : inactiveInk
                                 )
-                                .frame(width: 30, height: 30)
+                                .frame(width: 28, height: 28)
                         }
                     }
 
@@ -607,7 +607,7 @@ struct DeviceNavigationRail: View {
 
                 Text(item.title)
                     .font(.system(
-                        size: 10.5,
+                        size: 10,
                         weight: selected ? .semibold : .medium
                     ))
                     .foregroundStyle(selected ? activeInk : inactiveInk)
@@ -615,19 +615,19 @@ struct DeviceNavigationRail: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
+            .frame(height: 52)
             .background {
                 if selected {
                     ZStack {
                         RoundedRectangle(
-                            cornerRadius: 18,
+                            cornerRadius: 16,
                             style: .continuous
                         )
                         .fill(selectionFill)
                         NativeMediaGlassSurface(
                             shape: AnyShape(
                                 RoundedRectangle(
-                                    cornerRadius: 18,
+                                    cornerRadius: 16,
                                     style: .continuous
                                 )
                             ),
@@ -635,44 +635,44 @@ struct DeviceNavigationRail: View {
                             showsEdge: true,
                             clear: true,
                             tint: activeInk.opacity(
-                                scheme == .dark ? 0.10 : 0.055
+                                scheme == .dark ? 0.08 : 0.045
                             ),
-                            veilStrength: 0.12
+                            veilStrength: 0.10
                         )
                     }
                     .overlay {
                         RoundedRectangle(
-                            cornerRadius: 18,
+                            cornerRadius: 16,
                             style: .continuous
                         )
-                        .stroke(selectionStroke, lineWidth: 0.7)
+                        .stroke(selectionStroke, lineWidth: 0.6)
                     }
                     .shadow(
                         color: activeInk.opacity(
-                            scheme == .dark ? 0.24 : 0.16
+                            scheme == .dark ? 0.18 : 0.10
                         ),
-                        radius: 8,
-                        y: 3
+                        radius: 6,
+                        y: 2
                     )
                 }
             }
             .contentShape(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .scaleEffect(
-                x: pressed ? 0.92 : 1,
-                y: pressed ? 0.86 : 1,
+                x: pressed ? 0.95 : 1,
+                y: pressed ? 0.91 : 1,
                 anchor: .center
             )
-            .offset(y: pressed ? 1.5 : 0)
-            .opacity(pressed ? 0.78 : 1)
+            .offset(y: pressed ? 1 : 0)
+            .opacity(pressed ? 0.86 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(
             .interactiveSpring(
-                response: 0.32,
+                response: 0.30,
                 dampingFraction: 0.78,
                 blendDuration: 0.04
             ),

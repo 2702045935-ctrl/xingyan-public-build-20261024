@@ -1205,72 +1205,6 @@ private struct ChatFilterChipPressStyle: ButtonStyle {
     }
 }
 
-private struct ChatSearchPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .xPressFeedback(
-                configuration.isPressed,
-                scale: 0.97,
-                opacity: 0.90
-            )
-    }
-}
-
-private struct IOS27ConversationSearchControl: View {
-    let title: String
-    let ink: Color
-    let tint: Color?
-    let width: CGFloat?
-    let presentation: IOS27SearchPresentation
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            UISelectionFeedbackGenerator().selectionChanged()
-            action()
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(
-                        size: presentation.iconSize,
-                        weight: .semibold
-                    ))
-                    .foregroundStyle(ink)
-
-                Text(title)
-                    .font(pfStyled(
-                        size: presentation.textSize,
-                        weight: presentation.textWeight
-                    ))
-                    .foregroundStyle(ink)
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, presentation.horizontalPadding)
-            .frame(
-                width: width,
-                height: presentation.height,
-                alignment: .leading
-            )
-            .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        Capsule(style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: true,
-                    clear: presentation.usesClearGlass,
-                    tint: tint,
-                    liquid: true
-                )
-            }
-            .contentShape(Capsule(style: .continuous))
-        }
-        .buttonStyle(ChatSearchPressStyle())
-        .accessibilityLabel(title)
-    }
-}
-
 private enum StressChatWindow {
     static let isActive = MessageStressFixture.isActive || ChatStressFixture.isActive
 
@@ -1330,7 +1264,6 @@ private struct LandscapePinnedSelectionObserver<Content: View>: View {
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
-        case search
         case pinned
         case official
         case pay
@@ -1487,7 +1420,6 @@ struct ChatsView: View {
     private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
     private var chatsHeaderH: CGFloat { 60 }
-    private var chatsSearchH: CGFloat { 48 }
     private var pinnedStripHeight: CGFloat { 96 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
     private var chatFilterOffset: CGFloat { chatFilterVisible ? chatFilterH : 0 }
@@ -1543,19 +1475,6 @@ struct ChatsView: View {
     private var chatsRule: Color {
         chatsIsDark ? Color(hex: 0x242427) : ChatListVisual.rule
     }
-    private var chatsSearchFill: Color {
-        chatsIsDark
-            ? Color(hex: 0x101012)
-            : Color(uiColor: .secondarySystemBackground)
-    }
-    private var chatsSearchBorder: Color {
-        chatsIsDark
-            ? Color.white.opacity(0.12)
-            : Color.black.opacity(0.055)
-    }
-    private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)
-    }
     private var festivalChatsRowFill: Color {
         guard chatsIsDark else { return chatsRowFill }
         return festivalOccasion?.theme.rowSurface(dark: true)
@@ -1566,35 +1485,11 @@ struct ChatsView: View {
         return festivalOccasion?.theme.conversationDivider(dark: true)
             ?? chatsRule
     }
-    private var festivalChatsSearchFill: Color {
-        guard let occasion = festivalOccasion else {
-            return chatsSearchFill
-        }
-        return occasion.theme.cardSurface(dark: chatsIsDark)
-            .opacity(chatsIsDark ? 0.88 : 0.94)
-    }
-    private var festivalChatsSearchBorder: Color {
-        festivalOccasion?.theme.accent(dark: chatsIsDark)
-            .opacity(chatsIsDark ? 0.20 : 0.14)
-            ?? chatsSearchBorder
-    }
-    private var festivalChatsSearchInk: Color {
-        festivalOccasion?.theme.secondary(dark: chatsIsDark)
-            .opacity(chatsIsDark ? 0.82 : 0.76)
-            ?? chatsSearchInk
-    }
-    private var chatsSearchGlassTint: Color? {
-        festivalOccasion.map {
-            $0.theme.accent(dark: chatsIsDark)
-                .opacity(chatsIsDark ? 0.10 : 0.06)
-        }
-    }
     private var chatsCardFill: Color {
         festivalChatsRowFill
     }
 
     @State private var chatTopScrolled: CGFloat = 0
-    @State private var chatSearchPinned = false
     @State private var filterHidden = false
     @State private var refreshingChats = false
     @State private var chatsJustUpdated = false
@@ -2699,7 +2594,7 @@ struct ChatsView: View {
                             maxWidth: .infinity,
                             alignment: .leading
                         )
-                        .padding(.trailing, 104)
+                        .padding(.trailing, 152)
                         .transition(
                             .opacity.combined(with: .offset(y: 3))
                         )
@@ -2757,7 +2652,7 @@ struct ChatsView: View {
                                 maxWidth: .infinity,
                                 alignment: .leading
                             )
-                            .padding(.trailing, 104)
+                            .padding(.trailing, 152)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(XDesignPressStyle())
@@ -2774,6 +2669,26 @@ struct ChatsView: View {
 
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
+
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    showSearch = true
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 17, weight: .semibold))
+                        .symbolRenderingMode(.monochrome)
+                        .foregroundStyle(chatTopControlInk)
+                        .frame(width: 44, height: 44)
+                        .background {
+                            NativeUltraThinFrostedSurface(
+                                shape: AnyShape(Circle()),
+                                showsEdge: true
+                            )
+                        }
+                        .clipShape(Circle())
+                }
+                .buttonStyle(ChatChromeIconPressStyle())
+                .accessibilityLabel(Tr("搜索会话、联系人与消息"))
 
                 NativeNavMenuButton(
                     title: unreadTotal > 0
@@ -2887,81 +2802,10 @@ struct ChatsView: View {
             .accessibilityHidden(true)
     }
 
-    private var chatsSearchBar: some View {
-        let restingWidth = min(
-            chatsContentMaxWidth,
-            max(
-                IOS27SearchControlMetrics.expandedMinWidth,
-                L.width - 32
-            )
-        )
-        return IOS27ConversationSearchControl(
-            title: Tr("搜索"),
-            ink: festivalChatsSearchInk,
-            tint: chatsSearchGlassTint,
-            width: restingWidth,
-            presentation: .compact
-        ) {
-            showSearch = true
-        }
-        .frame(maxWidth: chatsContentMaxWidth)
-        .frame(maxWidth: .infinity)
-        .frame(height: chatsSearchH)
-    }
-
-    private var chatsExpandedSearchBar: some View {
-        let expandedWidth = min(
-            chatsContentMaxWidth,
-            max(
-                IOS27SearchControlMetrics.expandedMinWidth,
-                L.width - 32
-            )
-        )
-        return IOS27ConversationSearchControl(
-            title: Tr("搜索会话、联系人与消息"),
-            ink: festivalChatsSearchInk,
-            tint: chatsSearchGlassTint,
-            width: expandedWidth,
-            presentation: .expanded
-        ) {
-            showSearch = true
-        }
-        .frame(maxWidth: chatsContentMaxWidth)
-        .frame(maxWidth: .infinity)
-        .frame(height: chatsSearchH)
-    }
-
-    private var chatsPinnedSearchOverlay: some View {
-        ZStack {
-            if chatSearchPinned {
-                chatsExpandedSearchBar
-                    .transition(
-                        .asymmetric(
-                            insertion: .move(edge: .top)
-                                .combined(with: .opacity),
-                            removal: .opacity
-                        )
-                    )
-            }
-        }
-        .frame(height: chatsSearchH)
-        .allowsHitTesting(chatSearchPinned)
-        .animation(
-            reduceMotion
-                ? nil
-                : .interactiveSpring(
-                    response: 0.36,
-                    dampingFraction: 0.84,
-                    blendDuration: 0.04
-                ),
-            value: chatSearchPinned
-        )
-    }
-
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             chatsHeaderBackdropFill
-                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)
+                .frame(height: L.safeTop + chatsHeaderH + 24)
             Spacer(minLength: 0)
         }
         .overlay(alignment: .top) {
@@ -2980,7 +2824,7 @@ struct ChatsView: View {
                     )
                 }
                 .frame(
-                    height: L.safeTop + chatsHeaderH + chatsSearchH + 246
+                    height: L.safeTop + chatsHeaderH + 246
                 )
                 .mask {
                     LinearGradient(
@@ -3039,7 +2883,7 @@ struct ChatsView: View {
     }
 
     private var floorInset: CGFloat {
-        floorUp ? 0 : L.safeTop + chatsHeaderH + chatsSearchH
+        floorUp ? 0 : L.safeTop + chatsHeaderH
     }
 
     private var floorBottomHNow: CGFloat {
@@ -4128,11 +3972,6 @@ struct ChatsView: View {
                 id: "top",
                 kind: .top,
                 signature: "\(appearance)-\(chatFilterOffset)-\(L.safeTop)-\(chatsHeaderH)"
-            ),
-            NativeChatEntry(
-                id: "search",
-                kind: .search,
-                signature: "\(appearance)-\(Tr("搜索"))"
             )
         ]
         let chatEntries = StressChatWindow.isActive
@@ -4439,8 +4278,6 @@ struct ChatsView: View {
         case .top:
             Color.clear
                 .frame(height: L.safeTop + chatsHeaderH + chatFilterOffset)
-        case .search:
-            chatsSearchBar
         case .pinned:
             pinnedConversationStrip(entry.chats)
         case .official:
@@ -4476,8 +4313,6 @@ struct ChatsView: View {
         switch entry.kind {
         case .top:
             return L.safeTop + chatsHeaderH + chatFilterOffset
-        case .search:
-            return chatsSearchH
         case .pinned:
             return pinnedStripHeight
         case .official, .weather, .chat:
@@ -5342,17 +5177,9 @@ struct ChatsView: View {
             : 0
         return GeometryReader { proxy in
             let landscape = shouldUseLandscapeSplit(proxy.size)
-            let visibleEntries =
-                landscape
-                && landscapeSplitActive
-                && !StressChatWindow.isActive
-                ? rawEntries.filter { $0.id != "search" }
-                : rawEntries
             let splitVisible = landscape
                 && landscapeSplitActive
                 && !hasLandscapeAuxiliaryDestination
-            let showsLandscapeSearch = splitVisible
-                && landscapePresentationRouter.presentation == nil
             let landscapeLeftWidth =
                 proxy.size.width * landscapeSplitRatio
             let landscapeRightWidth = max(
@@ -5373,7 +5200,7 @@ struct ChatsView: View {
                 }
 
                 NativeChatList(
-                    items: visibleEntries,
+                    items: rawEntries,
                     revision: entriesRevision,
                     dark: chatsIsDark,
                     height: { entry in
@@ -5386,10 +5213,6 @@ struct ChatsView: View {
                     onOffsetChange: { y in
                         let next: CGFloat = y > 8 ? 1 : 0
                         if chatTopScrolled != next { chatTopScrolled = next }
-                        let pinned = y > CGFloat(chatsSearchH * 0.88)
-                        if chatSearchPinned != pinned {
-                            chatSearchPinned = pinned
-                        }
                     },
                     onZoneChange: { zone in
                         handleScrollZone(zone)
@@ -5451,7 +5274,7 @@ struct ChatsView: View {
 
                         .background {
                             chatsTopFill
-                                .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
+                                .padding(.top, -(L.safeTop + chatsHeaderH))
                                 .ignoresSafeArea()
                         }
                         .allowsHitTesting(floorOn && (pullDown > floorPull * 0.6 || floorUp))
@@ -5485,7 +5308,7 @@ struct ChatsView: View {
                                         tracksChatListScroll: true,
                                         scrollDistance: 24,
                                         sameBaseVeil: true,
-                                        bottomOverscan: 56
+                                        bottomOverscan: 36
                                     )
                                         .frame(
                                             maxWidth: .infinity,
@@ -5509,13 +5332,6 @@ struct ChatsView: View {
                     Color.clear
                         .frame(height: L.safeTop + chatsHeaderH)
                         .allowsHitTesting(false)
-                    if landscape {
-                        Color.clear
-                            .frame(height: chatsSearchH)
-                            .allowsHitTesting(false)
-                    } else {
-                        chatsPinnedSearchOverlay
-                    }
                     if chatFilterVisible {
                         chatFilterBar(unreadCounts: snapshot.unreadCounts)
                             .frame(maxWidth: .infinity)
@@ -5916,17 +5732,6 @@ struct ChatsView: View {
                         width: proxy.size.width,
                         height: proxy.size.height
                     )
-                    if showsLandscapeSearch {
-                        landscapeFloatingSearch(
-                            width: landscapeLeftWidth
-                        )
-                        .frame(
-                            width: proxy.size.width,
-                            height: proxy.size.height,
-                            alignment: .bottomLeading
-                        )
-                        .zIndex(6)
-                    }
                 }
             }
             .coordinateSpace(name: "chat-landscape-split")
@@ -5954,22 +5759,6 @@ struct ChatsView: View {
             }
         }
 
-    }
-
-    private func landscapeFloatingSearch(
-        width: CGFloat
-    ) -> some View {
-        IOS27ConversationSearchControl(
-            title: Tr("搜索会话、联系人与消息"),
-            ink: festivalChatsSearchInk,
-            tint: chatsSearchGlassTint,
-            width: max(120, width - 24),
-            presentation: .prominent
-        ) {
-            showSearch = true
-        }
-        .padding(.leading, 12)
-        .padding(.bottom, max(10, L.safeBottom + 10))
     }
 
     private func refreshPayOfficialPreview() async {

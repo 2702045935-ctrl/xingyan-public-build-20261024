@@ -41,10 +41,11 @@ require(
     and "relativeTo: .largeTitle" in HEADER
     and ".bold" in HEADER
     and "if chatHeaderShowsStatusTitle" in HEADER
-    and ".padding(.trailing, 104)" in HEADER
+    and ".padding(.trailing, 152)" in HEADER
     and "chatHeaderStatus" in HEADER
     and "ChatConnectionOrbit(" not in HEADER
-    and "Image(systemName: \"magnifyingglass\")" not in HEADER
+    and "Image(systemName: \"magnifyingglass\")" in HEADER
+    and "showSearch = true" in HEADER
     and "打开账户侧边栏" in HEADER
     and "name: .chrisOpenAccountSidebar" in HEADER
     and "Avatar(" in HEADER

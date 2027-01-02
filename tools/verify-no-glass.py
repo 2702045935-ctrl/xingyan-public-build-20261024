@@ -73,10 +73,12 @@ require(
     and "liquid: true" in NATIVE_BUBBLE
     and "liquid: true" in PHOTO_EDITOR
     and "liquid: true" in WORLD
-    and "private func landscapeFloatingSearch(" in CHATS
-    and CHATS.count("NativeMediaGlassSurface(") == 1
-    and CHATS.count("liquid: true") == 1
-    and CHATS.count("IOS27ConversationSearchControl(") >= 2
+    and "chatsSearchBar" not in CHATS
+    and "landscapeFloatingSearch" not in CHATS
+    and CHATS.count("NativeMediaGlassSurface(") == 0
+    and CHATS.count("liquid: true") == 0
+    and CHATS.count("IOS27ConversationSearchControl(") == 0
+    and "NativeUltraThinFrostedSurface(" in CHATS
     and SEARCH.count("NativeMediaGlassSurface(") == 2
     and SEARCH.count("liquid: true") == 1
     and HANDWRITING.count("NativeMediaGlassSurface(") == 3
@@ -89,13 +91,13 @@ require(
         "                                        )," in CHAT
     and "tint: chatUnreadJumpCount > 0" in CHAT
     and "liquid: true" in CHAT
-    and SOURCES.count("liquid: true") == 13
+    and SOURCES.count("liquid: true") == 12
     and "NativeUltraThinFrostedSurface(" in PANELS,
     "only the mall capsule, Moments publish, clear chat bubbles, the "
     "single chat-jump capsule, the iOS 27 Photos editor tray, the "
-    "landscape World split handle, the compact/prominent iOS 27 search "
-    "controls and the vector handwriting replay chrome may opt into Liquid "
-    "Glass; other chat chrome keeps its shared iOS 27 glass wrapper",
+    "landscape World split handle and the vector handwriting replay chrome "
+    "may opt into Liquid Glass; conversation search stays one restrained "
+    "top wrapper icon and other chat chrome keeps its shared glass wrapper",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

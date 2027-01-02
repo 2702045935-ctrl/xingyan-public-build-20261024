@@ -47,7 +47,7 @@ require(
     and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x101012)\n"
         "            : Color(uiColor: .systemGroupedBackground)" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n"
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n"
     in CHATS,
     "explicit conversation appearance must take priority over delayed environment updates",
 )

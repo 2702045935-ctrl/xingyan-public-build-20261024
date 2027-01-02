@@ -12,10 +12,6 @@ CHAT_DEFERRED = (ROOT / "Sources" / "ChatDeferred.swift").read_text(
 )
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
-LANDSCAPE_SEARCH = CHATS[
-    CHATS.index("private func landscapeFloatingSearch("):
-    CHATS.index("private func refreshPayOfficialPreview")
-]
 DEVICE_NAV = (
     ROOT / "Sources" / "DeviceAdaptiveNavigation.swift"
 ).read_text(encoding="utf-8")
@@ -206,24 +202,24 @@ require(
     "restore only after scroll motion ends",
 )
 require(
-    "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
+    "static let padRailWidth: CGFloat = 72" in DEVICE_NAV
     and "NativeMediaGlassSurface(" in DEVICE_NAV
-    and "veilStrength: 0.18" in DEVICE_NAV
-    and "cornerRadius: 34" in DEVICE_NAV
+    and "veilStrength: 0.14" in DEVICE_NAV
+    and "cornerRadius: 32" in DEVICE_NAV
     and "alignment: .leading" in DEVICE_NAV
     and "padding(.top, max(10, L.safeTop + 8))" not in DEVICE_NAV
-    and "radius: 18" in DEVICE_NAV
-    and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
+    and "cornerRadius: 16" in DEVICE_NAV
+    and "Color(hex: 0xF5F5F8)" in DEVICE_NAV
     and "Color(uiColor: .systemBlue)" in DEVICE_NAV
-    and "veilStrength: 0.12" in DEVICE_NAV
+    and "veilStrength: 0.10" in DEVICE_NAV
     and ".brightness(configuration.isPressed ? 0.045 : 0)" in DEVICE_NAV
     and ".scaleEffect(configuration.isPressed ? 0.90 : 1)" in DEVICE_NAV
     and ".offset(y: configuration.isPressed ? 1.5 : 0)" in DEVICE_NAV
     and ".interactiveSpring(" in DEVICE_NAV
     and "railFill.ignoresSafeArea()" not in DEVICE_NAV,
-    "the landscape side navigation must be the vertically centered compact "
-    "iOS 27 Liquid Glass dock, with a blue translucent selected glass capsule, "
-    "luminous top-edge refraction and spring press feedback",
+    "the landscape side navigation must stay a vertically centered compact "
+    "iOS 27 Liquid Glass dock with tighter metrics, restrained blue glass "
+    "selection, fine edge treatment and native spring feedback",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -342,7 +338,6 @@ require(
     and "chatsContentSideInset" in CHATS
     and ".frame(maxWidth: chatsContentMaxWidth)" in CHATS
     and ".frame(height: chatsHeaderH)" in CHATS
-    and ".frame(height: chatsSearchH)" in CHATS
     and "let widthChanged = collection.bounds.width > 1" in TIMELINE
     and "collection.collectionViewLayout.invalidateLayout()" in TIMELINE,
     "restored conversation chrome must keep its shared width rail and "
@@ -383,39 +378,17 @@ require(
     "Swift generic metadata decoding on iOS 27",
 )
 require(
-    "let showsLandscapeSearch = splitVisible\n"
-        "                && landscapePresentationRouter.presentation == nil"
-    in CHATS
-    and "let visibleEntries =\n"
-        "                landscape\n"
-        "                && landscapeSplitActive\n"
-        "                && !StressChatWindow.isActive\n"
-        "                ? rawEntries.filter { $0.id != \"search\" }\n"
-        "                : rawEntries" in CHATS
-    and "items: visibleEntries," in CHATS
-    and "L.width > L.height\n"
-        "                && landscapeSplitActive" not in CHATS
-    and "if showsLandscapeSearch {" in CHATS
-    and "private func landscapeFloatingSearch(" in CHATS
-    and "IOS27ConversationSearchControl(" in LANDSCAPE_SEARCH
-    and "presentation: .prominent" in LANDSCAPE_SEARCH
-    and "private struct IOS27ConversationSearchControl" in CHATS
-    and "height: presentation.height" in CHATS
-    and "NativeMediaGlassSurface(" in CHATS[
-        CHATS.index("private struct IOS27ConversationSearchControl"):
-        CHATS.index("private enum StressChatWindow")
-    ]
-    and "liquid: true" in CHATS[
-        CHATS.index("private struct IOS27ConversationSearchControl"):
-        CHATS.index("private enum StressChatWindow")
-    ]
-    and ".overlay {" not in LANDSCAPE_SEARCH
-    and ".shadow(" not in LANDSCAPE_SEARCH
-    and ".strokeBorder(" not in LANDSCAPE_SEARCH,
-    "the iOS 27 landscape floating search capsule must use the native liquid "
-    "glass surface with no custom border or shadow, and show only on the "
-    "conversation root while removing the portrait list search row in the "
-    "same layout pass so landscape never renders two search boxes",
+    "items: rawEntries," in CHATS
+    and "Image(systemName: \"magnifyingglass\")" in CHATS
+    and "showSearch = true" in CHATS
+    and "chatsSearchBar" not in CHATS
+    and "landscapeFloatingSearch" not in CHATS
+    and "IOS27ConversationSearchControl" not in CHATS
+    and "case .search" not in CHATS
+    and "id: \"search\"," not in CHATS,
+    "the conversation page must render no search field in portrait or "
+    "landscape, and expose search only through one top glass magnifying-glass "
+    "control",
 )
 require(
     "if !landscape {\n                    chatsHeaderBackdrop\n                }"
@@ -426,7 +399,7 @@ require(
         "                                        tracksChatListScroll: true,\n"
         "                                        scrollDistance: 24,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 56\n"
+        "                                        bottomOverscan: 36\n"
         "                                    )" in CHATS
     and "if !landscape {\n"
         "                ScrollActiveGlassMask(\n"

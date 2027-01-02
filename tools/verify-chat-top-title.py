@@ -50,7 +50,7 @@ require(
     "unread message count used by the red badge and a spring interaction",
 )
 require(
-    CHATS.count(".padding(.trailing, 104)") >= 2
+    CHATS.count(".padding(.trailing, 152)") >= 2
     and "if chatHeaderShowsStatusTitle" in CHATS
     and "chatHeaderStatus" in CHATS
     and "Text(chatHeaderState.title)" in CHATS
@@ -67,9 +67,9 @@ require(
     "private var navTitle: String {\n        return chatListBrandTitle\n    }"
     in CHATS
     and "chatsHeaderH: CGFloat { 60 }" in CHATS
-    and "chatsSearchH: CGFloat { 48 }" in CHATS,
-    "the centered title group must stay clean with the iOS 27 48pt compact "
-    "search layer below",
+    and "chatsSearchH" not in CHATS,
+    "the centered title group must stay clean without a conversation search "
+    "strip, reserving one consistent trailing rail for search, compose and account",
 )
 require(
     "private enum ChatHeaderState: Equatable" in CHATS

@@ -43,16 +43,14 @@ require(
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n"
-        "            : Color(uiColor: .secondarySystemBackground)"
-    in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
     and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
     and "let timeColor = isDark\n"
         "            ? UIColor(hex: 0x4D4D50)\n"
         "            : .secondaryLabel" in CHATS,
-    "conversation surfaces must keep the deeper #101012 hierarchy and the "
-    "restrained ballpoint-pen light preview with the existing time hierarchy",
+    "conversation surfaces must keep the Messages grouped light canvas, the "
+    "deeper #101012 dark hierarchy, the restrained semantic preview colour "
+    "and the existing time hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW
@@ -122,19 +120,17 @@ require(
     "sections in both appearances",
 )
 require(
-    "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
-    not in CHATS
-    and "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
+    "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
     in CHATS
-    and "private var chatsExpandedSearchBar: some View" in CHATS
-    and "private var chatsPinnedSearchOverlay: some View" in CHATS
-    and "chatsPinnedSearchOverlay" in CHATS
-    and "chatSearchPinned" in CHATS
-    and "id: \"search\",\n                kind: .search" in CHATS
-    and "chatsSearchBar\n                    if chatFilterVisible" not in CHATS
+    and 'Image(systemName: "magnifyingglass")' in CHATS
+    and "showSearch = true" in CHATS
+    and "chatsSearchBar" not in CHATS
+    and "chatsExpandedSearchBar" not in CHATS
+    and "chatsPinnedSearchOverlay" not in CHATS
+    and "id: \"search\",\n                kind: .search" not in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "the compact search must stay in the list at rest and promote to the "
-    "expanded bar below the mask only while scrolling",
+    "the conversation page must keep only its header magnifying-glass control "
+    "above the native blur, without a search row or promoted search layer",
 )
 require(
     "python3 tools/verify-daylight-jade.py" in WORKFLOW,

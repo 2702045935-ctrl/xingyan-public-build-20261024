@@ -66,13 +66,14 @@ header_block = CHATS[
 ]
 require(
     'Image(systemName: "magnifyingglass")' in CHATS
-    and "private var chatsSearchBar" in CHATS
-    and "showSearch = true" in CHATS
-    and "showSearch = true" not in header_block
-    and "magnifyingglass" not in header_block
+    and 'Image(systemName: "magnifyingglass")' in header_block
+    and "showSearch = true" in header_block
+    and "chatsSearchBar" not in CHATS
+    and "landscapeFloatingSearch" not in CHATS
+    and "IOS27ConversationSearchControl" not in CHATS
     and ".allowsHitTesting(chatTopScrolled > 0)" not in header_block,
-    "iOS 27 iMessage search must stay one always-visible capsule without "
-    "a duplicate scrolled right-side control",
+    "conversation search must be one always-visible top magnifying-glass "
+    "control that opens the native search page without any search field row",
 )
 require(
     "python3 tools/verify-search-recommendation.py" in WORKFLOW

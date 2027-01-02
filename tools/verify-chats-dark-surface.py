@@ -23,7 +23,7 @@ require(
         "            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
-        "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)" in CHATS
+        "                .frame(height: L.safeTop + chatsHeaderH + 24)" in CHATS
     and ".init(color: chatsTopFill, location: 0)" in CHATS
     and ".init(color: chatsTopFill, location: 0.87)" in CHATS
     and ".init(\n"
@@ -38,7 +38,7 @@ require(
         "                                        tracksChatListScroll: true,\n"
         "                                        scrollDistance: 24,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 56\n"
+        "                                        bottomOverscan: 36\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
@@ -46,8 +46,7 @@ require(
         "                    chatsHeaderBackdrop\n"
         "                }\n\n"
         "                NativeChatList(" in CHATS
-    and "NativeChatList(\n                    items: visibleEntries" in CHATS
-    and "Color(uiColor: .secondarySystemBackground)" in CHATS
+    and "NativeChatList(\n                    items: rawEntries," in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and "private var chatsPageBackground: some View" in CHATS
     and "private var chatsPageBackground: some View {\n"
@@ -57,14 +56,13 @@ require(
     and "Color.clear\n                .frame(height: L.safeBottom)" not in CHATS
     and ".background(chatsPageBackground)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n            : Color(hex: 0xFFFFFF)" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x101012)\n            : .systemBackground" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "light conversation surfaces must lock the pure white Messages canvas "
-    "while dark surfaces stay on the exact #101012 row fill",
+    "light conversation pages must use the Messages grouped canvas with pure "
+    "white rows while dark surfaces stay on the exact #101012 row fill",
 )
 require(
     "showsDivider: true" in CHATS
@@ -103,23 +101,16 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
-    and "Color(uiColor: .secondarySystemBackground)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)" in CHATS
-    and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
-    and "0x121212" not in CHATS
-    and "darkSearchFill" not in CHATS
-    and "IOS27SearchPresentation" in CHATS
-    and "presentation: .compact" in CHATS
-    and "presentation: .expanded" in CHATS
-    and "presentation: .prominent" in CHATS
-    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" not in CHATS
-    and "private func landscapeFloatingSearch(" in CHATS
-    and "private struct IOS27ConversationSearchControl" in CHATS
-    and CHATS.count("IOS27ConversationSearchControl(") >= 2
-    and CHATS.count("NativeMediaGlassSurface(") == 1,
-    "portrait and landscape conversation search must share the iOS 27 liquid "
-    "glass control family instead of the old solid rounded field",
+    'Image(systemName: "magnifyingglass")' in CHATS
+    and "showSearch = true" in CHATS
+    and "private var chatsSearchBar" not in CHATS
+    and "private func landscapeFloatingSearch(" not in CHATS
+    and "IOS27ConversationSearchControl" not in CHATS
+    and "chatsSearchH" not in CHATS
+    and "id: \"search\",\n                kind: .search" not in CHATS
+    and "case .search" not in CHATS,
+    "conversation search must be a single top magnifying-glass control with "
+    "no portrait bar, pinned bar or landscape floating field",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

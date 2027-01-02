@@ -62,7 +62,7 @@ require(
 )
 require(
     design.count(".xPressFeedback(") >= 1
-    and chats.count(".xPressFeedback(") >= 4
+    and chats.count(".xPressFeedback(") >= 3
     and chat.count(".xPressFeedback(") >= 3
     and main.count(".xPressFeedback(") >= 2
     and tab.count("SystemHaptics.selection()") >= 1,

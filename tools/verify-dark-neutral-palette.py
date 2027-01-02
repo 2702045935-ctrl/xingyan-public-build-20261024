@@ -145,10 +145,7 @@ require(
     and "NativeTopGlassMask" not in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
-    and "NativeTopBlurMask(" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n"
-        "            : Color(uiColor: .secondarySystemBackground)"
-    in CHATS,
+    and "NativeTopBlurMask(" in CHATS,
     "root tab pages keep the native tab bar while the conversation canvas uses its deeper dark surface",
 )
 def relative_luminance(rgb: int) -> float:

@@ -326,7 +326,7 @@ require(
     and "allowsReorder: !StressChatWindow.isActive" in CHATS
     and "prefetch" not in CHATS[
         CHATS.index("private var festivalOccasion"):
-        CHATS.index("private var chatsSearchFill")
+        CHATS.index("private var chatsRule")
     ].lower(),
     "festival decoration must stay out of the stress fixture and must not "
     "alter the list kernel or prefetch path",

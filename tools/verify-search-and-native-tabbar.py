@@ -20,42 +20,17 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("search/tabbar verification failed: " + message)
 
 
-search_block = CHATS[
-    CHATS.index("private var chatsSearchBar"):
-    CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
-]
-search_control = CHATS[
-    CHATS.index("private struct IOS27ConversationSearchControl"):
-    CHATS.index("private enum StressChatWindow")
-]
-landscape_search = CHATS[
-    CHATS.index("private func landscapeFloatingSearch("):
-    CHATS.index("private func refreshPayOfficialPreview")
-]
 require(
-    "IOS27SearchControlMetrics.expandedMinWidth" in search_block
-    and "L.width - 32" in search_block
-    and "width: restingWidth" in search_block
-    and "IOS27ConversationSearchControl(" in search_block
-    and "presentation: .compact" in search_block
-    and "private var chatsExpandedSearchBar" in search_block
-    and "presentation: .expanded" in search_block
-    and "private var chatsPinnedSearchOverlay" in search_block
-    and "chatSearchPinned" in search_block
-    and "RoundedRectangle(cornerRadius: 9" not in search_block
-    and "frame(height: chatsSearchH)" in search_block
-    and "IOS27ConversationSearchControl(" in landscape_search
-    and "presentation: .prominent" in landscape_search
-    and "presentation: IOS27SearchPresentation" in search_control
-    and "NativeMediaGlassSurface(" in search_control
-    and "Capsule(style: .continuous)" in search_control
-    and "liquid: true" in search_control
-    and "size: presentation.iconSize" in search_control
-    and "size: presentation.textSize" in search_control
-    and "weight: presentation.textWeight" in search_control
-    and "height: presentation.height" in search_control
-    and "clear: presentation.usesClearGlass" in search_control
-    and "ChatSearchPressStyle()" in search_control
+    'Image(systemName: "magnifyingglass")' in CHATS
+    and "showSearch = true" in CHATS
+    and "chatsSearchH" not in CHATS
+    and "chatsSearchBar" not in CHATS
+    and "chatsExpandedSearchBar" not in CHATS
+    and "chatsPinnedSearchOverlay" not in CHATS
+    and "landscapeFloatingSearch" not in CHATS
+    and "IOS27ConversationSearchControl" not in CHATS
+    and "case .search" not in CHATS
+    and "id: \"search\",\n                kind: .search" not in CHATS
     and "static let compactHeight: CGFloat = 44" in GLASS
     and "static let expandedHeight: CGFloat = 48" in GLASS
     and "static let compactMinWidth: CGFloat = 184" in GLASS
@@ -66,9 +41,9 @@ require(
     and "case expanded" in GLASS
     and "case prominent" in GLASS
     and "static let prominentHeight: CGFloat = 50" in GLASS,
-    "conversation search must sit on the Messages content grid as a full-width "
-    "resting bar below the large title, expand into the pinned bar after "
-    "scrolling, and use the prominent glass field when focused or landscape",
+    "the conversation page must remove every resting, pinned and landscape "
+    "search field and expose only one top magnifying-glass control that opens "
+    "the dedicated native search page",
 )
 search_header = SEARCH[
     SEARCH.index("private var xhsSearchHeader"):

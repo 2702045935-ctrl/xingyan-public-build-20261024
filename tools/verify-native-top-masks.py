@@ -66,7 +66,7 @@ require(
         "                                        tracksChatListScroll: true,\n"
         "                                        scrollDistance: 24,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 56\n"
+        "                                        bottomOverscan: 36\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -173,24 +173,21 @@ require(
     "the conversation page must keep the non-deforming blur mask",
 )
 require(
-    "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
-    not in CHATS
-    and "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
+    "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
     in CHATS
-    and "private var chatsExpandedSearchBar: some View" in CHATS
-    and "private var chatsPinnedSearchOverlay: some View" in CHATS
-    and "chatsPinnedSearchOverlay" in CHATS
-    and "chatSearchPinned" in CHATS
-    and "id: \"search\",\n                kind: .search" in CHATS
-    and "chatsSearchBar: some View" in CHATS
-    and ".frame(height: chatsSearchH)" in CHATS
+    and 'Image(systemName: "magnifyingglass")' in CHATS
+    and "showSearch = true" in CHATS
+    and "chatsSearchBar" not in CHATS
+    and "chatsPinnedSearchOverlay" not in CHATS
+    and "chatSearchPinned" not in CHATS
+    and "id: \"search\",\n                kind: .search" not in CHATS
     and ".offset(y: -6)" not in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "the compact search must sit below the large title while scrolling "
-    "pins the expanded search below the non-deforming blur mask",
+    "search must stay one top glass magnifying-glass control while the "
+    "non-deforming blur mask covers only the conversation header",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS
