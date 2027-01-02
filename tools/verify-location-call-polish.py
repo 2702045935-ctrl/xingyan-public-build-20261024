@@ -196,9 +196,33 @@ require(
     and 'Text("\\(call.roster.count)/9 " + Tr("人在房内"))' in CALL
     and 'Text(Tr("空麦位"))' in CALL
     and '"person.badge.plus"' in CALL
-    and "call.isGroupCall && call.phase == .active" in CALL,
-    "group voice and group video must use a real room layout with a featured "
-    "stage, nine persistent seats, tappable empty seats and room controls",
+    and "call.isGroupCall && call.phase == .active" in CALL
+    and "private struct GroupVoiceRoomBackdrop: View" in CALL
+    and "private struct GroupVoiceLiveBars: View" in CALL
+    and "private struct GroupVoiceBubbleSurface: View" in CALL
+    and CALL.count("NativeMediaGlassSurface(") >= 6
+    and "TimelineView(" in CALL[
+        CALL.index("private func groupSeatGrid"):
+        CALL.index("private func groupSeat(")
+    ]
+    and "floatX: CGFloat" in CALL
+    and "floatY: CGFloat" in CALL
+    and "GroupVoiceBubbleSurface(" in CALL
+    and "GroupVoiceRoomBackdrop(" in CALL
+    and "GroupVoiceLiveBars(" in CALL
+    and "private func startGroupVideoCapture()" in CALL_CENTER
+    and "startGroupVideoCapture()" in CALL_CENTER
+    and "自研群视频 SFU 正在接入" not in CALL_CENTER
+    and "self.localVideo = track" in CALL_CENTER
+    and "track.isEnabled = !self.cameraOff" in CALL_CENTER
+    and "if isGroupCall,\n           !cameraOff,\n           localVideoTrack == nil" in CALL_CENTER
+    and "VideoSurface(track: videoTrack)" in CALL
+    and "cornerRadius: 30," in CALL
+    and "groupRoomControls" in CALL,
+    "group voice and group video must use a real iOS 27 glass room with a "
+    "featured stage, nine individually floating glass member bubbles, "
+    "voice-reactive swelling, live waveform bars, tappable floating empty "
+    "seats and room controls",
 )
 require(
     "private func islandBody(width: CGFloat, height: CGFloat)" in CALL

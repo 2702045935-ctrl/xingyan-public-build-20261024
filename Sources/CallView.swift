@@ -89,6 +89,7 @@ struct CallView: View {
     @ObservedObject private var call = CallCenter.shared
 
     @EnvironmentObject var app: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct CallMsgBanner: Equatable {
         var chatId: String
@@ -543,25 +544,47 @@ struct CallView: View {
         GeometryReader { geo in
             let compact = geo.size.height < 760
             let horizontal = max(16, min(24, geo.size.width * 0.05))
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: compact ? 10 : 14) {
-                    groupRoomHeader(compact: compact)
-                    groupMainStage(
-                        member: groupFeaturedMember,
-                        compact: compact
+            let liveLevel = CGFloat(
+                min(
+                    1,
+                    max(
+                        0,
+                        call.speakerLevels.values.max() ?? 0
                     )
-                    groupSeatGrid(compact: compact)
+                )
+            )
+            ZStack {
+                GroupVoiceRoomBackdrop(
+                    accent: groupRoomAccent,
+                    level: liveLevel,
+                    reduceMotion: reduceMotion
+                )
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: compact ? 11 : 15) {
+                        groupRoomHeader(compact: compact)
+                        groupMainStage(
+                            member: groupFeaturedMember,
+                            compact: compact
+                        )
+                        groupSeatGrid(compact: compact)
+                    }
+                    .padding(.horizontal, horizontal)
+                    .padding(.top, L.safeTop + (compact ? 66 : 76))
+                    .padding(
+                        .bottom,
+                        L.safeBottom + (compact ? 116 : 138)
+                    )
+                    .frame(maxWidth: .infinity, alignment: .top)
                 }
-                .padding(.horizontal, horizontal)
-                .padding(.top, L.safeTop + (compact ? 66 : 76))
-                .padding(.bottom, L.safeBottom + (compact ? 116 : 138))
-                .frame(maxWidth: .infinity, alignment: .top)
             }
+            .environment(\.colorScheme, .dark)
         }
     }
 
     private var groupRoomAccent: Color {
-        call.isVideo ? Color(hex: 0x4EA4FF) : OrbitTheme.jade
+        call.isVideo
+            ? Color(uiColor: .systemBlue)
+            : Color(uiColor: .systemMint)
     }
 
     private var groupRoomKindText: String {
@@ -585,19 +608,40 @@ struct CallView: View {
     }
 
     private func groupRoomHeader(compact: Bool) -> some View {
-        HStack(spacing: 10) {
+        let liveLevel = CGFloat(
+            min(
+                1,
+                max(0, call.speakerLevels.values.max() ?? 0)
+            )
+        )
+        return HStack(spacing: 11) {
             ZStack {
-                Circle()
-                    .fill(groupRoomAccent.opacity(0.15))
                 Image(systemName: call.isVideo ? "video.fill" : "waveform")
-                    .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                    .font(
+                        .system(
+                            size: compact ? 14 : 15,
+                            weight: .semibold
+                        )
+                    )
+                    .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(groupRoomAccent)
             }
-            .frame(width: compact ? 34 : 38, height: compact ? 34 : 38)
-            .overlay {
-                Circle()
-                    .strokeBorder(groupRoomAccent.opacity(0.24), lineWidth: 0.6)
+            .frame(width: compact ? 36 : 40, height: compact ? 36 : 40)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Circle()),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: false,
+                    tint: groupRoomAccent.opacity(0.16),
+                    veilStrength: 0.22
+                )
             }
+            .shadow(
+                color: groupRoomAccent.opacity(0.28),
+                radius: 9,
+                y: 3
+            )
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(
@@ -605,7 +649,7 @@ struct CallView: View {
                         ? groupRoomKindText
                         : call.groupTitle
                 )
-                .font(pfExact(compact ? 16 : 17.5, .semibold))
+                .font(pfExact(compact ? 16.5 : 18, .semibold))
                 .foregroundColor(.white)
                 .lineLimit(1)
 
@@ -622,7 +666,7 @@ struct CallView: View {
                         .monospacedDigit()
                 }
                 .font(pfExact(11.5, .medium))
-                .foregroundColor(.white.opacity(0.66))
+                .foregroundColor(.white.opacity(0.64))
                 .lineLimit(1)
             }
 
@@ -642,21 +686,47 @@ struct CallView: View {
                     in: Capsule(style: .continuous)
                 )
             } else if call.phase == .active {
-                Image(systemName: "waveform")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(groupRoomAccent.opacity(0.9))
+                GroupVoiceLiveBars(
+                    accent: groupRoomAccent,
+                    level: liveLevel,
+                    reduceMotion: reduceMotion
+                )
+                .frame(width: 30, height: 22)
+                .padding(.horizontal, 7)
+                .frame(height: 30)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        ),
+                        interactive: false,
+                        showsEdge: true,
+                        clear: false,
+                        tint: groupRoomAccent.opacity(0.12),
+                        veilStrength: 0.18
+                    )
+                }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, compact ? 8 : 10)
-        .background(
-            Color.white.opacity(0.055),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.085), lineWidth: 0.6)
+        .padding(.leading, 11)
+        .padding(.trailing, 10)
+        .padding(.vertical, compact ? 9 : 11)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 24,
+                        style: .continuous
+                    )
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: false,
+                tint: Color(hex: 0x171B22).opacity(0.58),
+                veilStrength: 0.32
+            )
         }
+        .shadow(color: .black.opacity(0.26), radius: 18, y: 8)
     }
 
     @ViewBuilder
@@ -696,73 +766,234 @@ struct CallView: View {
         let level = CGFloat(
             min(1, max(0, call.speakerLevels[member.userId] ?? 0))
         )
-        let avatarSize: CGFloat = compact ? 76 : 92
-        return VStack(spacing: compact ? 7 : 10) {
-            ZStack {
-                Circle()
-                    .fill(groupRoomAccent.opacity(speaking ? 0.16 : 0.075))
-                    .frame(width: avatarSize + 40, height: avatarSize + 40)
-                    .scaleEffect(1 + (speaking ? min(0.11, level * 0.18) : 0))
-                    .animation(.easeOut(duration: 0.18), value: level)
+        let bubbleSide: CGFloat = compact ? 106 : 126
+        let avatarSide: CGFloat = compact ? 68 : 82
+        return TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 20.0,
+                paused: reduceMotion
+            )
+        ) { timeline in
+            let time = timeline.date
+                .timeIntervalSinceReferenceDate
+            let driftY = reduceMotion
+                ? 0
+                : CGFloat(sin(time * 0.88)) * (compact ? 4.0 : 5.8)
+            let driftX = reduceMotion
+                ? 0
+                : CGFloat(cos(time * 0.63)) * 2.0
+            let breath = speaking
+                ? 1 + min(0.13, level * 0.24)
+                : 1
+            VStack(spacing: compact ? 7 : 9) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    groupRoomAccent.opacity(
+                                        speaking ? 0.28 : 0.13
+                                    ),
+                                    groupRoomAccent.opacity(0.05),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 4,
+                                endRadius: bubbleSide * 0.85
+                            )
+                        )
+                        .frame(
+                            width: bubbleSide + 82,
+                            height: bubbleSide + 82
+                        )
+                        .scaleEffect(breath)
 
-                Circle()
-                    .stroke(
-                        groupRoomAccent.opacity(speaking ? 0.78 : 0.20),
-                        lineWidth: speaking ? 2.2 : 1
+                    if speaking {
+                        Circle()
+                            .stroke(
+                                groupRoomAccent.opacity(
+                                    0.42 + level * 0.38
+                                ),
+                                lineWidth: 1.4
+                            )
+                            .frame(
+                                width: bubbleSide
+                                    + 18 + level * 24,
+                                height: bubbleSide
+                                    + 18 + level * 24
+                            )
+                            .opacity(0.78 - level * 0.34)
+                    }
+
+                    Circle()
+                        .stroke(
+                            Color.white.opacity(
+                                speaking ? 0.22 : 0.13
+                            ),
+                            lineWidth: 0.7
+                        )
+                        .frame(
+                            width: bubbleSide + 13,
+                            height: bubbleSide + 13
+                        )
+
+                    GroupVoiceBubbleSurface(
+                        accent: groupRoomAccent,
+                        speaking: speaking,
+                        level: level
                     )
-                    .frame(width: avatarSize + 20, height: avatarSize + 20)
+                    .frame(width: bubbleSide, height: bubbleSide)
 
-                Avatar(
-                    path: member.avatar,
-                    size: avatarSize,
-                    radius: avatarSize / 2,
-                    circle: true
+                    Avatar(
+                        path: member.avatar,
+                        size: avatarSide,
+                        radius: avatarSide / 2,
+                        circle: true
+                    )
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.34),
+                                lineWidth: 0.85
+                            )
+                    }
+                    .shadow(
+                        color: .black.opacity(0.24),
+                        radius: 9,
+                        y: 4
+                    )
+
+                    if member.muted {
+                        Image(systemName: "mic.slash.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 26, height: 26)
+                            .background(
+                                Color.black.opacity(0.58),
+                                in: Circle()
+                            )
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(
+                                        Color.white.opacity(0.18),
+                                        lineWidth: 0.5
+                                    )
+                            }
+                            .offset(
+                                x: bubbleSide * 0.34,
+                                y: bubbleSide * 0.34
+                            )
+                    }
+                }
+                .frame(
+                    width: bubbleSide + 78,
+                    height: bubbleSide + 50
+                )
+                .offset(x: driftX, y: driftY)
+                .scaleEffect(breath, anchor: .center)
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .easeOut(duration: 0.16),
+                    value: level
+                )
+
+                Text(member.name.isEmpty ? Tr("成员") : member.name)
+                    .font(pfExact(compact ? 16 : 18, .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            ),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: false,
+                            tint: Color(hex: 0x161A20).opacity(0.56),
+                            veilStrength: 0.24
+                        )
+                    }
+
+                HStack(spacing: 5) {
+                    if speaking {
+                        GroupVoiceLiveBars(
+                            accent: groupRoomAccent,
+                            level: level,
+                            reduceMotion: reduceMotion
+                        )
+                        .frame(width: 24, height: 14)
+                    } else {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    Text(
+                        speaking
+                            ? Tr("正在发言")
+                            : Tr("主麦位")
+                    )
+                }
+                .font(pfExact(11.5, .medium))
+                .foregroundColor(
+                    speaking ? groupRoomAccent : .white.opacity(0.58)
+                )
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(
+                    (speaking
+                        ? groupRoomAccent.opacity(0.12)
+                        : Color.white.opacity(0.055)),
+                    in: Capsule(style: .continuous)
                 )
                 .overlay {
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
-                }
-
-                if member.muted {
-                    Image(systemName: "mic.slash.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 25, height: 25)
-                        .background(Color.black.opacity(0.62), in: Circle())
-                        .overlay {
-                            Circle()
-                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
-                        }
-                        .offset(x: avatarSize * 0.36, y: avatarSize * 0.36)
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            speaking
+                                ? groupRoomAccent.opacity(0.28)
+                                : Color.white.opacity(0.08),
+                            lineWidth: 0.55
+                        )
                 }
             }
-
-            Text(member.name.isEmpty ? Tr("成员") : member.name)
-                .font(pfExact(compact ? 16 : 18, .semibold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-
-            Label(
-                speaking ? Tr("正在发言") : Tr("主麦位"),
-                systemImage: speaking ? "waveform" : "mic.fill"
-            )
-            .font(pfExact(11.5, .medium))
-            .foregroundColor(
-                speaking ? groupRoomAccent : .white.opacity(0.54)
-            )
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, compact ? 4 : 8)
-        .background(
-            Color.white.opacity(0.035),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .frame(maxWidth: .infinity)
+            .padding(.top, compact ? 5 : 8)
+            .padding(.bottom, compact ? 8 : 12)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(
+                            cornerRadius: 30,
+                            style: .continuous
+                        )
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: false,
+                    tint: Color(hex: 0x131922).opacity(0.48),
+                    veilStrength: 0.30
+                )
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 30,
+                    style: .continuous
+                )
                 .strokeBorder(
-                    groupRoomAccent.opacity(speaking ? 0.34 : 0.08),
+                    speaking
+                        ? groupRoomAccent.opacity(0.28)
+                        : Color.white.opacity(0.075),
                     lineWidth: 0.7
                 )
+            }
+            .shadow(
+                color: speaking
+                    ? groupRoomAccent.opacity(0.18)
+                    : Color.black.opacity(0.26),
+                radius: 22,
+                y: 10
+            )
         }
     }
 
@@ -774,36 +1005,70 @@ struct CallView: View {
         let cameraOff = mine ? call.cameraOff : call.peerCameraOff
         let speaking = speakOn(member)
         let track = mine ? call.localVideo : call.remoteVideo
+        let avatarSide: CGFloat = compact ? 62 : 76
         return ZStack(alignment: .bottomLeading) {
             if !cameraOff, let track {
                 VideoSurface(track: track)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ZStack {
-                    Color.black.opacity(0.62)
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x111925).opacity(0.94),
+                            Color(hex: 0x090C12).opacity(0.98)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    GroupVoiceBubbleSurface(
+                        accent: groupRoomAccent,
+                        speaking: speaking,
+                        level: 0
+                    )
+                    .frame(
+                        width: avatarSide + 26,
+                        height: avatarSide + 26
+                    )
+                    .offset(y: -6)
                     Avatar(
                         path: member.avatar,
-                        size: compact ? 64 : 78,
-                        radius: 39,
+                        size: avatarSide,
+                        radius: avatarSide / 2,
                         circle: true
                     )
                     .overlay {
                         Circle()
                         .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
                     }
-                    Image(systemName: cameraOff
-                          ? "video.slash.fill"
-                          : "video.fill")
+                    .offset(y: -6)
+                    Image(systemName: "video.slash.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 28, height: 28)
-                        .background(Color.black.opacity(0.56), in: Circle())
-                        .offset(x: 28, y: 30)
+                        .background(
+                            Color.black.opacity(0.52),
+                            in: Circle()
+                        )
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(0.18),
+                                    lineWidth: 0.5
+                                )
+                        }
+                        .offset(
+                            x: avatarSide * 0.44,
+                            y: 18
+                        )
                 }
             }
 
             LinearGradient(
-                colors: [Color.clear, Color.black.opacity(0.68)],
+                colors: [
+                    Color.clear,
+                    Color.black.opacity(0.16),
+                    Color.black.opacity(0.72)
+                ],
                 startPoint: .center,
                 endPoint: .bottom
             )
@@ -826,20 +1091,46 @@ struct CallView: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 28)
-            .background(Color.black.opacity(0.34), in: Capsule(style: .continuous))
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: false,
+                    tint: Color.black.opacity(0.32),
+                    veilStrength: 0.22
+                )
+            }
             .padding(12)
         }
-        .frame(height: compact ? 132 : 176)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .frame(height: compact ? 146 : 192)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 30,
+                style: .continuous
+            )
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: 30,
+                style: .continuous
+            )
                 .strokeBorder(
                     speaking
-                        ? groupRoomAccent.opacity(0.68)
-                        : Color.white.opacity(0.10),
-                    lineWidth: speaking ? 1.5 : 0.7
+                        ? groupRoomAccent.opacity(0.76)
+                        : Color.white.opacity(0.16),
+                    lineWidth: speaking ? 1.7 : 0.8
                 )
         }
+        .shadow(
+            color: speaking
+                ? groupRoomAccent.opacity(0.24)
+                : Color.black.opacity(0.28),
+            radius: 22,
+            y: 10
+        )
     }
 
     private func groupSeatGrid(compact: Bool) -> some View {
@@ -847,18 +1138,37 @@ struct CallView: View {
             repeating: GridItem(.flexible(), spacing: 8),
             count: 3
         )
-        return LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(0..<9, id: \.self) { index in
-                if index < call.roster.count {
-                    groupSeat(
-                        call.roster[index],
-                        compact: compact
-                    )
-                } else {
-                    groupEmptySeat(
-                        index: index,
-                        compact: compact
-                    )
+        return TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 20.0,
+                paused: reduceMotion
+            )
+        ) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            LazyVGrid(columns: columns, spacing: compact ? 2 : 5) {
+                ForEach(0..<9, id: \.self) { index in
+                    let angle = time * 0.78 + Double(index) * 0.92
+                    let floatX = reduceMotion
+                        ? 0
+                        : CGFloat(cos(angle * 0.63)) * 1.5
+                    let floatY = reduceMotion
+                        ? 0
+                        : CGFloat(sin(angle)) * (compact ? 3.6 : 4.5)
+                    if index < call.roster.count {
+                        groupSeat(
+                            call.roster[index],
+                            compact: compact,
+                            floatX: floatX,
+                            floatY: floatY
+                        )
+                    } else {
+                        groupEmptySeat(
+                            index: index,
+                            compact: compact,
+                            floatX: -floatX,
+                            floatY: floatY * 0.78
+                        )
+                    }
                 }
             }
         }
@@ -866,25 +1176,101 @@ struct CallView: View {
 
     private func groupSeat(
         _ member: GroupCallMember,
-        compact: Bool
+        compact: Bool,
+        floatX: CGFloat,
+        floatY: CGFloat
     ) -> some View {
         let speaking = speakOn(member)
-        let avatarSize: CGFloat = compact ? 36 : 40
+        let level = CGFloat(
+            min(1, max(0, call.speakerLevels[member.userId] ?? 0))
+        )
+        let bubbleSide: CGFloat = compact ? 64 : 72
+        let avatarSize: CGFloat = compact ? 36 : 41
+        let breath = speaking
+            ? 1 + min(0.12, level * 0.22)
+            : 1
+        let mine = isMe(member)
+        let cameraOff = mine ? call.cameraOff : call.peerCameraOff
+        let videoTrack = mine ? call.localVideo : call.remoteVideo
         return VStack(spacing: compact ? 4 : 6) {
             ZStack {
-                Circle()
-                    .fill(Color.white.opacity(speaking ? 0.12 : 0.065))
-                    .frame(width: avatarSize + 8, height: avatarSize + 8)
-                Avatar(
-                    path: member.avatar,
-                    size: avatarSize,
-                    radius: avatarSize / 2,
-                    circle: true
-                )
                 if speaking {
                     Circle()
-                        .stroke(groupRoomAccent, lineWidth: 1.8)
-                        .frame(width: avatarSize + 8, height: avatarSize + 8)
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    groupRoomAccent.opacity(0.26),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 2,
+                                endRadius: bubbleSide * 0.78
+                            )
+                        )
+                        .frame(
+                            width: bubbleSide + 28,
+                            height: bubbleSide + 28
+                        )
+                        .scaleEffect(breath)
+                }
+
+                GroupVoiceBubbleSurface(
+                    accent: groupRoomAccent,
+                    speaking: speaking,
+                    level: level
+                )
+                .frame(width: bubbleSide, height: bubbleSide)
+
+                if call.isVideo,
+                   !cameraOff,
+                   let videoTrack {
+                    VideoSurface(track: videoTrack)
+                        .frame(
+                            width: bubbleSide - 12,
+                            height: bubbleSide - 12
+                        )
+                        .clipShape(Circle())
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(0.28),
+                                    lineWidth: 0.65
+                                )
+                        }
+                } else {
+                    Avatar(
+                        path: member.avatar,
+                        size: avatarSize,
+                        radius: avatarSize / 2,
+                        circle: true
+                    )
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.28),
+                                lineWidth: 0.65
+                            )
+                    }
+                }
+                .shadow(
+                    color: .black.opacity(0.20),
+                    radius: 6,
+                    y: 3
+                )
+
+                if speaking {
+                    Circle()
+                        .stroke(
+                            groupRoomAccent.opacity(
+                                0.82 + level * 0.14
+                            ),
+                            lineWidth: 1.65
+                        )
+                        .frame(
+                            width: bubbleSide + 5 + level * 8,
+                            height: bubbleSide + 5 + level * 8
+                        )
+                        .opacity(0.88 - level * 0.22)
                 }
                 if member.muted {
                     Image(systemName: "mic.slash.fill")
@@ -892,36 +1278,87 @@ struct CallView: View {
                         .foregroundColor(.white)
                         .frame(width: 19, height: 19)
                         .background(Color.black.opacity(0.62), in: Circle())
-                        .offset(x: avatarSize * 0.36, y: avatarSize * 0.36)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(0.14),
+                                    lineWidth: 0.45
+                                )
+                        }
+                        .offset(
+                            x: bubbleSide * 0.31,
+                            y: bubbleSide * 0.31
+                        )
+                }
+                if call.isVideo && cameraOff {
+                    Image(systemName: "video.slash.fill")
+                        .font(.system(size: 7.5, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 18, height: 18)
+                        .background(
+                            Color.black.opacity(0.60),
+                            in: Circle()
+                        )
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(0.14),
+                                    lineWidth: 0.45
+                                )
+                        }
+                        .offset(
+                            x: -bubbleSide * 0.31,
+                            y: bubbleSide * 0.31
+                        )
                 }
             }
+            .frame(
+                width: bubbleSide + 24,
+                height: bubbleSide + 12
+            )
+            .scaleEffect(breath)
+            .offset(x: floatX, y: floatY)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.16),
+                value: level
+            )
 
             Text(member.name.isEmpty ? Tr("成员") : member.name)
                 .font(pfExact(11, speaking ? .semibold : .medium))
-                .foregroundColor(.white.opacity(speaking ? 0.96 : 0.76))
+                .foregroundColor(
+                    .white.opacity(speaking ? 1 : 0.78)
+                )
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
+                .padding(.horizontal, 9)
+                .frame(height: 24)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        ),
+                        interactive: false,
+                        showsEdge: true,
+                        clear: false,
+                        tint: speaking
+                            ? groupRoomAccent.opacity(0.14)
+                            : Color(hex: 0x171A20).opacity(0.48),
+                        veilStrength: 0.22
+                    )
+                }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: compact ? 70 : 80)
-        .background(
-            (speaking ? groupRoomAccent.opacity(0.10) : Color.white.opacity(0.05)),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(
-                    speaking
-                        ? groupRoomAccent.opacity(0.54)
-                        : Color.white.opacity(0.075),
-                    lineWidth: speaking ? 1.1 : 0.6
-                )
-        }
+        .frame(height: compact ? 98 : 108)
+        .offset(y: floatY * 0.30)
     }
 
     private func groupEmptySeat(
         index: Int,
-        compact: Bool
+        compact: Bool,
+        floatX: CGFloat,
+        floatY: CGFloat
     ) -> some View {
         let canInvite = call.phase == .active && !call.groupCallFull
         return Button {
@@ -929,8 +1366,37 @@ struct CallView: View {
             UISelectionFeedbackGenerator().selectionChanged()
             showInvite = true
         } label: {
+            let bubbleSide: CGFloat = compact ? 64 : 72
             VStack(spacing: compact ? 4 : 6) {
                 ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: canInvite,
+                        showsEdge: true,
+                        clear: !canInvite,
+                        tint: Color(hex: 0x171C24).opacity(
+                            canInvite ? 0.42 : 0.22
+                        ),
+                        veilStrength: 0.20
+                    )
+                    .frame(width: bubbleSide, height: bubbleSide)
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color.white.opacity(
+                                        canInvite ? 0.18 : 0.08
+                                    ),
+                                    .clear
+                                ],
+                                center: .topLeading,
+                                startRadius: 1,
+                                endRadius: bubbleSide * 0.72
+                            )
+                        )
+                        .frame(width: bubbleSide, height: bubbleSide)
+
                     Circle()
                         .stroke(
                             Color.white.opacity(canInvite ? 0.22 : 0.10),
@@ -939,32 +1405,44 @@ struct CallView: View {
                                 dash: [4, 3]
                             )
                         )
-                        .frame(width: compact ? 38 : 42,
-                               height: compact ? 38 : 42)
+                        .frame(
+                            width: bubbleSide - 12,
+                            height: bubbleSide - 12
+                        )
                     Image(systemName: canInvite
                           ? "person.badge.plus"
                           : "plus")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.white.opacity(canInvite ? 0.56 : 0.26))
                 }
+                .frame(
+                    width: bubbleSide + 24,
+                    height: bubbleSide + 12
+                )
+                .offset(x: floatX, y: floatY)
+
                 Text(Tr("空麦位"))
-                    .font(pfExact(10.5, .medium))
-                    .foregroundColor(.white.opacity(canInvite ? 0.46 : 0.26))
+                    .font(pfExact(11, .medium))
+                    .foregroundColor(
+                        .white.opacity(canInvite ? 0.50 : 0.28)
+                    )
                     .lineLimit(1)
+                    .padding(.horizontal, 9)
+                    .frame(height: 24)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            ),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: true
+                        )
+                    }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: compact ? 70 : 80)
-            .background(
-                Color.white.opacity(0.018),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                        Color.white.opacity(0.055),
-                        lineWidth: 0.6
-                    )
-            }
+            .frame(height: compact ? 98 : 108)
+            .offset(y: floatY * 0.30)
         }
         .buttonStyle(.plain)
         .disabled(!canInvite)
@@ -1141,9 +1619,28 @@ struct CallView: View {
             }
             dockHangupKey
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 18)
-        .padding(.bottom, 26)
+        .padding(.horizontal, 7)
+        .frame(height: 64)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 30,
+                        style: .continuous
+                    )
+                ),
+                interactive: true,
+                showsEdge: true,
+                clear: false,
+                tint: Color(hex: 0x12161C).opacity(0.56),
+                veilStrength: 0.28
+            )
+        }
+        .shadow(color: .black.opacity(0.30), radius: 20, y: 10)
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity)
         .background(callBottomFalloff)
     }
 
@@ -1652,6 +2149,257 @@ struct CallView: View {
                 groupMembers = r.members
             }
         }
+    }
+}
+
+private struct GroupVoiceRoomBackdrop: View {
+    let accent: Color
+    let level: CGFloat
+    let reduceMotion: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            TimelineView(
+                .animation(
+                    minimumInterval: 1.0 / 12.0,
+                    paused: reduceMotion
+                )
+            ) { timeline in
+                let time = timeline.date
+                    .timeIntervalSinceReferenceDate
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x0A0F16).opacity(0.12),
+                            Color(hex: 0x0D131D).opacity(0.30),
+                            Color(hex: 0x06080D).opacity(0.52)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    accent.opacity(
+                                        0.24 + level * 0.10
+                                    ),
+                                    accent.opacity(0.08),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 4,
+                                endRadius: geo.size.width * 0.56
+                            )
+                        )
+                        .frame(
+                            width: geo.size.width * 0.94,
+                            height: geo.size.width * 0.94
+                        )
+                        .position(
+                            x: geo.size.width * 0.28
+                                + (reduceMotion ? 0 : CGFloat(
+                                    sin(time * 0.24)
+                                ) * 18),
+                            y: geo.size.height * 0.20
+                                + (reduceMotion ? 0 : CGFloat(
+                                    cos(time * 0.20)
+                                ) * 14)
+                        )
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(hex: 0x7267FF)
+                                        .opacity(0.20),
+                                    Color(hex: 0x2C8FFF)
+                                        .opacity(0.07),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 3,
+                                endRadius: geo.size.width * 0.54
+                            )
+                        )
+                        .frame(
+                            width: geo.size.width * 0.86,
+                            height: geo.size.width * 0.86
+                        )
+                        .position(
+                            x: geo.size.width * 0.82
+                                + (reduceMotion ? 0 : CGFloat(
+                                    cos(time * 0.19)
+                                ) * 20),
+                            y: geo.size.height * 0.74
+                                + (reduceMotion ? 0 : CGFloat(
+                                    sin(time * 0.22)
+                                ) * 16)
+                        )
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color.white.opacity(0.055),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 1,
+                                endRadius: geo.size.width * 0.34
+                            )
+                        )
+                        .frame(
+                            width: geo.size.width * 0.72,
+                            height: geo.size.width * 0.72
+                        )
+                        .position(
+                            x: geo.size.width * 0.52,
+                            y: geo.size.height * 0.48
+                        )
+                }
+                .frame(
+                    width: geo.size.width,
+                    height: geo.size.height
+                )
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+private struct GroupVoiceLiveBars: View {
+    let accent: Color
+    let level: CGFloat
+    let reduceMotion: Bool
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 20.0,
+                paused: reduceMotion
+            )
+        ) { timeline in
+            let time = timeline.date
+                .timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 2.4) {
+                ForEach(0..<4, id: \.self) { index in
+                    let wave = reduceMotion
+                        ? CGFloat(0.56)
+                        : CGFloat(
+                            (
+                                sin(
+                                    time * 6.0
+                                        + Double(index) * 1.18
+                                ) + 1
+                            ) / 2
+                        )
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    accent,
+                                    accent.opacity(0.62)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(
+                            width: 3.1,
+                            height: 4 + wave * (8 + level * 8)
+                        )
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct GroupVoiceBubbleSurface: View {
+    let accent: Color
+    let speaking: Bool
+    let level: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Circle()),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: false,
+                    tint: accent.opacity(
+                        speaking ? 0.18 : 0.085
+                    ),
+                    veilStrength: speaking ? 0.14 : 0.18
+                )
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color.white.opacity(
+                                    speaking ? 0.32 : 0.21
+                                ),
+                                Color.white.opacity(0.055),
+                                Color.clear
+                            ],
+                            center: UnitPoint(x: 0.28, y: 0.20),
+                            startRadius: 0,
+                            endRadius: side * 0.74
+                        )
+                    )
+
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.52),
+                                Color.white.opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(
+                        width: side * 0.42,
+                        height: side * 0.18
+                    )
+                    .rotationEffect(.degrees(-27))
+                    .offset(
+                        x: -side * 0.18,
+                        y: -side * 0.25
+                    )
+
+                Circle()
+                    .stroke(
+                        speaking
+                            ? accent.opacity(
+                                0.62 + min(0.30, level * 0.38)
+                            )
+                            : Color.white.opacity(0.24),
+                        lineWidth: speaking ? 1.25 : 0.8
+                    )
+
+                Circle()
+                    .stroke(
+                        Color.white.opacity(0.11),
+                        lineWidth: 0.55
+                    )
+                    .padding(side * 0.055)
+            }
+        }
+        .shadow(
+            color: speaking
+                ? accent.opacity(0.34 + level * 0.18)
+                : Color.black.opacity(0.18),
+            radius: speaking ? 16 : 10,
+            y: speaking ? 6 : 4
+        )
     }
 }
 

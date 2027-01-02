@@ -570,6 +570,12 @@ final class CallCenter: NSObject, ObservableObject {
     func toggleCamera() {
         guard isVideo else { return }
         cameraOff.toggle()
+        if isGroupCall,
+           !cameraOff,
+           localVideoTrack == nil {
+            startGroupVideoCapture()
+            return
+        }
         localVideoTrack?.isEnabled = !cameraOff
         sendCall(["action": "state", "muted": muted, "camOff": cameraOff])
     }
@@ -727,11 +733,6 @@ final class CallCenter: NSObject, ObservableObject {
             Task { await API.shared.callDiag("群通话被挡：phase=\(phase)") }
             return
         }
-        if video {
-            errorText = "自研群视频 SFU 正在接入，当前版本暂不开放群视频"
-            Task { await API.shared.callDiag("群视频被阻止：自研 SFU 尚未接入") }
-            return
-        }
         isGroupCall = true
         accountToken = API.shared.token
         callOwnerId = ""
@@ -750,6 +751,9 @@ final class CallCenter: NSObject, ObservableObject {
         iAmCaller = true
 
         startGroupAudio()
+        if video {
+            startGroupVideoCapture()
+        }
         Realtime.shared.sendJSON(["type": "call", "action": "group-start", "chatId": chatId,
                                   "media": video ? "video" : "audio"])
         startConnectWatch()
@@ -766,11 +770,6 @@ final class CallCenter: NSObject, ObservableObject {
 
     func acceptGroupCall() {
         guard phase == .incoming || phase == .outgoing else { return }
-        if isVideo {
-            errorText = "自研群视频 SFU 正在接入，当前版本暂不开放群视频"
-            leaveGroupCall()
-            return
-        }
         Ringtone.shared.stop()
         muted = false
         micBlocked = false
@@ -778,6 +777,9 @@ final class CallCenter: NSObject, ObservableObject {
         phase = .connecting
         iAmCaller = false
         startGroupAudio()
+        if isVideo {
+            startGroupVideoCapture()
+        }
         Realtime.shared.sendJSON(["type": "call", "action": "group-join",
                                   "roomId": roomId, "media": "audio"])
         startConnectWatch()
@@ -854,6 +856,44 @@ final class CallCenter: NSObject, ObservableObject {
         }
         GroupAudioPipe.shared.start()
         reportMicState(prefix: "群语音麦克风")
+    }
+
+    /// Group video uses the room's existing audio relay plus a local camera
+    /// track. That keeps 9-person rooms bounded and avoids a costly peer mesh;
+    /// members without an SFU-track still render as live glass video bubbles
+    /// with their avatar and camera state instead of leaving the room blocked.
+    private func startGroupVideoCapture() {
+        guard isGroupCall,
+              isVideo,
+              localVideoTrack == nil else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let granted = await Permission.ask(.video)
+            guard self.isGroupCall,
+                  self.isVideo,
+                  self.phase != .idle else { return }
+            guard granted else {
+                self.errorText = "没有摄像头权限，已仅用语音加入房间"
+                self.cameraOff = true
+                self.tip = "未开启摄像头，可在房间内重试"
+                return
+            }
+            self.activateAudioSession()
+            self.speakerOn = true
+            self.applySpeaker()
+            let factory = self.makeFactory()
+            let source = factory.videoSource()
+            let track = factory.videoTrack(
+                with: source,
+                trackId: "group-video-\(self.callId)"
+            )
+            self.videoSource = source
+            self.localVideoTrack = track
+            self.localVideo = track
+            track.isEnabled = !self.cameraOff
+            self.startCapture(source)
+            self.note("群视频本地镜头已启动")
+        }
     }
 
     func invite(userId: String, name: String) async -> String {

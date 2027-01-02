@@ -87,12 +87,13 @@ require(
     and ".systemChromeMaterialDark" in NAV
     and ".systemChromeMaterialLight" in NAV
     and ".systemThinMaterialLight" in NAV
-    and "sameBaseVeil\n"
-        "                        ? .systemChromeMaterialDark\n"
-        "                        : .systemUltraThinMaterialDark" in NAV
-    and "sameBaseVeil\n"
-        "                        ? .systemChromeMaterialLight\n"
-        "                        : .systemThinMaterialLight" in NAV
+    and "let style: UIBlurEffect.Style = dark\n"
+        "                    ? .systemChromeMaterialDark\n"
+        "                    : .systemChromeMaterialLight" in NAV
+    and "private let depthGradient = CAGradientLayer()" in NAV
+    and "blurView.contentView.layer.addSublayer(depthGradient)" in NAV
+    and "depthGradient.colors = dark" in NAV
+    and "depthGradient.opacity = Float(nextProgress)" in NAV
     and "CAGradientLayer" in NAV
     and "blurView.effect = nil" in NAV
     and "blurView.effect = UIBlurEffect(" in NAV
@@ -110,8 +111,8 @@ require(
     and "veilView.backgroundColor = dark\n"
         "            ? UIColor(hex: 0x101012).withAlphaComponent(0.78)\n"
         "            : UIColor.white.withAlphaComponent(0.68)" in NAV
-    and "fadeMask.locations = [0, 0.74, 0.92, 1]" in NAV
-    and "UIColor.black.withAlphaComponent(0.72).cgColor" in NAV
+    and "fadeMask.locations = [0, 0.42, 0.74, 0.92, 1]" in NAV
+    and "UIColor.black.withAlphaComponent(0.62).cgColor" in NAV
     and "veilView.alpha = nextProgress" in NAV
     and "NativeChatListScrollRegistry.shared.chats" in NAV
     and "\\.contentOffset" in NAV
@@ -122,7 +123,8 @@ require(
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
     "the conversation scroll mask must stay invisible at rest, use the "
-    "maximum-strength Chrome material for the conversation list, tint only "
+    "maximum-strength Chrome material across the header, add a restrained "
+    "refraction/depth treatment over the native material, tint only "
     "the frosted layer "
     "with the exact #101012 surface, keep the chat-detail safe area free of "
     "any solid wash, observe the native chat "

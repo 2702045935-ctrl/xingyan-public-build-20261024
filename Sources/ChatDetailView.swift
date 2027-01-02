@@ -74,6 +74,143 @@ private struct ChatTypingDots: View {
     }
 }
 
+private struct ReEditDraftBanner: View {
+    let text: String
+    let onEdit: () -> Void
+    let onDismiss: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var preview: String {
+        let clean = normalizedConversationLine(text, limit: 72)
+        return clean.isEmpty ? Tr("消息") : clean
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "arrow.uturn.backward")
+                .font(.system(size: 14, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color(uiColor: .systemBlue))
+                .frame(width: 34, height: 34)
+                .background(
+                    Circle()
+                        .fill(
+                            Color(uiColor: .systemBlue)
+                                .opacity(scheme == .dark ? 0.18 : 0.10)
+                        )
+                )
+                .overlay {
+                    Circle()
+                        .stroke(
+                            Color(uiColor: .systemBlue)
+                                .opacity(scheme == .dark ? 0.24 : 0.16),
+                            lineWidth: 0.55
+                        )
+                }
+
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(Tr("撤回"))
+                    .font(systemTextFont(
+                        10.5,
+                        .semibold,
+                        relativeTo: .caption2
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .tracking(0.2)
+                Text(preview)
+                    .font(systemTextFont(
+                        13.5,
+                        .medium,
+                        relativeTo: .subheadline
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(action: onEdit) {
+                Text(Tr("重新编辑"))
+                    .font(systemTextFont(
+                        12.5,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 11)
+                    .frame(height: 32)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(Color(uiColor: .systemBlue))
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .stroke(
+                                        Color.white.opacity(0.22),
+                                        lineWidth: 0.55
+                                    )
+                            }
+                    }
+            }
+            .buttonStyle(XDesignPressStyle())
+            .accessibilityLabel(Tr("重新编辑"))
+
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel)
+                    .frame(width: 30, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(XDesignPressStyle())
+            .accessibilityLabel(Tr("关闭"))
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 5)
+        .padding(.vertical, 7)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 21,
+                        style: .continuous
+                    )
+                ),
+                interactive: true,
+                showsEdge: true,
+                clear: false,
+                tint: scheme == .dark
+                    ? Color(hex: 0x2C2C2E).opacity(0.82)
+                    : Color(hex: 0xFAFAFC).opacity(0.92),
+                veilStrength: scheme == .dark ? 0.24 : 0.16
+            )
+        }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 21,
+                style: .continuous
+            )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 21,
+                style: .continuous
+            )
+            .stroke(
+                Color.white.opacity(scheme == .dark ? 0.14 : 0.66),
+                lineWidth: 0.6
+            )
+        }
+        .shadow(
+            color: .black.opacity(scheme == .dark ? 0.28 : 0.12),
+            radius: 16,
+            y: 7
+        )
+        .accessibilityElement(children: .contain)
+    }
+}
+
 private struct IMessageThinkingBubble: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -2657,7 +2794,9 @@ struct ChatDetailView: View {
     private func actions(for m: Message) -> [MsgAction] {
         if m.isRecalled {
             var recalledActions: [MsgAction] = []
-            if m.senderId == myId, !m.body.isEmpty {
+            if m.senderId == myId,
+               m.kindName == "text",
+               !m.body.isEmpty {
                 recalledActions.append(MsgAction(
                     key: "reedit",
                     label: "重新编辑",
@@ -2871,8 +3010,10 @@ struct ChatDetailView: View {
         case "recall":
             recall(m)
         case "reedit":
+            UISelectionFeedbackGenerator().selectionChanged()
             input = m.body
             reEditDraft = nil
+            panel = .none
             focused = true
         case "multi":
             UISelectionFeedbackGenerator().selectionChanged()
@@ -3439,6 +3580,11 @@ struct ChatDetailView: View {
     @ObservedObject private var realtime = RealtimeLinkState.shared
     @State private var lastRealtimeEventTick = 0
     @State private var stickerEffectPlayback: StickerEffectPlayback?
+    @State private var fireworkAtmospherePulse:
+        FireworkAtmospherePulse?
+    @State private var fireworkAtmosphereActive = false
+    @State private var effectAtmosphereDuration =
+        StickerFullscreenEffect.firework.duration
     @State private var fullscreenTextEffectPlayback: FullscreenTextEffectPlayback?
     @State private var bubbleSendEffectPlayback: BubbleSendEffectPlayback?
     @State private var bubbleSendEffectSourceID: String?
@@ -3829,9 +3975,7 @@ struct ChatDetailView: View {
                 Spacer(minLength: 0)
 
                 Button {
-                    if !peerIsBlockedByMe {
-                        startRealCall(video: true)
-                    }
+                    startHeaderVideoCall()
                 } label: {
                     Image(systemName: "video")
                         .font(.system(size: 17, weight: .semibold))
@@ -3892,6 +4036,7 @@ struct ChatDetailView: View {
                         }
                     }
                 }
+                .zIndex(3)
             }
             .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
             .frame(height: ChatChromeMetrics.headerControl)
@@ -3971,6 +4116,7 @@ struct ChatDetailView: View {
                     ? Text(typingIndicatorText)
                     : Text(chatNavigationStatus)
             )
+            .zIndex(1)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4168,9 +4314,7 @@ struct ChatDetailView: View {
                 Spacer(minLength: 0)
 
                 Button {
-                    if !peerIsBlockedByMe {
-                        startRealCall(video: true)
-                    }
+                    startHeaderVideoCall()
                 } label: {
                     Image(systemName: "video")
                         .font(.system(size: 17.5, weight: .semibold))
@@ -4231,6 +4375,7 @@ struct ChatDetailView: View {
                         }
                     }
                 }
+                .zIndex(3)
             }
             .padding(.horizontal, 6)
             .frame(height: ChatChromeMetrics.headerControl)
@@ -4307,6 +4452,7 @@ struct ChatDetailView: View {
             }
             .buttonStyle(XDesignPressStyle(scale: 0.94))
             .accessibilityLabel(displayTitle)
+            .zIndex(1)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4527,6 +4673,14 @@ struct ChatDetailView: View {
         case .active:     return c.isVideo ? "正在视频通话中" : "正在语音通话中"
         case .idle:       return ""
         }
+    }
+
+    private func startHeaderVideoCall() {
+        guard !peerIsBlockedByMe else {
+            app.show(Tr("你已屏蔽对方，无法发起视频通话"))
+            return
+        }
+        startRealCall(video: true)
     }
 
     private func startRealCall(video: Bool) {
@@ -6489,6 +6643,16 @@ struct ChatDetailView: View {
     var body: some View {
         AnyView(chatDetailCovers)
         .overlay {
+            if fireworkAtmosphereActive {
+                FireworkAtmosphereOverlay(
+                    pulse: fireworkAtmospherePulse,
+                    active: fireworkAtmosphereActive,
+                    duration: effectAtmosphereDuration
+                )
+                .transition(.opacity)
+            }
+        }
+        .overlay {
             ZStack {
                 if let playback = patStarlightPlayback {
                     PatStarlightOverlay(playback: playback) { finished in
@@ -6498,12 +6662,35 @@ struct ChatDetailView: View {
                     .transition(.opacity)
                 }
                 if let playback = stickerEffectPlayback {
-                    StickerEffectOverlay(playback: playback) { finished in
+                    StickerEffectOverlay(
+                        playback: playback,
+                        onAtmosphere: { pulse in
+                            guard stickerEffectPlayback?.id
+                                == playback.id else {
+                                return
+                            }
+                            fireworkAtmospherePulse = pulse
+                        }
+                    ) { finished in
                         guard stickerEffectPlayback?.id == finished else { return }
                         if stickerEffectPlayback?.bubbleFrame != nil {
                             restoreBubbleSendEffectSource()
                         }
                         stickerEffectPlayback = nil
+                        withAnimation(
+                            reduceMotion
+                                ? nil
+                                : .easeOut(duration: 0.62)
+                        ) {
+                            fireworkAtmosphereActive = false
+                        }
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.68
+                        ) {
+                            if !fireworkAtmosphereActive {
+                                fireworkAtmospherePulse = nil
+                            }
+                        }
                     }
                     .allowsHitTesting(false)
                 }
@@ -11570,34 +11757,48 @@ struct ChatDetailView: View {
         VStack(spacing: 0) {
 
             if let draft = reEditDraft {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundColor(C.green)
-                    Text(Tr("重新编辑"))
-                        .font(pf(13.5))
-                        .foregroundColor(C.label)
-                    Spacer(minLength: 0)
-                    Button { reEditDraft = nil } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(C.subLabel)
-                            .frame(width: 24, height: 24)
-                            .contentShape(Rectangle())
+                ReEditDraftBanner(
+                    text: draft,
+                    onEdit: {
+                        UISelectionFeedbackGenerator()
+                            .selectionChanged()
+                        input = draft
+                        quote = nil
+                        panel = .none
+                        withAnimation(
+                            reduceMotion
+                                ? nil
+                                : .interactiveSpring(
+                                    response: 0.34,
+                                    dampingFraction: 0.82
+                                )
+                        ) {
+                            reEditDraft = nil
+                        }
+                        focused = true
+                    },
+                    onDismiss: {
+                        UISelectionFeedbackGenerator()
+                            .selectionChanged()
+                        withAnimation(
+                            reduceMotion
+                                ? nil
+                                : .easeOut(duration: 0.18)
+                        ) {
+                            reEditDraft = nil
+                        }
                     }
-                    .buttonStyle(XDesignPressStyle())
-                    .xHitExpansion(10)
-                }
-                .padding(.leading, 12)
-                .padding(.trailing, 6)
-                .frame(height: ChatChromeMetrics.hitTarget)
-                .background(ChatTheme.panel)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    input = draft
-                    reEditDraft = nil
-                    focused = true
-                }
+                )
+                .padding(
+                    .horizontal,
+                    ChatComposerMetrics.outerHorizontalPadding + 2
+                )
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .transition(
+                    .move(edge: .bottom)
+                        .combined(with: .opacity)
+                )
             }
 
             if !draftImages.isEmpty {
@@ -13083,6 +13284,15 @@ struct ChatDetailView: View {
             app.show(Tr("你已经不在这个群里"))
             return
         }
+        if kind == "text", reEditDraft != nil {
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.18)
+            ) {
+                reEditDraft = nil
+            }
+        }
 
         if isStarWorld, newsMode { withAnimation(.easeInOut(duration: 0.18)) { newsMode = false } }
 
@@ -13228,6 +13438,29 @@ struct ChatDetailView: View {
             guard stickerEffectSequence == sequence else { return }
             let origin = itemID.flatMap { bubbleAnchor(for: $0) }
             if let effect {
+                let drivesAtmosphere = effect == .firework
+                    || effect == .bomb
+                    || effect == .fire
+                if drivesAtmosphere {
+                    effectAtmosphereDuration = effect.duration
+                    fireworkAtmospherePulse = nil
+                    withAnimation(
+                        reduceMotion
+                            ? nil
+                            : .easeInOut(duration: 0.34)
+                    ) {
+                        fireworkAtmosphereActive = true
+                    }
+                } else if fireworkAtmosphereActive {
+                    withAnimation(
+                        reduceMotion
+                            ? nil
+                            : .easeOut(duration: 0.42)
+                    ) {
+                        fireworkAtmosphereActive = false
+                    }
+                    fireworkAtmospherePulse = nil
+                }
                 var playback = StickerEffectPlayback(
                     effect: effect,
                     origin: origin
@@ -13235,6 +13468,28 @@ struct ChatDetailView: View {
                 playback.text = text
                 stickerEffectPlayback = playback
             } else if let micro {
+                let drivesAtmosphere = micro.motion == .lightning
+                    || micro.motion == .cold
+                if drivesAtmosphere {
+                    effectAtmosphereDuration = micro.duration
+                    fireworkAtmospherePulse = nil
+                    withAnimation(
+                        reduceMotion
+                            ? nil
+                            : .easeInOut(duration: 0.32)
+                    ) {
+                        fireworkAtmosphereActive = true
+                    }
+                } else if fireworkAtmosphereActive {
+                    withAnimation(
+                        reduceMotion
+                            ? nil
+                            : .easeOut(duration: 0.42)
+                    ) {
+                        fireworkAtmosphereActive = false
+                    }
+                    fireworkAtmospherePulse = nil
+                }
                 stickerEffectPlayback = StickerEffectPlayback(
                     micro: micro,
                     origin: origin
@@ -14846,10 +15101,16 @@ struct ChatDetailView: View {
             await load(initial: true)
             await app.loadChats()
             guard !draft.isEmpty else { return }
-            reEditDraft = draft
-
-            try? await Task.sleep(nanoseconds: 300 * 1_000_000_000)
-            if reEditDraft == draft { reEditDraft = nil }
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.40,
+                        dampingFraction: 0.84
+                    )
+            ) {
+                reEditDraft = draft
+            }
         }
     }
 

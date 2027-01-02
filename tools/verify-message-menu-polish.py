@@ -71,5 +71,22 @@ require(
     "long-press message actions must lift a crisp large preview over native "
     "glass and return cleanly to the conversation",
 )
+require(
+    "private struct ReEditDraftBanner: View" in DETAIL
+    and "ReEditDraftBanner(" in DETAIL
+    and "NativeMediaGlassSurface(" in DETAIL[
+        DETAIL.index("private struct ReEditDraftBanner"):
+        DETAIL.index("private struct IMessageThinkingBubble")
+    ]
+    and "Text(Tr(\"重新编辑\"))" in DETAIL
+    and "input = draft" in DETAIL
+    and "reEditDraft = draft" in DETAIL
+    and "if kind == \"text\", reEditDraft != nil" in DETAIL
+    and 'case "reedit":' in DETAIL
+    and 'case "replay", "reedit":' in MENU,
+    "recalled-message re-editing must use a native glass draft banner with "
+    "preview text, one explicit blue edit action, a clear dismiss action, "
+    "composer focus handoff and automatic cleanup after sending",
+)
 
 print("message-menu-polish: passed")

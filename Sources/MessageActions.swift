@@ -137,7 +137,7 @@ struct MsgMenuBox: View {
     private func accent(for action: MsgAction) -> Color {
         if action.danger { return Color(hexString: "#E6534D") }
         switch action.key {
-        case "replay":
+        case "replay", "reedit":
             return Color(uiColor: .systemBlue)
         case "react":
             return Color(hex: 0xFF4D7A)

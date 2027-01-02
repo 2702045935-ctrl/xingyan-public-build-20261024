@@ -2750,6 +2750,7 @@ private struct SendEffectLivePreview: View {
     @State private var playbackOwnerKey = ""
     @State private var stickerPlayback: StickerEffectPlayback?
     @State private var bubblePlayback: BubbleSendEffectPlayback?
+    @State private var atmospherePulse: FireworkAtmospherePulse?
     @State private var fullscreenTextPlayback:
         FullscreenTextEffectPlayback?
     @State private var textEntered = false
@@ -2765,16 +2766,47 @@ private struct SendEffectLivePreview: View {
         ].joined(separator: "|")
     }
 
+    private var showsEffectAtmosphere: Bool {
+        guard case .screen(let effect) = selection else { return false }
+        return effect == .firework || effect == .bomb || effect == .fire
+    }
+
+    private var effectAtmosphereDuration: TimeInterval {
+        if case .screen(let effect) = selection {
+            return effect.duration
+        }
+        return 0
+    }
+
     var body: some View {
         let key = playbackKey
         GeometryReader { proxy in
             ZStack {
+                if playbackOwnerKey == key,
+                   showsEffectAtmosphere {
+                    FireworkAtmosphereOverlay(
+                        pulse: atmospherePulse,
+                        active: true,
+                        duration: effectAtmosphereDuration
+                    )
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height
+                    )
+                    .clipped()
+                }
                 if playbackOwnerKey == key {
                     switch selection {
                     case .screen:
                         if let playback = stickerPlayback {
                             StickerEffectStageRepresentable(
-                                playback: playback
+                                playback: playback,
+                                onAtmosphere: { pulse in
+                                    guard showsEffectAtmosphere else {
+                                        return
+                                    }
+                                    atmospherePulse = pulse
+                                }
                             ) { _ in
                                 scheduleReplay(for: key)
                             }
@@ -2841,6 +2873,7 @@ private struct SendEffectLivePreview: View {
         playbackOwnerKey = ""
         stickerPlayback = nil
         bubblePlayback = nil
+        atmospherePulse = nil
         fullscreenTextPlayback = nil
         textEntered = false
         textExited = false

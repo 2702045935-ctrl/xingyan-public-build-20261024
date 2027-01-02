@@ -641,6 +641,7 @@ struct NativeTopGlassMask: View {
 final class NativeTopBlurMaskView: UIView {
     private let blurView = UIVisualEffectView(effect: nil)
     private let tintView = UIView()
+    private let depthGradient = CAGradientLayer()
     private let veilView = UIView()
     private let fadeMask = CAGradientLayer()
     var bottomOverscan: CGFloat = 0 {
@@ -665,6 +666,11 @@ final class NativeTopBlurMaskView: UIView {
         tintView.isUserInteractionEnabled = false
         tintView.backgroundColor = .clear
         blurView.contentView.addSubview(tintView)
+        depthGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        depthGradient.endPoint = CGPoint(x: 0.5, y: 1)
+        depthGradient.locations = [0, 0.44, 1]
+        depthGradient.opacity = 0
+        blurView.contentView.layer.addSublayer(depthGradient)
         veilView.isUserInteractionEnabled = false
         veilView.backgroundColor = .clear
         veilView.isHidden = true
@@ -672,10 +678,11 @@ final class NativeTopBlurMaskView: UIView {
 
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
-        fadeMask.locations = [0, 0.58, 0.82, 1]
+        fadeMask.locations = [0, 0.32, 0.64, 0.86, 1]
         fadeMask.colors = [
-            UIColor.black.withAlphaComponent(0.96).cgColor,
-            UIColor.black.withAlphaComponent(0.82).cgColor,
+            UIColor.black.cgColor,
+            UIColor.black.withAlphaComponent(0.98).cgColor,
+            UIColor.black.withAlphaComponent(0.80).cgColor,
             UIColor.black.withAlphaComponent(0.34).cgColor,
             UIColor.clear.cgColor
         ]
@@ -728,6 +735,21 @@ final class NativeTopBlurMaskView: UIView {
             ? UIColor(hex: 0x101012).withAlphaComponent(0.50)
             : .clear
         tintView.alpha = nextProgress
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        depthGradient.colors = dark
+            ? [
+                UIColor.white.withAlphaComponent(0.055).cgColor,
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.085).cgColor
+            ]
+            : [
+                UIColor.white.withAlphaComponent(0.12).cgColor,
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.045).cgColor
+            ]
+        depthGradient.opacity = Float(nextProgress)
+        CATransaction.commit()
         veilView.isHidden = !sameBaseVeil
         veilView.backgroundColor = dark
             ? UIColor(hex: 0x101012).withAlphaComponent(0.78)
@@ -736,35 +758,33 @@ final class NativeTopBlurMaskView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if sameBaseVeil {
-            fadeMask.locations = [0, 0.74, 0.92, 1]
+            fadeMask.locations = [0, 0.42, 0.74, 0.92, 1]
             fadeMask.colors = [
                 UIColor.black.cgColor,
-                UIColor.black.withAlphaComponent(0.98).cgColor,
-                UIColor.black.withAlphaComponent(0.72).cgColor,
+                UIColor.black.cgColor,
+                UIColor.black.withAlphaComponent(0.94).cgColor,
+                UIColor.black.withAlphaComponent(0.62).cgColor,
                 UIColor.clear.cgColor
             ]
         } else {
-            fadeMask.locations = [0, 0.58, 0.82, 1]
+            fadeMask.locations = [0, 0.32, 0.64, 0.86, 1]
             fadeMask.colors = [
-                UIColor.black.withAlphaComponent(0.96).cgColor,
-                UIColor.black.withAlphaComponent(0.82).cgColor,
+                UIColor.black.cgColor,
+                UIColor.black.withAlphaComponent(0.98).cgColor,
+                UIColor.black.withAlphaComponent(0.80).cgColor,
                 UIColor.black.withAlphaComponent(0.34).cgColor,
                 UIColor.clear.cgColor
             ]
         }
         CATransaction.commit()
         if nextProgress > 0.001 {
-            // The conversation list uses maximum-strength Chrome material so
-            // rows dissolve farther under the title and search field. Other
-            // masks keep the lighter treatment.
+            // Chrome material plus the depth gradient keeps off-screen rows
+            // saturated and softly refracted instead of turning into flat
+            // frosted color.
             if blurView.effect == nil {
                 let style: UIBlurEffect.Style = dark
-                    ? (sameBaseVeil
-                        ? .systemChromeMaterialDark
-                        : .systemUltraThinMaterialDark)
-                    : (sameBaseVeil
-                        ? .systemChromeMaterialLight
-                        : .systemThinMaterialLight)
+                    ? .systemChromeMaterialDark
+                    : .systemChromeMaterialLight
                 blurView.effect = UIBlurEffect(style: style)
             }
             if animated, canAnimate {
@@ -811,6 +831,7 @@ final class NativeTopBlurMaskView: UIView {
         )
         blurView.frame = visualFrame
         tintView.frame = blurView.contentView.bounds
+        depthGradient.frame = blurView.contentView.bounds
         veilView.frame = visualFrame
         fadeMask.frame = visualFrame
         CATransaction.commit()

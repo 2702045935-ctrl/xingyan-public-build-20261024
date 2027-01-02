@@ -22,7 +22,7 @@ enum StickerFullscreenEffect: String, Equatable {
 
     var duration: TimeInterval {
         switch self {
-        case .bomb: return 1.86
+        case .bomb: return 3.25
         case .firework: return 10.65
         case .confetti: return 2.90
         case .hearts: return 2.80
@@ -34,7 +34,7 @@ enum StickerFullscreenEffect: String, Equatable {
         case .rainbow: return 1.95
         case .snow: return 2.55
         case .music: return 2.35
-        case .fire: return 2.15
+        case .fire: return 3.60
         case .echo: return 2.20
         case .spotlight: return 2.45
         case .lasers: return 2.15
@@ -290,8 +290,8 @@ struct StickerEmojiEffect: Equatable {
         case .solar: return 1.12
         case .slash: return 0.84
         case .heartbreak: return 1.30
-        case .cold: return 1.06
-        case .lightning: return 1.18
+        case .cold: return 1.86
+        case .lightning: return 2.85
         }
     }
 
@@ -798,11 +798,23 @@ struct StickerEffectPlayback: Identifiable, Equatable {
 
 struct StickerEffectOverlay: View {
     let playback: StickerEffectPlayback
+    let onAtmosphere: ((FireworkAtmospherePulse) -> Void)?
     let onFinished: (UUID) -> Void
+
+    init(
+        playback: StickerEffectPlayback,
+        onAtmosphere: ((FireworkAtmospherePulse) -> Void)? = nil,
+        onFinished: @escaping (UUID) -> Void
+    ) {
+        self.playback = playback
+        self.onAtmosphere = onAtmosphere
+        self.onFinished = onFinished
+    }
 
     var body: some View {
         StickerEffectStageRepresentable(
             playback: playback,
+            onAtmosphere: onAtmosphere,
             onFinished: onFinished
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -812,9 +824,310 @@ struct StickerEffectOverlay: View {
     }
 }
 
+enum FireworkAtmospherePhase {
+    case launch
+    case burst
+}
+
+struct FireworkAtmospherePulse {
+    let id = UUID()
+    let color: UIColor
+    let accent: UIColor
+    let origin: CGPoint
+    let intensity: CGFloat
+    let depth: CGFloat
+    let phase: FireworkAtmospherePhase
+}
+
+/// Environment layer for the Messages firework show. It adds color-synchronized
+/// light onto the real conversation beneath it rather than drawing a separate
+/// decorative card: bubbles, avatars, headers and the composer briefly pick up
+/// the same explosion color while the show's Core Animation veil darkens them.
+struct FireworkAtmosphereOverlay: View {
+    let pulse: FireworkAtmospherePulse?
+    let active: Bool
+    let duration: TimeInterval
+
+    var body: some View {
+        FireworkAtmosphereStageRepresentable(
+            pulse: pulse,
+            active: active,
+            duration: duration
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
+        .blendMode(.plusLighter)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct FireworkAtmosphereStageRepresentable: UIViewRepresentable {
+    let pulse: FireworkAtmospherePulse?
+    let active: Bool
+    let duration: TimeInterval
+
+    final class Coordinator {
+        var pulseID: UUID?
+        var active = false
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> FireworkAtmosphereStageView {
+        let view = FireworkAtmosphereStageView()
+        view.setActive(active, duration: duration)
+        context.coordinator.active = active
+        return view
+    }
+
+    func updateUIView(
+        _ view: FireworkAtmosphereStageView,
+        context: Context
+    ) {
+        if context.coordinator.active != active {
+            context.coordinator.active = active
+            view.setActive(active, duration: duration)
+        }
+        guard active,
+              let pulse,
+              context.coordinator.pulseID != pulse.id else { return }
+        context.coordinator.pulseID = pulse.id
+        view.apply(pulse)
+    }
+
+    static func dismantleUIView(
+        _ view: FireworkAtmosphereStageView,
+        coordinator: Coordinator
+    ) {
+        view.stop()
+        coordinator.active = false
+        coordinator.pulseID = nil
+    }
+}
+
+/// One reusable three-layer atmosphere rig. Per firework pulse it only
+/// animates colors, opacity, scale and position on existing layers, keeping
+/// the environment response allocation-free and off the SwiftUI layout path.
+final class FireworkAtmosphereStageView: UIView {
+    private let ambientWash = CAGradientLayer()
+    private let burstGlow = CAGradientLayer()
+    private let afterGlow = CAGradientLayer()
+    private var isActive = false
+    private var lastOrigin = CGPoint(x: 0.5, y: 0.34)
+    private var stageScale: CGFloat = 1
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        isUserInteractionEnabled = false
+
+        ambientWash.type = .axial
+        ambientWash.locations = [0, 0.28, 0.68, 1]
+        ambientWash.startPoint = CGPoint(x: 0.5, y: 0.2)
+        ambientWash.endPoint = CGPoint(x: 0.5, y: 1)
+        ambientWash.opacity = 0
+
+        burstGlow.type = .radial
+        burstGlow.startPoint = CGPoint(x: 0.5, y: 0.5)
+        burstGlow.endPoint = CGPoint(x: 1, y: 1)
+        burstGlow.locations = [0, 0.10, 0.44, 1]
+        burstGlow.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        burstGlow.opacity = 0
+
+        afterGlow.type = .radial
+        afterGlow.startPoint = CGPoint(x: 0.5, y: 0.5)
+        afterGlow.endPoint = CGPoint(x: 1, y: 1)
+        afterGlow.locations = [0, 0.22, 0.58, 1]
+        afterGlow.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        afterGlow.opacity = 0
+
+        layer.addSublayer(ambientWash)
+        layer.addSublayer(burstGlow)
+        layer.addSublayer(afterGlow)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ambientWash.frame = bounds
+        stageScale = min(
+            1.55,
+            max(0.86, min(bounds.width, bounds.height) / 390)
+        )
+        updateGlowFrames(origin: lastOrigin, depth: 1)
+    }
+
+    func setActive(_ active: Bool, duration: TimeInterval) {
+        isActive = active
+        _ = duration
+        if !active { stop() }
+    }
+
+    func apply(_ pulse: FireworkAtmospherePulse) {
+        guard isActive, bounds.width > 1, bounds.height > 1 else { return }
+        lastOrigin = CGPoint(
+            x: min(1, max(0, pulse.origin.x)),
+            y: min(1, max(0, pulse.origin.y))
+        )
+        updateGlowFrames(origin: lastOrigin, depth: pulse.depth)
+
+        let launch = pulse.phase == .launch
+        let intensity = max(0.18, min(1, pulse.intensity))
+        ambientWash.startPoint = CGPoint(
+            x: lastOrigin.x,
+            y: lastOrigin.y
+        )
+        ambientWash.endPoint = CGPoint(
+            x: 1 - lastOrigin.x * 0.46,
+            y: 1
+        )
+        ambientWash.colors = [
+            pulse.color.withAlphaComponent(
+                launch ? 0.20 : 0.44
+            ).cgColor,
+            pulse.accent.withAlphaComponent(
+                launch ? 0.10 : 0.26
+            ).cgColor,
+            pulse.color.withAlphaComponent(0.08).cgColor,
+            UIColor.clear.cgColor
+        ]
+        burstGlow.colors = [
+            UIColor.white.withAlphaComponent(0.52).cgColor,
+            pulse.color.withAlphaComponent(0.74).cgColor,
+            pulse.accent.withAlphaComponent(0.34).cgColor,
+            UIColor.clear.cgColor
+        ]
+        afterGlow.colors = [
+            pulse.color.withAlphaComponent(0.30).cgColor,
+            pulse.accent.withAlphaComponent(0.18).cgColor,
+            pulse.color.withAlphaComponent(0.06).cgColor,
+            UIColor.clear.cgColor
+        ]
+
+        ambientWash.removeAnimation(forKey: "firework.atmosphere.wash")
+        let wash = CAKeyframeAnimation(keyPath: "opacity")
+        if launch {
+            wash.values = [0, 0.34, 0.18, 0]
+            wash.keyTimes = [0, 0.24, 0.64, 1]
+            wash.duration = 0.72
+        } else {
+            let peak = 0.56 + intensity * 0.42
+            wash.values = [0, peak, peak * 0.58, peak * 0.18, 0]
+            wash.keyTimes = [0, 0.07, 0.24, 0.58, 1]
+            wash.duration = 1.18
+        }
+        wash.fillMode = .both
+        wash.isRemovedOnCompletion = false
+        ambientWash.add(wash, forKey: "firework.atmosphere.wash")
+
+        burstGlow.removeAnimation(forKey: "firework.atmosphere.glow")
+        let glowOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        glowOpacity.values = launch
+            ? [0, 0.30, 0.16, 0]
+            : [0, 0.98, 0.62, 0.18, 0]
+        glowOpacity.keyTimes = launch
+            ? [0, 0.28, 0.66, 1]
+            : [0, 0.07, 0.22, 0.52, 1]
+        glowOpacity.duration = launch ? 0.68 : 0.92
+        glowOpacity.fillMode = .both
+        glowOpacity.isRemovedOnCompletion = false
+        let glowScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        glowScale.values = launch
+            ? [0.20, 0.55, 0.82]
+            : [0.16, 0.78, 1.16, 1.32]
+        glowScale.keyTimes = launch
+            ? [0, 0.50, 1]
+            : [0, 0.24, 0.70, 1]
+        glowScale.duration = glowOpacity.duration
+        glowScale.fillMode = .both
+        glowScale.isRemovedOnCompletion = false
+        burstGlow.add(glowOpacity, forKey: "firework.atmosphere.glow.opacity")
+        burstGlow.add(glowScale, forKey: "firework.atmosphere.glow.scale")
+
+        afterGlow.removeAnimation(forKey: "firework.atmosphere.afterglow")
+        let afterOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        afterOpacity.values = launch
+            ? [0, 0.18, 0.08, 0]
+            : [0, 0.64, 0.46, 0.22, 0]
+        afterOpacity.keyTimes = launch
+            ? [0, 0.30, 0.68, 1]
+            : [0, 0.10, 0.36, 0.72, 1]
+        afterOpacity.duration = launch ? 1.0 : 2.35
+        afterOpacity.fillMode = .both
+        afterOpacity.isRemovedOnCompletion = false
+        let afterScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        afterScale.values = launch
+            ? [0.35, 0.70, 0.92]
+            : [0.38, 0.94, 1.24, 1.42]
+        afterScale.keyTimes = launch
+            ? [0, 0.52, 1]
+            : [0, 0.30, 0.70, 1]
+        afterScale.duration = afterOpacity.duration
+        afterScale.fillMode = .both
+        afterScale.isRemovedOnCompletion = false
+        afterGlow.add(afterOpacity, forKey: "firework.atmosphere.after.opacity")
+        afterGlow.add(afterScale, forKey: "firework.atmosphere.after.scale")
+    }
+
+    func stop() {
+        isActive = false
+        ambientWash.removeAllAnimations()
+        burstGlow.removeAllAnimations()
+        afterGlow.removeAllAnimations()
+        ambientWash.opacity = 0
+        burstGlow.opacity = 0
+        afterGlow.opacity = 0
+    }
+
+    private func updateGlowFrames(origin: CGPoint, depth: CGFloat) {
+        let target = CGPoint(
+            x: bounds.width * origin.x,
+            y: bounds.height * origin.y
+        )
+        let resolvedDepth = min(1.22, max(0.76, depth))
+        let burstSide = 420 * stageScale * resolvedDepth
+        burstGlow.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: burstSide,
+            height: burstSide
+        )
+        burstGlow.position = target
+        let afterSide = 660 * stageScale * resolvedDepth
+        afterGlow.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: afterSide,
+            height: afterSide
+        )
+        afterGlow.position = CGPoint(
+            x: target.x,
+            y: target.y - 22 * stageScale
+        )
+    }
+}
+
 struct StickerEffectStageRepresentable: UIViewRepresentable {
     let playback: StickerEffectPlayback
+    let onAtmosphere: ((FireworkAtmospherePulse) -> Void)?
     let onFinished: (UUID) -> Void
+
+    init(
+        playback: StickerEffectPlayback,
+        onAtmosphere: ((FireworkAtmospherePulse) -> Void)? = nil,
+        onFinished: @escaping (UUID) -> Void
+    ) {
+        self.playback = playback
+        self.onAtmosphere = onAtmosphere
+        self.onFinished = onFinished
+    }
 
     final class Coordinator {
         var token: UUID?
@@ -844,7 +1157,8 @@ struct StickerEffectStageRepresentable: UIViewRepresentable {
             playback: playback,
             origin: localOrigin,
             bubbleFrame: localBubbleFrame,
-            token: playback.id
+            token: playback.id,
+            onAtmosphere: onAtmosphere
         ) { finished in
             context.coordinator.onFinished?(finished)
         }
@@ -1689,6 +2003,7 @@ final class StickerEffectStageView: UIView {
     private var emitterLayouts: [EmitterLayout] = []
     private var scheduled: [DispatchWorkItem] = []
     private var onFinished: ((UUID) -> Void)?
+    private var onAtmosphere: ((FireworkAtmospherePulse) -> Void)?
 
     private var fireworkStageScale: CGFloat {
         min(
@@ -1731,6 +2046,7 @@ final class StickerEffectStageView: UIView {
               origin: CGPoint?,
               bubbleFrame: CGRect? = nil,
               token: UUID,
+              onAtmosphere: ((FireworkAtmospherePulse) -> Void)? = nil,
               onFinished: @escaping (UUID) -> Void) {
         if bounds.width < 2 || bounds.height < 2 {
             currentToken = token
@@ -1742,6 +2058,7 @@ final class StickerEffectStageView: UIView {
                     origin: origin,
                     bubbleFrame: bubbleFrame,
                     token: token,
+                    onAtmosphere: onAtmosphere,
                     onFinished: onFinished
                 )
             }
@@ -1752,6 +2069,7 @@ final class StickerEffectStageView: UIView {
         currentText = playback.text
         allowsFeedback = playback.playsFeedback
         self.onFinished = onFinished
+        self.onAtmosphere = onAtmosphere
         if let effect = playback.effect {
             currentEffect = effect
             switch effect {
@@ -1828,6 +2146,7 @@ final class StickerEffectStageView: UIView {
         emitterLayouts.removeAll()
         currentEffect = nil
         currentText = ""
+        onAtmosphere = nil
     }
 
     private func schedule(after delay: TimeInterval,
@@ -2041,15 +2360,274 @@ final class StickerEffectStageView: UIView {
             y: min(max(96, bounds.height - 118), bounds.height * 0.72)
         )
         let start = origin ?? fallbackStart
+        onAtmosphere?(FireworkAtmospherePulse(
+            color: UIColor(hex: 0xFF7A1F),
+            accent: UIColor(hex: 0xFF2E1C),
+            origin: CGPoint(
+                x: start.x / max(1, bounds.width),
+                y: start.y / max(1, bounds.height)
+            ),
+            intensity: 0.38,
+            depth: 1,
+            phase: .launch
+        ))
         launchBombGlyph(from: start, to: center, token: token)
         schedule(after: 0.42, token: token) { [weak self] in
             guard let self else { return }
             self.explodeBomb(at: center, token: token)
         }
+        let chain: [(
+            delay: TimeInterval,
+            x: CGFloat,
+            y: CGFloat,
+            scale: CGFloat
+        )] = [
+            (0.22, -0.21, 0.10, 0.84),
+            (0.45, 0.23, 0.05, 0.94),
+            (0.68, -0.11, -0.14, 1.04),
+            (0.96, 0.14, 0.15, 1.20)
+        ]
+        for (index, blast) in chain.enumerated() {
+            let point = CGPoint(
+                x: center.x + bounds.width * blast.x,
+                y: center.y + bounds.height * blast.y
+            )
+            schedule(
+                after: 0.42 + blast.delay,
+                token: token
+            ) { [weak self] in
+                self?.detonateBombChain(
+                    at: point,
+                    scale: blast.scale,
+                    index: index,
+                    token: token
+                )
+            }
+        }
+    }
+
+    /// Secondary blasts are intentionally staged rather than four copies of
+    /// the first flash: each one shifts position and size, raises the camera
+    /// shake, and the final blast leaves a longer smoke/ember tail.
+    private func detonateBombChain(
+        at point: CGPoint,
+        scale: CGFloat,
+        index: Int,
+        token: UUID
+    ) {
+        let resolved = min(1.35, max(0.72, scale))
+        let hot = index == 3
+        onAtmosphere?(FireworkAtmospherePulse(
+            color: UIColor(hex: hot ? 0xFFE36B : 0xFF8B28),
+            accent: UIColor(hex: 0xFF2E18),
+            origin: CGPoint(
+                x: point.x / max(1, bounds.width),
+                y: point.y / max(1, bounds.height)
+            ),
+            intensity: min(1, 0.66 + CGFloat(index) * 0.10),
+            depth: resolved,
+            phase: .burst
+        ))
+        let flash = CAGradientLayer()
+        flash.type = .radial
+        flash.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: 250 * resolved,
+            height: 250 * resolved
+        )
+        flash.position = point
+        flash.startPoint = CGPoint(x: 0.5, y: 0.5)
+        flash.endPoint = CGPoint(x: 1, y: 1)
+        flash.colors = [
+            UIColor.white.withAlphaComponent(
+                hot ? 0.98 : 0.86
+            ).cgColor,
+            UIColor(hex: 0xFFF1A8).withAlphaComponent(0.90).cgColor,
+            UIColor(hex: 0xFF5A1F).withAlphaComponent(
+                hot ? 0.86 : 0.68
+            ).cgColor,
+            UIColor(hex: 0xA5140A).withAlphaComponent(0.28).cgColor,
+            UIColor.clear.cgColor
+        ]
+        flash.locations = [0, 0.12, 0.34, 0.62, 1]
+        flash.opacity = 0
+        let flashScale = CABasicAnimation(keyPath: "transform.scale")
+        flashScale.fromValue = 0.08
+        flashScale.toValue = hot ? 1.86 : 1.46
+        flashScale.duration = hot ? 0.82 : 0.64
+        flashScale.timingFunction = CAMediaTimingFunction(
+            name: .easeOut
+        )
+        flashScale.fillMode = .both
+        flashScale.isRemovedOnCompletion = false
+        let flashFade = CAKeyframeAnimation(keyPath: "opacity")
+        flashFade.values = [0, 1, 0.76, 0.28, 0]
+        flashFade.keyTimes = [0, 0.05, 0.18, 0.52, 1]
+        flashFade.duration = hot ? 1.08 : 0.82
+        flashFade.fillMode = .both
+        flashFade.isRemovedOnCompletion = false
+        flash.add(flashScale, forKey: "bomb.chain.flash.scale")
+        flash.add(flashFade, forKey: "bomb.chain.flash.fade")
+        addLayer(flash)
+
+        let shock = CAShapeLayer()
+        shock.bounds = CGRect(x: 0, y: 0, width: 190, height: 190)
+        shock.position = point
+        shock.path = UIBezierPath(
+            ovalIn: CGRect(x: 7, y: 7, width: 176, height: 176)
+        ).cgPath
+        shock.fillColor = UIColor.clear.cgColor
+        shock.strokeColor = UIColor(hex: 0xFFB34D)
+            .withAlphaComponent(hot ? 0.92 : 0.74).cgColor
+        shock.lineWidth = (hot ? 7 : 4) * resolved
+        shock.shadowColor = UIColor(hex: 0xFF4B19).cgColor
+        shock.shadowOpacity = hot ? 0.92 : 0.66
+        shock.shadowRadius = 14 * resolved
+        shock.shadowOffset = .zero
+        shock.opacity = 0
+        let shockScale = CABasicAnimation(keyPath: "transform.scale")
+        shockScale.fromValue = 0.16
+        shockScale.toValue = hot ? 2.42 : 1.94
+        shockScale.duration = hot ? 0.82 : 0.62
+        shockScale.timingFunction = CAMediaTimingFunction(
+            name: .easeOut
+        )
+        shockScale.fillMode = .both
+        shockScale.isRemovedOnCompletion = false
+        let shockFade = CAKeyframeAnimation(keyPath: "opacity")
+        shockFade.values = [0, 0.98, 0.52, 0]
+        shockFade.keyTimes = [0, 0.08, 0.38, 1]
+        shockFade.duration = hot ? 0.88 : 0.66
+        shockFade.fillMode = .both
+        shockFade.isRemovedOnCompletion = false
+        shock.add(shockScale, forKey: "bomb.chain.shock.scale")
+        shock.add(shockFade, forKey: "bomb.chain.shock.fade")
+        addLayer(shock)
+
+        let emitter = makeEmitter()
+        emitter.emitterShape = .point
+        emitter.emitterMode = .outline
+        emitter.frame = bounds
+        emitter.emitterPosition = point
+        emitter.emitterSize = CGSize(width: 5, height: 5)
+        emitter.beginTime = CACurrentMediaTime()
+        emitter.birthRate = 1
+        let fire = particleCell(
+            content: StickerParticleArt.flame,
+            color: UIColor(hex: hot ? 0xFFDE67 : 0xFFB23D),
+            birthRate: Float(170 + index * 28),
+            lifetime: hot ? 0.86 : 0.68,
+            velocity: 220 * resolved,
+            velocityRange: 150 * resolved,
+            emissionLongitude: 0,
+            emissionRange: .pi * 2,
+            scale: 0.64 * resolved,
+            scaleRange: 0.26,
+            scaleSpeed: -0.44,
+            alphaSpeed: -1.32,
+            spin: 2.8,
+            spinRange: 6,
+            yAcceleration: 290
+        )
+        let ember = particleCell(
+            content: StickerParticleArt.spark,
+            color: UIColor(hex: 0xFF6A1F),
+            birthRate: Float(270 + index * 42),
+            lifetime: hot ? 1.18 : 0.92,
+            velocity: 310 * resolved,
+            velocityRange: 190 * resolved,
+            emissionLongitude: 0,
+            emissionRange: .pi * 2,
+            scale: 0.32 * resolved,
+            scaleRange: 0.20,
+            scaleSpeed: -0.30,
+            alphaSpeed: -1.06,
+            spin: 4.4,
+            spinRange: 8,
+            yAcceleration: 350
+        )
+        emitter.emitterCells = [fire, ember]
+        addLayer(emitter)
+        schedule(after: 0.12, token: token) {
+            emitter.birthRate = 0
+        }
+
+        let smoke = makeEmitter()
+        smoke.renderMode = .unordered
+        smoke.emitterShape = .point
+        smoke.emitterMode = .outline
+        smoke.frame = bounds
+        smoke.emitterPosition = point
+        smoke.emitterSize = CGSize(width: 10, height: 10)
+        smoke.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.glow,
+                color: UIColor(white: 0.12, alpha: 0.78),
+                birthRate: Float(92 + index * 18),
+                lifetime: hot ? 1.62 : 1.32,
+                velocity: 92 * resolved,
+                velocityRange: 78,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.82 * resolved,
+                scaleRange: 0.42,
+                scaleSpeed: 0.28,
+                alphaSpeed: -0.46,
+                spin: 0.7,
+                spinRange: 2,
+                yAcceleration: -44
+            )
+        ]
+        addLayer(smoke)
+        schedule(after: 0.11, token: token) {
+            smoke.birthRate = 0
+        }
+
+        let amplitude = (hot ? 22 : 11 + CGFloat(index) * 2.2)
+        let shakeX = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        shakeX.values = [
+            0, -amplitude, amplitude * 0.82, -amplitude * 0.64,
+            amplitude * 0.42, -amplitude * 0.22, amplitude * 0.10, 0
+        ]
+        shakeX.duration = hot ? 0.62 : 0.42
+        shakeX.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(shakeX, forKey: "bomb.chain.shake.x.\(index)")
+
+        let shakeY = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        shakeY.values = [
+            0, amplitude * 0.46, -amplitude * 0.38,
+            amplitude * 0.28, -amplitude * 0.18, 0
+        ]
+        shakeY.duration = hot ? 0.58 : 0.40
+        shakeY.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(shakeY, forKey: "bomb.chain.shake.y.\(index)")
+
+        if allowsFeedback {
+            let haptic = UIImpactFeedbackGenerator(
+                style: hot ? .heavy : (index.isMultiple(of: 2)
+                    ? .rigid : .medium)
+            )
+            haptic.prepare()
+            haptic.impactOccurred(
+                intensity: hot ? 1 : 0.72 + CGFloat(index) * 0.08
+            )
+        }
     }
 
     private func explodeBomb(at center: CGPoint, token: UUID) {
         addVeil(strength: 0.50, duration: 1.24)
+        onAtmosphere?(FireworkAtmospherePulse(
+            color: UIColor(hex: 0xFFD65A),
+            accent: UIColor(hex: 0xFF3218),
+            origin: CGPoint(
+                x: center.x / max(1, bounds.width),
+                y: center.y / max(1, bounds.height)
+            ),
+            intensity: 1,
+            depth: 1,
+            phase: .burst
+        ))
 
         let flash = CAGradientLayer()
         flash.type = .radial
@@ -2289,10 +2867,16 @@ final class StickerEffectStageView: UIView {
             (7.48, 0.60, 0.34, .saturn, 3, 1),
             (8.06, 0.48, 0.24, .chrysanthemum, 5, 1)
         ]
+        let depths: [CGFloat] = [
+            0.88, 1.10, 0.94, 0.82, 1.04, 1.14, 0.90,
+            0.98, 0.86, 1.06, 0.92, 1.12, 0.96, 0.80,
+            1.08, 0.90, 1.02, 0.86, 1.10, 0.94, 1.00
+        ]
         for sequence in 0..<volleys.count {
             let shell = volleys[sequence]
             let color = palette[shell.color]
             let accent = palette[shell.accent]
+            let depthScale = depths[sequence % depths.count]
             let destination = CGPoint(
                 x: bounds.width * shell.x,
                 y: bounds.height * shell.y
@@ -2320,12 +2904,22 @@ final class StickerEffectStageView: UIView {
                     + (bounds.height - destination.y) * 0.66
             )
             schedule(after: shell.delay, token: token) { [weak self] in
-                self?.launchFireworkRocket(
+                guard let self else { return }
+                self.onAtmosphere?(FireworkAtmospherePulse(
+                    color: color,
+                    accent: accent,
+                    origin: CGPoint(x: shell.x, y: shell.y),
+                    intensity: 0.26,
+                    depth: depthScale,
+                    phase: .launch
+                ))
+                self.launchFireworkRocket(
                     from: start,
                     control: control,
                     to: destination,
                     color: color,
                     flightDuration: flightDuration,
+                    depthScale: depthScale,
                     token: token
                 )
             }
@@ -2334,13 +2928,27 @@ final class StickerEffectStageView: UIView {
                 token: token
             ) {
                 [weak self] in
-                self?.burstFirework(
+                guard let self else { return }
+                let burstIntensity = min(
+                    1,
+                    0.72 + (depthScale - 0.80) * 0.78
+                )
+                self.onAtmosphere?(FireworkAtmospherePulse(
+                    color: color,
+                    accent: accent,
+                    origin: CGPoint(x: shell.x, y: shell.y),
+                    intensity: burstIntensity,
+                    depth: depthScale,
+                    phase: .burst
+                ))
+                self.burstFirework(
                     at: destination,
                     normalizedX: shell.x,
                     normalizedY: shell.y,
                     color: color,
                     accent: accent,
                     style: shell.style,
+                    depthScale: depthScale,
                     token: token
                 )
             }
@@ -2354,8 +2962,10 @@ final class StickerEffectStageView: UIView {
         to destination: CGPoint,
         color: UIColor,
         flightDuration: TimeInterval,
+        depthScale: CGFloat,
         token: UUID
     ) {
+        let depth = min(1.18, max(0.80, depthScale))
         let path = UIBezierPath()
         path.move(to: start)
         path.addQuadCurve(
@@ -2375,11 +2985,11 @@ final class StickerEffectStageView: UIView {
             trail.fillColor = UIColor.clear.cgColor
             trail.strokeColor = color
                 .withAlphaComponent(spec.1).cgColor
-            trail.lineWidth = spec.0
+            trail.lineWidth = spec.0 * depth
             trail.lineCap = .round
             trail.shadowColor = color.cgColor
             trail.shadowOpacity = index == 2 ? 0.96 : 0.52
-            trail.shadowRadius = spec.2
+            trail.shadowRadius = spec.2 * depth
             trail.shadowOffset = .zero
 
             let draw = CAKeyframeAnimation(
@@ -2402,11 +3012,16 @@ final class StickerEffectStageView: UIView {
         let rocket = CALayer()
         rocket.contents = StickerParticleArt.spark
         rocket.contentsGravity = .resizeAspect
-        rocket.bounds = CGRect(x: 0, y: 0, width: 20, height: 20)
+        rocket.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: 20 * depth,
+            height: 20 * depth
+        )
         rocket.position = start
         rocket.shadowColor = color.cgColor
         rocket.shadowOpacity = 1
-        rocket.shadowRadius = 12
+        rocket.shadowRadius = 12 * depth
         rocket.shadowOffset = .zero
 
         let flight = CAKeyframeAnimation(keyPath: "position")
@@ -2493,9 +3108,71 @@ final class StickerEffectStageView: UIView {
         color: UIColor,
         accent: UIColor,
         style: FireworkShellStyle,
+        depthScale: CGFloat,
         token: UUID
     ) {
-        let stageScale = fireworkStageScale
+        let depth = min(1.20, max(0.78, depthScale))
+        let stageScale = fireworkStageScale * depth
+
+        // A broad, slow-decaying illuminated smoke bloom gives each shell a
+        // believable night-sky volume behind the crisp particle burst.
+        let bloomSide = 324 * stageScale
+        let bloom = CAGradientLayer()
+        bloom.type = .radial
+        bloom.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: bloomSide,
+            height: bloomSide
+        )
+        bloom.position = destination
+        bloom.startPoint = CGPoint(x: 0.5, y: 0.5)
+        bloom.endPoint = CGPoint(x: 1, y: 1)
+        bloom.colors = [
+            UIColor.white.withAlphaComponent(0.17).cgColor,
+            color.withAlphaComponent(0.26).cgColor,
+            accent.withAlphaComponent(0.14).cgColor,
+            UIColor.clear.cgColor
+        ]
+        bloom.locations = [0, 0.18, 0.50, 1]
+        bloom.opacity = 0
+        let bloomOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        bloomOpacity.values = [0, 1, 0.66, 0.32, 0]
+        bloomOpacity.keyTimes = [0, 0.07, 0.27, 0.62, 1]
+        bloomOpacity.duration = 2.55
+        let bloomScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        bloomScale.values = [0.30, 0.86, 1.18, 1.44]
+        bloomScale.keyTimes = [0, 0.25, 0.68, 1]
+        bloomScale.duration = 2.55
+        let bloomDrift = CAKeyframeAnimation(keyPath: "position")
+        bloomDrift.values = [
+            NSValue(cgPoint: destination),
+            NSValue(
+                cgPoint: CGPoint(
+                    x: destination.x - 7 * depth,
+                    y: destination.y - 8 * depth
+                )
+            ),
+            NSValue(
+                cgPoint: CGPoint(
+                    x: destination.x + 9 * depth,
+                    y: destination.y - 28 * depth
+                )
+            )
+        ]
+        bloomDrift.keyTimes = [0, 0.48, 1]
+        bloomDrift.duration = 2.55
+        let bloomGroup = CAAnimationGroup()
+        bloomGroup.animations = [
+            bloomOpacity,
+            bloomScale,
+            bloomDrift
+        ]
+        bloomGroup.fillMode = .both
+        bloomGroup.isRemovedOnCompletion = false
+        bloom.add(bloomGroup, forKey: "firework.atmosphere.bloom")
+        addLayer(bloom)
+
         let flashSide = 176 * stageScale
         let flash = CAGradientLayer()
         flash.type = .radial
@@ -2528,6 +3205,48 @@ final class StickerEffectStageView: UIView {
         flashGroup.isRemovedOnCompletion = false
         flash.add(flashGroup, forKey: "firework.flash")
         addLayer(flash)
+
+        if style == .ring || style == .heart || style == .saturn
+            || style == .doubleShell {
+            let pressure = CAShapeLayer()
+            pressure.bounds = CGRect(x: 0, y: 0, width: 230, height: 230)
+            pressure.position = destination
+            pressure.path = UIBezierPath(
+                ovalIn: CGRect(
+                    x: 8,
+                    y: 8,
+                    width: 214,
+                    height: 214
+                )
+            ).cgPath
+            pressure.fillColor = UIColor.clear.cgColor
+            pressure.strokeColor = color
+                .withAlphaComponent(0.26 * depth).cgColor
+            pressure.lineWidth = 1.35 * depth
+            pressure.shadowColor = color.cgColor
+            pressure.shadowOpacity = 0.34
+            pressure.shadowRadius = 10 * depth
+            pressure.shadowOffset = .zero
+            pressure.opacity = 0
+            let ringScale = CABasicAnimation(keyPath: "transform.scale")
+            ringScale.fromValue = 0.12
+            ringScale.toValue = 1.28
+            ringScale.duration = 0.86
+            ringScale.timingFunction = CAMediaTimingFunction(
+                name: .easeOut
+            )
+            ringScale.fillMode = .both
+            ringScale.isRemovedOnCompletion = false
+            let ringFade = CAKeyframeAnimation(keyPath: "opacity")
+            ringFade.values = [0, 0.82, 0.34, 0]
+            ringFade.keyTimes = [0, 0.09, 0.48, 1]
+            ringFade.duration = 0.88
+            ringFade.fillMode = .both
+            ringFade.isRemovedOnCompletion = false
+            pressure.add(ringScale, forKey: "firework.pressure.scale")
+            pressure.add(ringFade, forKey: "firework.pressure.fade")
+            addLayer(pressure)
+        }
 
         func sparkCell(
             _ tint: UIColor,
@@ -2613,6 +3332,33 @@ final class StickerEffectStageView: UIView {
                 emitter.birthRate = 0
             }
         }
+
+        // A low-rate, long-lived smoke pass remains after the bright sparks
+        // cool. It is intentionally light enough for 21 volleys in one show.
+        installPoint([
+            glowCell(
+                color.withAlphaComponent(0.24 * depth),
+                birthRate: 18,
+                lifetime: 2.42,
+                velocity: 26,
+                velocityRange: 20,
+                size: 1.34,
+                sizeRange: 0.58,
+                alphaSpeed: -0.27,
+                gravity: -7
+            ),
+            glowCell(
+                accent.withAlphaComponent(0.18 * depth),
+                birthRate: 12,
+                lifetime: 2.16,
+                velocity: 36,
+                velocityRange: 24,
+                size: 1.12,
+                sizeRange: 0.50,
+                alphaSpeed: -0.30,
+                gravity: -4
+            )
+        ], hold: 0.09)
 
         switch style {
         case .peony:
@@ -5536,8 +6282,222 @@ final class StickerEffectStageView: UIView {
         }
     }
 
+    /// Full-screen organic fire wall. Each tongue is a vertical heat gradient
+    /// masked by a morphing Bezier silhouette, so there are no square particle
+    /// sprites and the flames visibly curl, stretch and swallow one another.
+    private func addFlameTongueWall(token: UUID) {
+        let specs: [(
+            x: CGFloat,
+            width: CGFloat,
+            height: CGFloat,
+            sway: CGFloat,
+            delay: TimeInterval
+        )] = [
+            (0.03, 0.28, 0.61, 0.18, 0.00),
+            (0.14, 0.32, 0.78, -0.16, 0.08),
+            (0.28, 0.30, 0.92, 0.12, 0.03),
+            (0.42, 0.34, 0.84, -0.10, 0.12),
+            (0.57, 0.32, 0.96, 0.15, 0.05),
+            (0.71, 0.31, 0.86, -0.14, 0.10),
+            (0.85, 0.30, 0.78, 0.17, 0.01),
+            (0.98, 0.28, 0.62, -0.18, 0.07)
+        ]
+        for (index, spec) in specs.enumerated() {
+            let width = max(118, bounds.width * spec.width)
+            let height = max(220, bounds.height * spec.height)
+            let root = CAGradientLayer()
+            root.frame = CGRect(
+                x: bounds.width * spec.x - width / 2,
+                y: bounds.height - height,
+                width: width,
+                height: height + 20
+            )
+            root.startPoint = CGPoint(x: 0.5, y: 1)
+            root.endPoint = CGPoint(x: 0.5, y: 0)
+            root.colors = [
+                UIColor(hex: 0xFFF9DC).withAlphaComponent(0.96).cgColor,
+                UIColor(hex: 0xFFD35F).withAlphaComponent(0.98).cgColor,
+                UIColor(hex: 0xFF8A24).withAlphaComponent(0.94).cgColor,
+                UIColor(hex: 0xFF3B18).withAlphaComponent(0.72).cgColor,
+                UIColor(hex: 0x9E0F12).withAlphaComponent(0.30).cgColor,
+                UIColor.clear.cgColor
+            ]
+            root.locations = [0, 0.18, 0.40, 0.62, 0.82, 1]
+            root.opacity = 0
+            root.shadowColor = UIColor(hex: 0xFF6A1F).cgColor
+            root.shadowOpacity = 0.26
+            root.shadowRadius = 18
+            root.shadowOffset = .zero
+
+            let mask = CAShapeLayer()
+            mask.frame = root.bounds
+            mask.fillColor = UIColor.white.cgColor
+            let phase = CGFloat((index % 4)) * 0.11
+            let paths = (0..<5).map { step -> CGPath in
+                let wave = sin(
+                    CGFloat(step) * .pi * 0.58 + phase
+                ) * spec.sway
+                let stretch = 0.80
+                    + sin(
+                        CGFloat(step) * .pi * 0.42
+                            + phase * 0.7
+                    ) * 0.13
+                return flameTonguePath(
+                    in: mask.bounds,
+                    sway: wave,
+                    stretch: stretch
+                )
+            }
+            mask.path = paths[0]
+            root.mask = mask
+            addLayer(root)
+
+            let morph = CAKeyframeAnimation(keyPath: "path")
+            morph.values = paths
+            morph.keyTimes = [0, 0.23, 0.48, 0.74, 1]
+            morph.duration = 0.86 + Double(index % 3) * 0.08
+            morph.repeatCount = Float(
+                3.38 / max(0.1, morph.duration)
+            )
+            morph.timingFunctions = [
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut)
+            ]
+            mask.add(morph, forKey: "fire.tongue.morph.\(index)")
+
+            let base = root.position
+            let drift = CAKeyframeAnimation(keyPath: "position")
+            drift.values = [
+                NSValue(
+                    cgPoint: CGPoint(
+                        x: base.x - spec.sway * width * 0.18,
+                        y: base.y + 18
+                    )
+                ),
+                NSValue(
+                    cgPoint: CGPoint(
+                        x: base.x + spec.sway * width * 0.20,
+                        y: base.y - 10
+                    )
+                ),
+                NSValue(
+                    cgPoint: CGPoint(
+                        x: base.x - spec.sway * width * 0.10,
+                        y: base.y - 18
+                    )
+                )
+            ]
+            drift.keyTimes = [0, 0.48, 1]
+            drift.duration = 2.42 + Double(index % 2) * 0.28
+            drift.repeatCount = Float(
+                3.42 / max(0.1, drift.duration)
+            )
+            root.add(drift, forKey: "fire.tongue.drift.\(index)")
+
+            let breathe = CAKeyframeAnimation(keyPath: "transform.scale.x")
+            breathe.values = [0.84, 1.08, 0.94, 1.13, 0.90]
+            breathe.keyTimes = [0, 0.22, 0.49, 0.76, 1]
+            breathe.duration = 0.94 + Double(index % 2) * 0.16
+            breathe.repeatCount = Float(
+                3.40 / max(0.1, breathe.duration)
+            )
+            root.add(breathe, forKey: "fire.tongue.breath.\(index)")
+
+            let appear = CAKeyframeAnimation(keyPath: "opacity")
+            appear.beginTime = CACurrentMediaTime() + spec.delay
+            appear.values = [0, 0.92, 0.86, 0.72, 0]
+            appear.keyTimes = [0, 0.09, 0.36, 0.74, 1]
+            appear.duration = 3.28
+            appear.fillMode = .both
+            appear.isRemovedOnCompletion = false
+            root.add(appear, forKey: "fire.tongue.opacity.\(index)")
+        }
+    }
+
+    private func flameTonguePath(
+        in rect: CGRect,
+        sway: CGFloat,
+        stretch: CGFloat
+    ) -> CGPath {
+        let width = max(1, rect.width)
+        let height = max(1, rect.height)
+        let center = rect.midX
+        let base = rect.maxY + 5
+        let tip = rect.minY + height * max(0.02, 1 - stretch)
+        let middle = (base + tip) / 2
+        let side = width * 0.43
+        let bend = sway * width
+        let path = UIBezierPath()
+        path.move(
+            to: CGPoint(x: center - side, y: base)
+        )
+        path.addCurve(
+            to: CGPoint(x: center + bend, y: tip),
+            controlPoint1: CGPoint(
+                x: center - side * 1.18 + bend * 0.22,
+                y: middle + height * 0.24
+            ),
+            controlPoint2: CGPoint(
+                x: center + bend * 0.72 + side * 0.18,
+                y: middle - height * 0.18
+            )
+        )
+        path.addCurve(
+            to: CGPoint(x: center + side, y: base),
+            controlPoint1: CGPoint(
+                x: center + bend * 0.66 - side * 0.20,
+                y: middle - height * 0.04
+            ),
+            controlPoint2: CGPoint(
+                x: center + side * 1.14 + bend * 0.18,
+                y: middle + height * 0.26
+            )
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: center - side, y: base),
+            controlPoint: CGPoint(
+                x: center,
+                y: base + height * 0.04
+            )
+        )
+        path.close()
+        return path.cgPath
+    }
+
     private func playFire(token: UUID) {
-        addVeil(strength: 0.12, duration: 2.0)
+        addVeil(strength: 0.20, duration: 3.44)
+        onAtmosphere?(FireworkAtmospherePulse(
+            color: UIColor(hex: 0xFF8A24),
+            accent: UIColor(hex: 0xFF3218),
+            origin: CGPoint(x: 0.50, y: 0.90),
+            intensity: 0.86,
+            depth: 1,
+            phase: .burst
+        ))
+        schedule(after: 1.18, token: token) { [weak self] in
+            guard let self else { return }
+            self.onAtmosphere?(FireworkAtmospherePulse(
+                color: UIColor(hex: 0xFFC24A),
+                accent: UIColor(hex: 0xFF3518),
+                origin: CGPoint(x: 0.34, y: 0.84),
+                intensity: 0.72,
+                depth: 1,
+                phase: .burst
+            ))
+        }
+        schedule(after: 2.28, token: token) { [weak self] in
+            guard let self else { return }
+            self.onAtmosphere?(FireworkAtmospherePulse(
+                color: UIColor(hex: 0xFF6E20),
+                accent: UIColor(hex: 0xD91F1F),
+                origin: CGPoint(x: 0.68, y: 0.88),
+                intensity: 0.62,
+                depth: 1,
+                phase: .burst
+            ))
+        }
         let heat = CAGradientLayer()
         heat.frame = bounds
         heat.startPoint = CGPoint(x: 0.5, y: 1.08)
@@ -5549,14 +6509,28 @@ final class StickerEffectStageView: UIView {
         ]
         heat.locations = [0, 0.54, 1]
         heat.opacity = 0
+        let heatLocations = CAKeyframeAnimation(keyPath: "locations")
+        heatLocations.values = [
+            [NSNumber(value: 0.12), NSNumber(value: 0.50), NSNumber(value: 1.0)],
+            [NSNumber(value: 0.22), NSNumber(value: 0.62), NSNumber(value: 1.0)],
+            [NSNumber(value: 0.08), NSNumber(value: 0.44), NSNumber(value: 1.0)],
+            [NSNumber(value: 0.18), NSNumber(value: 0.58), NSNumber(value: 1.0)],
+            [NSNumber(value: 0.12), NSNumber(value: 0.50), NSNumber(value: 1.0)]
+        ]
+        heatLocations.keyTimes = [0, 0.18, 0.42, 0.68, 1]
+        heatLocations.duration = 3.42
+        heatLocations.fillMode = .both
+        heatLocations.isRemovedOnCompletion = false
+        heat.add(heatLocations, forKey: "fire.heat.locations")
         let heatFade = CAKeyframeAnimation(keyPath: "opacity")
-        heatFade.values = [0, 0.94, 0.72, 0]
-        heatFade.keyTimes = [0, 0.10, 0.66, 1]
-        heatFade.duration = 2.0
+        heatFade.values = [0, 0.96, 0.90, 0.68, 0]
+        heatFade.keyTimes = [0, 0.08, 0.34, 0.76, 1]
+        heatFade.duration = 3.44
         heatFade.fillMode = .both
         heatFade.isRemovedOnCompletion = false
         heat.add(heatFade, forKey: "fire.heat")
         addLayer(heat)
+        addFlameTongueWall(token: token)
 
         let glow = CAGradientLayer()
         glow.type = .radial
@@ -5572,16 +6546,16 @@ final class StickerEffectStageView: UIView {
         glow.locations = [0, 0.38, 0.72, 1]
         glow.opacity = 0
         let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 0.66
-        scale.toValue = 1.28
-        scale.duration = 1.95
+        scale.fromValue = 0.60
+        scale.toValue = 1.34
+        scale.duration = 3.36
         let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [0, 0.92, 0.62, 0]
-        fade.keyTimes = [0, 0.10, 0.64, 1]
-        fade.duration = 1.95
+        fade.values = [0, 0.94, 0.88, 0.60, 0]
+        fade.keyTimes = [0, 0.08, 0.30, 0.74, 1]
+        fade.duration = 3.36
         let group = CAAnimationGroup()
         group.animations = [scale, fade]
-        group.duration = 1.95
+        group.duration = 3.36
         group.fillMode = .both
         group.isRemovedOnCompletion = false
         glow.add(group, forKey: "fire.glow")
@@ -5596,35 +6570,35 @@ final class StickerEffectStageView: UIView {
         emitter.emitterSize = CGSize(width: max(1, bounds.width * 1.04), height: 1)
         emitter.birthRate = 1
         let orangeFlame = particleCell(
-            content: StickerParticleArt.flame,
+            content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF6A1A),
-            birthRate: 24,
-            lifetime: 1.12,
-            velocity: 220,
-            velocityRange: 96,
+            birthRate: 28,
+            lifetime: 1.58,
+            velocity: 242,
+            velocityRange: 102,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.60,
-            scale: 0.72,
-            scaleRange: 0.42,
-            scaleSpeed: -0.34,
-            alphaSpeed: -1.05,
+            emissionRange: 0.66,
+            scale: 1.48,
+            scaleRange: 0.56,
+            scaleSpeed: -0.36,
+            alphaSpeed: -0.74,
             spin: 0.45,
             spinRange: 1.4,
             yAcceleration: -46
         )
         let goldFlame = particleCell(
-            content: StickerParticleArt.flame,
+            content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFFD36A),
-            birthRate: 16,
-            lifetime: 0.88,
-            velocity: 168,
-            velocityRange: 78,
+            birthRate: 20,
+            lifetime: 1.28,
+            velocity: 188,
+            velocityRange: 84,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.56,
-            scale: 0.48,
-            scaleRange: 0.28,
-            scaleSpeed: -0.25,
-            alphaSpeed: -1.24,
+            emissionRange: 0.60,
+            scale: 1.04,
+            scaleRange: 0.42,
+            scaleSpeed: -0.28,
+            alphaSpeed: -0.86,
             spin: -0.35,
             spinRange: 1.1,
             yAcceleration: -38
@@ -5632,16 +6606,16 @@ final class StickerEffectStageView: UIView {
         let orangeGlow = particleCell(
             content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF7A28),
-            birthRate: 20,
-            lifetime: 1.35,
-            velocity: 150,
-            velocityRange: 70,
+            birthRate: 25,
+            lifetime: 1.78,
+            velocity: 166,
+            velocityRange: 82,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.62,
-            scale: 0.68,
-            scaleRange: 0.32,
+            emissionRange: 0.68,
+            scale: 1.42,
+            scaleRange: 0.50,
             scaleSpeed: -0.26,
-            alphaSpeed: -0.78,
+            alphaSpeed: -0.66,
             spin: 0.8,
             spinRange: 1.8,
             yAcceleration: -52
@@ -5649,16 +6623,16 @@ final class StickerEffectStageView: UIView {
         let redGlow = particleCell(
             content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF3D35),
-            birthRate: 14,
-            lifetime: 1.18,
-            velocity: 132,
-            velocityRange: 58,
+            birthRate: 20,
+            lifetime: 1.58,
+            velocity: 146,
+            velocityRange: 68,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.66,
-            scale: 0.56,
-            scaleRange: 0.28,
+            emissionRange: 0.72,
+            scale: 1.18,
+            scaleRange: 0.44,
             scaleSpeed: -0.28,
-            alphaSpeed: -0.86,
+            alphaSpeed: -0.72,
             spin: 1,
             spinRange: 2,
             yAcceleration: -44
@@ -5688,7 +6662,7 @@ final class StickerEffectStageView: UIView {
             goldSparks
         ]
         addLayer(emitter)
-        schedule(after: 1.25, token: token) {
+        schedule(after: 2.55, token: token) {
             emitter.birthRate = 0
         }
 
@@ -5725,15 +6699,21 @@ final class StickerEffectStageView: UIView {
             )
         ]
         addLayer(embers)
-        schedule(after: 1.22, token: token) {
+        schedule(after: 2.75, token: token) {
             embers.birthRate = 0
         }
 
         addSideFire(isLeft: true, token: token)
         addSideFire(isLeft: false, token: token)
         playHaptic(.light)
-        schedule(after: 0.18, token: token) {
+        schedule(after: 0.28, token: token) {
             self.playHaptic(.medium)
+        }
+        schedule(after: 1.35, token: token) {
+            self.playHaptic(.medium)
+        }
+        schedule(after: 2.25, token: token) {
+            self.playHaptic(.soft)
         }
     }
 
@@ -5755,35 +6735,35 @@ final class StickerEffectStageView: UIView {
         let lean: CGFloat = isLeft ? 0.48 : -0.48
         let longitude: CGFloat = -.pi / 2 + lean
         let sideFlame = particleCell(
-            content: StickerParticleArt.flame,
+            content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF4A1B),
-            birthRate: 22,
-            lifetime: 1.05,
-            velocity: 206,
-            velocityRange: 90,
+            birthRate: 24,
+            lifetime: 1.62,
+            velocity: 228,
+            velocityRange: 96,
             emissionLongitude: longitude,
-            emissionRange: 0.50,
-            scale: 0.62,
-            scaleRange: 0.34,
-            scaleSpeed: -0.28,
-            alphaSpeed: -1.05,
+            emissionRange: 0.56,
+            scale: 1.26,
+            scaleRange: 0.48,
+            scaleSpeed: -0.32,
+            alphaSpeed: -0.72,
             spin: isLeft ? 0.5 : -0.5,
             spinRange: 1.4,
             yAcceleration: -42
         )
         let sideGold = particleCell(
-            content: StickerParticleArt.flame,
+            content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFFE07A),
-            birthRate: 12,
-            lifetime: 0.78,
-            velocity: 158,
-            velocityRange: 72,
+            birthRate: 14,
+            lifetime: 1.20,
+            velocity: 172,
+            velocityRange: 78,
             emissionLongitude: longitude,
-            emissionRange: 0.46,
-            scale: 0.42,
-            scaleRange: 0.24,
-            scaleSpeed: -0.20,
-            alphaSpeed: -1.25,
+            emissionRange: 0.52,
+            scale: 0.92,
+            scaleRange: 0.36,
+            scaleSpeed: -0.24,
+            alphaSpeed: -0.86,
             spin: isLeft ? -0.35 : 0.35,
             spinRange: 1,
             yAcceleration: -34
@@ -5807,7 +6787,7 @@ final class StickerEffectStageView: UIView {
         )
         emitter.emitterCells = [sideFlame, sideGold, sideSparks]
         addLayer(emitter)
-        schedule(after: 1.12, token: token) {
+        schedule(after: 2.48, token: token) {
             emitter.birthRate = 0
         }
     }
@@ -5831,6 +6811,45 @@ final class StickerEffectStageView: UIView {
             accent: accent,
             duration: effect.duration
         )
+        if effect.motion == .lightning {
+            onAtmosphere?(FireworkAtmospherePulse(
+                color: UIColor(hex: 0xCDEBFF),
+                accent: UIColor(hex: 0x6F9DFF),
+                origin: CGPoint(x: 0.44, y: 0.10),
+                intensity: 0.94,
+                depth: 1,
+                phase: .burst
+            ))
+            let aftershocks: [
+                (TimeInterval, CGFloat, CGFloat, CGFloat)
+            ] = [
+                (0.58, 0.74, 0.12, 0.68),
+                (1.08, 0.22, 0.18, 0.78),
+                (1.67, 0.54, 0.08, 0.96)
+            ]
+            for strike in aftershocks {
+                schedule(after: strike.0, token: token) { [weak self] in
+                    guard let self else { return }
+                    self.onAtmosphere?(FireworkAtmospherePulse(
+                        color: UIColor(hex: 0xD7F1FF),
+                        accent: UIColor(hex: 0x7EA9FF),
+                        origin: CGPoint(x: strike.1, y: strike.2),
+                        intensity: strike.3,
+                        depth: 1,
+                        phase: .burst
+                    ))
+                }
+            }
+        } else if effect.motion == .cold {
+            onAtmosphere?(FireworkAtmospherePulse(
+                color: UIColor(hex: 0xD9F8FF),
+                accent: UIColor(hex: 0x7DCFFF),
+                origin: CGPoint(x: 0.50, y: 0.42),
+                intensity: 0.58,
+                depth: 1,
+                phase: .burst
+            ))
+        }
         if effect.motion == .solar {
             addSolarHalo(
                 center: center,
@@ -5914,6 +6933,10 @@ final class StickerEffectStageView: UIView {
             let fade = CAKeyframeAnimation(keyPath: "opacity")
             fade.values = [0, 1, 1, 0]
             fade.keyTimes = [0, 0.12, 0.74, 1]
+            if effect.motion == .lightning {
+                fade.values = [0, 1, 0.88, 0]
+                fade.keyTimes = [0, 0.05, 0.38, 1]
+            }
             fade.duration = effect.duration
             fade.fillMode = .both
             fade.isRemovedOnCompletion = false
@@ -6454,7 +7477,8 @@ final class StickerEffectStageView: UIView {
             addSkyLightning(
                 center: center,
                 accent: accent,
-                duration: duration
+                duration: duration,
+                token: token
             )
         case .glide:
             addGlideTrail(
@@ -6640,15 +7664,73 @@ final class StickerEffectStageView: UIView {
         addLayer(tip)
     }
 
-    /// A real forked lightning read: one main channel falls from above the
-    /// status bar through the conversation, two thinner branches split off
-    /// mid-air, and a rapid second return stroke makes the whole screen
-    /// flicker instead of holding a static bolt on screen.
-    private func addSkyLightning(
-        center: CGPoint,
+    private func addStormCloudCeiling(
         accent: UIColor,
         duration: TimeInterval
     ) {
+        let ceiling = CAGradientLayer()
+        ceiling.frame = bounds
+        ceiling.startPoint = CGPoint(x: 0.5, y: 0)
+        ceiling.endPoint = CGPoint(x: 0.5, y: 1)
+        ceiling.colors = [
+            UIColor(hex: 0x05070D).withAlphaComponent(0.86).cgColor,
+            accent.withAlphaComponent(0.12).cgColor,
+            UIColor(hex: 0x111A2A).withAlphaComponent(0.30).cgColor,
+            UIColor.clear.cgColor
+        ]
+        ceiling.locations = [0, 0.16, 0.46, 1]
+        ceiling.opacity = 0
+
+        let flicker = CAKeyframeAnimation(keyPath: "opacity")
+        flicker.values = [
+            0, 0.98, 0.42, 0.90, 0.34, 0.78,
+            0.26, 0.62, 0.18, 0.30, 0
+        ]
+        flicker.keyTimes = [
+            0, 0.06, 0.17, 0.24, 0.38, 0.49,
+            0.60, 0.69, 0.81, 0.91, 1
+        ]
+        flicker.duration = min(2.86, max(1.8, duration))
+        flicker.fillMode = .both
+        flicker.isRemovedOnCompletion = false
+        ceiling.add(flicker, forKey: "emoji.lightning.storm.ceiling")
+        addLayer(ceiling)
+
+        let distance = CAGradientLayer()
+        distance.type = .radial
+        distance.frame = bounds.insetBy(
+            dx: -bounds.width * 0.18,
+            dy: -bounds.height * 0.10
+        )
+        distance.startPoint = CGPoint(x: 0.52, y: 0.18)
+        distance.endPoint = CGPoint(x: 0.94, y: 1.0)
+        distance.colors = [
+            accent.withAlphaComponent(0.20).cgColor,
+            UIColor(hex: 0x334968).withAlphaComponent(0.12).cgColor,
+            UIColor.clear.cgColor
+        ]
+        distance.locations = [0, 0.34, 1]
+        distance.opacity = 0
+        let pulse = CAKeyframeAnimation(keyPath: "opacity")
+        pulse.values = [0, 0.52, 0.16, 0.44, 0.12, 0.34, 0.08, 0]
+        pulse.keyTimes = [0, 0.08, 0.20, 0.34, 0.50, 0.68, 0.82, 1]
+        pulse.duration = min(2.82, max(1.8, duration))
+        pulse.fillMode = .both
+        pulse.isRemovedOnCompletion = false
+        distance.add(pulse, forKey: "emoji.lightning.storm.distance")
+        addLayer(distance)
+    }
+
+    /// A storm cell rather than one isolated bolt: dark cloud ceiling,
+    /// pre-strike sky pulse, one dominant forked discharge, three differently
+    /// placed aftershocks, return strokes and rolling screen tremor.
+    private func addSkyLightning(
+        center: CGPoint,
+        accent: UIColor,
+        duration: TimeInterval,
+        token: UUID
+    ) {
+        addStormCloudCeiling(accent: accent, duration: duration)
         let mainStart = CGPoint(x: bounds.width * 0.27, y: -26)
         let mainEnd = CGPoint(
             x: min(bounds.width - 34, max(44, center.x + 86)),
@@ -6825,6 +7907,207 @@ final class StickerEffectStageView: UIView {
         strikeGroup.isRemovedOnCompletion = false
         strike.add(strikeGroup, forKey: "emoji.lightning.strike")
         addLayer(strike)
+
+        let aftershocks: [(
+            start: CGFloat,
+            end: CGFloat,
+            delay: TimeInterval,
+            strength: CGFloat,
+            seed: Int
+        )] = [
+            (0.76, 0.61, 0.58, 0.62, 3),
+            (0.20, 0.35, 1.08, 0.72, 5),
+            (0.53, 0.47, 1.67, 0.92, 7)
+        ]
+        let now = CACurrentMediaTime()
+        for (index, strikeSpec) in aftershocks.enumerated() {
+            let start = CGPoint(
+                x: bounds.width * strikeSpec.start,
+                y: -28
+            )
+            let end = CGPoint(
+                x: bounds.width * strikeSpec.end,
+                y: bounds.height * (0.76 + CGFloat(index) * 0.035)
+            )
+            let pattern: [CGFloat] = [
+                0, -34, 31, -42, 37, -28, 24, -18, 0
+            ]
+            var points: [CGPoint] = []
+            for step in 0...8 {
+                let t = CGFloat(step) / 8
+                let offset = pattern[
+                    (step + strikeSpec.seed) % pattern.count
+                ] * (bounds.width > 520 ? 1.18 : 1)
+                points.append(
+                    CGPoint(
+                        x: start.x
+                            + (end.x - start.x) * t + offset,
+                        y: start.y + (end.y - start.y) * t
+                    )
+                )
+            }
+            let main = path(through: points)
+            let forkStart = points[3 + index]
+            let direction: CGFloat = index.isMultiple(of: 2) ? 1 : -1
+            let forkEnd = CGPoint(
+                x: min(
+                    bounds.width - 18,
+                    max(
+                        18,
+                        forkStart.x + direction * (82 + CGFloat(index) * 18)
+                    )
+                ),
+                y: min(
+                    bounds.height - 22,
+                    forkStart.y + 108 + CGFloat(index) * 12
+                )
+            )
+            let fork = path(through: [
+                forkStart,
+                CGPoint(
+                    x: forkStart.x + direction * 24,
+                    y: forkStart.y + 20
+                ),
+                CGPoint(
+                    x: forkEnd.x - direction * 18,
+                    y: forkEnd.y - 28
+                ),
+                forkEnd
+            ])
+
+            for (boltIndex, boltPath) in [main, fork].enumerated() {
+                let strength = strikeSpec.strength
+                    * (boltIndex == 0 ? 1 : 0.56)
+                let strokes: [(String, UIColor, CGFloat)] = [
+                    (
+                        "bloom",
+                        accent.withAlphaComponent(0.58 * strength),
+                        14 * strength
+                    ),
+                    (
+                        "halo",
+                        UIColor.white.withAlphaComponent(0.74 * strength),
+                        6.2 * strength
+                    ),
+                    (
+                        "core",
+                        UIColor.white.withAlphaComponent(0.98 * strength),
+                        2.4 * strength
+                    )
+                ]
+                for (strokeIndex, stroke) in strokes.enumerated() {
+                    let layer = CAShapeLayer()
+                    layer.frame = bounds
+                    layer.path = boltPath.cgPath
+                    layer.fillColor = UIColor.clear.cgColor
+                    layer.strokeColor = stroke.1.cgColor
+                    layer.lineWidth = stroke.2
+                    layer.lineCap = .round
+                    layer.lineJoin = .round
+                    layer.shadowColor = accent.cgColor
+                    layer.shadowOpacity = strokeIndex == 0 ? 0.90 : 0.62
+                    layer.shadowRadius = strokeIndex == 0 ? 17 : 8
+                    layer.shadowOffset = .zero
+                    layer.opacity = 0
+                    let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+                    draw.values = [0, 0.28, 1, 1, 0.30, 1, 1, 0]
+                    draw.keyTimes = [
+                        0, 0.06, 0.16, 0.26,
+                        0.33, 0.45, 0.56, 1
+                    ]
+                    let fade = CAKeyframeAnimation(keyPath: "opacity")
+                    fade.values = [
+                        0, 0.98, 0.90, 0.24, 0.86, 0.68, 0.28, 0
+                    ]
+                    fade.keyTimes = [
+                        0, 0.05, 0.15, 0.26,
+                        0.32, 0.46, 0.62, 1
+                    ]
+                    let group = CAAnimationGroup()
+                    group.animations = [draw, fade]
+                    group.beginTime = now + strikeSpec.delay
+                        + Double(boltIndex) * 0.045
+                    group.duration = 0.58
+                        + Double(strength) * 0.22
+                    group.fillMode = .both
+                    group.isRemovedOnCompletion = false
+                    layer.add(
+                        group,
+                        forKey: "emoji.lightning.aftershock.\(index).\(boltIndex).\(strokeIndex)"
+                    )
+                    addLayer(layer)
+                }
+            }
+
+            let pulseLayer = CAGradientLayer()
+            pulseLayer.type = .radial
+            pulseLayer.frame = bounds
+            pulseLayer.startPoint = CGPoint(
+                x: strikeSpec.start,
+                y: 0.08
+            )
+            pulseLayer.endPoint = CGPoint(
+                x: 1.0,
+                y: 0.96
+            )
+            pulseLayer.colors = [
+                UIColor.white.withAlphaComponent(
+                    0.56 * strikeSpec.strength
+                ).cgColor,
+                accent.withAlphaComponent(
+                    0.34 * strikeSpec.strength
+                ).cgColor,
+                accent.withAlphaComponent(0.08).cgColor,
+                UIColor.clear.cgColor
+            ]
+            pulseLayer.locations = [0, 0.18, 0.52, 1]
+            pulseLayer.opacity = 0
+            let pulseFade = CAKeyframeAnimation(keyPath: "opacity")
+            pulseFade.values = [0, 0.82, 0.12, 0.58, 0.08, 0]
+            pulseFade.keyTimes = [0, 0.05, 0.16, 0.29, 0.45, 1]
+            pulseFade.beginTime = now + strikeSpec.delay
+            pulseFade.duration = 0.68
+            pulseFade.fillMode = .both
+            pulseFade.isRemovedOnCompletion = false
+            pulseLayer.add(
+                pulseFade,
+                forKey: "emoji.lightning.aftershock.flash.\(index)"
+            )
+            addLayer(pulseLayer)
+
+            let amplitude = 7 + strikeSpec.strength * 13
+            let quakeX = CAKeyframeAnimation(
+                keyPath: "transform.translation.x"
+            )
+            quakeX.values = [
+                0, -amplitude, amplitude * 0.78,
+                -amplitude * 0.58, amplitude * 0.32,
+                -amplitude * 0.16, 0
+            ]
+            quakeX.beginTime = now + strikeSpec.delay + 0.02
+            quakeX.duration = 0.48
+            quakeX.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer.add(
+                quakeX,
+                forKey: "emoji.lightning.aftershock.quake.\(index)"
+            )
+
+            schedule(
+                after: strikeSpec.delay + 0.03,
+                token: token
+            ) { [weak self] in
+                guard let self, self.allowsFeedback else { return }
+                let style: UIImpactFeedbackGenerator.FeedbackStyle =
+                    index == aftershocks.count - 1 ? .heavy : .rigid
+                let generator = UIImpactFeedbackGenerator(
+                    style: style
+                )
+                generator.prepare()
+                generator.impactOccurred(
+                    intensity: 0.68 + strikeSpec.strength * 0.30
+                )
+            }
+        }
     }
 
     private func addGlideTrail(
@@ -7496,11 +8779,11 @@ final class StickerEffectStageView: UIView {
         halo.opacity = 0
 
         let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-        scale.values = [0.52, 1.06, 1.24]
-        scale.keyTimes = [0, 0.42, 1]
+        scale.values = [0.52, 1.06, 0.985, 1.035, 0.992, 1.018, 1.24]
+        scale.keyTimes = [0, 0.24, 0.38, 0.50, 0.63, 0.76, 1]
         let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [0, 0.78, 0.54, 0]
-        fade.keyTimes = [0, 0.18, 0.68, 1]
+        fade.values = [0, 0.78, 0.66, 0.72, 0.58, 0.64, 0.42, 0]
+        fade.keyTimes = [0, 0.16, 0.29, 0.42, 0.55, 0.70, 0.84, 1]
         let group = CAAnimationGroup()
         group.animations = [scale, fade]
         group.duration = duration * 0.94
@@ -7508,6 +8791,44 @@ final class StickerEffectStageView: UIView {
         group.isRemovedOnCompletion = false
         halo.add(group, forKey: "cold.halo")
         addLayer(halo)
+
+        let frost = CAGradientLayer()
+        frost.type = .radial
+        frost.frame = bounds
+        frost.startPoint = CGPoint(x: 0.5, y: 0.48)
+        frost.endPoint = CGPoint(x: 1, y: 1)
+        frost.colors = [
+            UIColor.clear.cgColor,
+            accent.withAlphaComponent(0.045).cgColor,
+            accent.withAlphaComponent(0.15).cgColor,
+            UIColor.white.withAlphaComponent(0.13).cgColor
+        ]
+        frost.locations = [0, 0.58, 0.84, 1]
+        frost.opacity = 0
+        let frostFade = CAKeyframeAnimation(keyPath: "opacity")
+        frostFade.values = [
+            0, 0.72, 0.46, 0.78, 0.40, 0.62, 0.34, 0
+        ]
+        frostFade.keyTimes = [0, 0.10, 0.22, 0.36, 0.51, 0.66, 0.82, 1]
+        frostFade.duration = duration * 0.97
+        frostFade.fillMode = .both
+        frostFade.isRemovedOnCompletion = false
+        frost.add(frostFade, forKey: "cold.frost.vignette")
+        addLayer(frost)
+
+        let shiver = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        shiver.values = [
+            0, -2.2, 2.4, -3.1, 2.0, -2.6,
+            2.9, -2.0, 2.3, -1.8, 1.4, -0.8, 0
+        ]
+        shiver.keyTimes = [
+            0, 0.08, 0.16, 0.24, 0.32, 0.40,
+            0.48, 0.56, 0.64, 0.72, 0.80, 0.90, 1
+        ]
+        shiver.duration = duration * 0.92
+        shiver.fillMode = .both
+        shiver.isRemovedOnCompletion = false
+        layer.add(shiver, forKey: "cold.shiver.x")
     }
 
     private func addColdCrystals(center: CGPoint,
@@ -7956,11 +9277,19 @@ final class StickerEffectStageView: UIView {
             animation.values = [
                 NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy, rotation: -0.08, pitch: -0.12, flip: -0.10)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.50, y: dy * 0.50 - 3, rotation: 0.085, pitch: 0.12, flip: 0.10)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: -5, y: -3, rotation: -0.07, pitch: -0.10, flip: -0.08)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.02, x: 5, y: -5, rotation: 0.05, pitch: 0.08, flip: 0.06)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: -10, rotation: 0, pitch: -0.03, flip: -0.02))
+                NSValue(caTransform3D: emojiTransform(scale: 1.02, x: -4.8, y: -1.8, rotation: -0.045, pitch: -0.06, flip: -0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.985, x: 4.4, y: -3.2, rotation: 0.040, pitch: 0.05, flip: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.018, x: -5.6, y: -1.0, rotation: -0.050, pitch: -0.05, flip: -0.045)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.982, x: 5.0, y: -3.8, rotation: 0.046, pitch: 0.06, flip: 0.05)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.012, x: -3.8, y: -1.4, rotation: -0.035, pitch: -0.04, flip: -0.03)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.990, x: 3.5, y: -2.8, rotation: 0.030, pitch: 0.035, flip: 0.025)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: -1.8, y: -5, rotation: -0.015, pitch: -0.02, flip: -0.01)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.985, y: -9, rotation: 0, pitch: -0.02, flip: -0.01))
             ]
-            animation.keyTimes = [0, 0.24, 0.48, 0.72, 1]
+            animation.keyTimes = [
+                0, 0.16, 0.25, 0.34, 0.43, 0.52,
+                0.61, 0.70, 0.80, 0.90, 1
+            ]
         }
         animation.duration = duration
         let easing: [CAMediaTimingFunctionName] = [

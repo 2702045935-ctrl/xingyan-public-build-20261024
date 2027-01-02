@@ -302,6 +302,37 @@ require(
     "from the message menu without resending the message",
 )
 require(
+    "struct FireworkAtmospherePulse" in EFFECT
+    and "struct FireworkAtmosphereOverlay: View" in EFFECT
+    and "final class FireworkAtmosphereStageView: UIView" in EFFECT
+    and ".blendMode(.plusLighter)" in EFFECT
+    and "onAtmosphere?(FireworkAtmospherePulse(" in EFFECT
+    and "let depths: [CGFloat] = [" in EFFECT
+    and "depthScale: CGFloat" in EFFECT
+    and "firework.atmosphere.bloom" in EFFECT
+    and "private func detonateBombChain(" in EFFECT
+    and "case .bomb: return 3.25" in EFFECT
+    and "bomb.chain.shake.x." in EFFECT
+    and "private func addFlameTongueWall(token: UUID)" in EFFECT
+    and "private func flameTonguePath(" in EFFECT
+    and "fire.tongue.morph." in EFFECT
+    and "addStormCloudCeiling(" in EFFECT
+    and "emoji.lightning.aftershock." in EFFECT
+    and "cold.shiver.x" in EFFECT
+    and "cold.frost.vignette" in EFFECT
+    and "case .fire: return 3.60" in EFFECT
+    and "FireworkAtmosphereOverlay(" in CHAT
+    and "effectAtmosphereDuration" in CHAT
+    and "effect == .bomb" in CHAT
+    and "effect == .fire" in CHAT
+    and "micro.motion == .lightning" in CHAT
+    and "micro.motion == .cold" in CHAT,
+    "heavy send effects must drive a live chat atmosphere: color-synchronized "
+    "bubble/avatar glow, deep firework depth and smoke, staged bomb chain "
+    "detonations, full-screen Bezier fire tongues without square sprites, "
+    "rolling storm lightning and a visible cold shiver",
+)
+require(
     "python3 tools/verify-message-send-effects-real.py" in WORKFLOW,
     "the real send-effect and handwriting verification must run in the iOS gate",
 )

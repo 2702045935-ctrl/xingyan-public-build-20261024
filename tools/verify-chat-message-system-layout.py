@@ -113,7 +113,7 @@ require(
     "start, with a flat avatar and no online dot, level badge or text shadow",
 )
 require(
-    CHAT.count("NativeMediaGlassSurface") <= 14
+    CHAT.count("NativeMediaGlassSurface") <= 15
     and "NativeGlassControlMaterial()" in CHAT
     and "ChatMediaCardMetrics.radius" in CHAT,
     "per-row timestamps and media controls must use the lightweight system chrome",
@@ -322,6 +322,20 @@ require(
     "the newly accepted friend system prompt must remove duplicated copy "
     "and use a restrained jade/mint semantic palette with independent "
     "light and dark hierarchy",
+)
+require(
+    "private func startHeaderVideoCall()" in CHAT
+    and CHAT.count("startHeaderVideoCall()") >= 3
+    and 'app.show(Tr("你已屏蔽对方，无法发起视频通话"))' in CHAT
+    and "startRealCall(video: true)" in CHAT[
+        CHAT.index("private func startHeaderVideoCall()"):
+        CHAT.index("private func startRealCall(video: Bool)")
+    ]
+    and CHAT.count(".zIndex(3)") >= 2
+    and CHAT.count(".zIndex(1)") >= 1,
+    "the portrait and landscape Messages header video buttons must keep "
+    "their hit layer above the centered identity control and report a "
+    "blocked-contact reason instead of silently doing nothing",
 )
 require(
     "python3 tools/verify-chat-message-system-layout.py" in WORKFLOW,

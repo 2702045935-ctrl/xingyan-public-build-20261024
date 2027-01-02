@@ -340,7 +340,8 @@ require(
     and '"fire.heat"' in fire_block
     and "emitter.emitterSize = CGSize(width: max(1, bounds.width * 1.04), height: 1)"
     in fire_block
-    and "StickerParticleArt.flame" in fire_block
+    and "content: StickerParticleArt.glow" in fire_block
+    and "addFlameTongueWall(token: token)" in fire_block
     and "embers.emitterShape = .rectangle" in fire_block
     and "width: max(1, bounds.width * 1.08)" in fire_block
     and "height: max(1, bounds.height * 0.96)" in fire_block
@@ -349,8 +350,19 @@ require(
     and "private func addSideFire(isLeft: Bool, token: UUID)" in EFFECT
     and "emitter.emitterPosition = CGPoint(\n            x: isLeft ? CGFloat(-18) : bounds.width + 18"
     in EFFECT,
-    "fire must burn across the entire screen with a full heat layer, full-width "
-    "and side flame tongues and rectangle-distributed rising embers",
+    "fire must burn across the entire screen with a full heat layer, soft "
+    "volumetric emitters and rectangle-distributed rising embers",
+)
+require(
+    "private func addFlameTongueWall(token: UUID)" in EFFECT
+    and "private func flameTonguePath(" in EFFECT
+    and "root.mask = mask" in EFFECT
+    and "fire.tongue.morph." in EFFECT
+    and "fire.tongue.breath." in EFFECT
+    and "fire.tongue.drift." in EFFECT
+    and "StickerParticleArt.flame" not in fire_block,
+    "the fire redesign must use full-screen morphing Bezier flame tongues "
+    "and soft glow volumes instead of square-looking particle sprites",
 )
 require(
     "struct StickerEffectOverlay: View" in EFFECT
@@ -376,7 +388,8 @@ require(
     "@State private var stickerEffectPlayback: StickerEffectPlayback?" in CHAT
     and "@State private var stickerEffectSeenIDs: Set<String> = []" in CHAT
     and "@State private var stickerEffectSeenOrder: [String] = []" in CHAT
-    and "StickerEffectOverlay(playback: playback)" in CHAT
+    and "StickerEffectOverlay(" in CHAT
+    and "playback: playback,\n                        onAtmosphere:" in CHAT
     and "stickerEffectPlayback = nil" in CHAT
     and ".allowsHitTesting(false)" in CHAT,
     "chat must own one transient fullscreen overlay and clear it after completion",
