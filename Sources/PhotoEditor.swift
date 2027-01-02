@@ -41,25 +41,33 @@ enum PhotoEditPreset: String, CaseIterable, Identifiable {
 }
 
 struct PhotoEditSettings {
-    var smooth: Double = 0.25
-    var slimFace: Double = 0.16
-    var enlargeEyes: Double = 0.10
-    var smallerHead: Double = 0.10
-    var brightness: Double = 0.02
-    var contrast: Double = 0.04
-    var saturation: Double = 0.04
-    var sharpen: Double = 0.16
-    var vignette: Double = 0.06
+    var smooth: Double = 0
+    var slimFace: Double = 0
+    var enlargeEyes: Double = 0
+    var smallerHead: Double = 0
+    var brightness: Double = 0
+    var exposure: Double = 0
+    var highlights: Double = 0
+    var shadows: Double = 0
+    var warmth: Double = 0
+    var contrast: Double = 0
+    var saturation: Double = 0
+    var vibrance: Double = 0
+    var sharpen: Double = 0
+    var vignette: Double = 0
 
     static let neutral = PhotoEditSettings(
         smooth: 0, slimFace: 0, enlargeEyes: 0, smallerHead: 0,
-        brightness: 0, contrast: 0, saturation: 0, sharpen: 0, vignette: 0
+        brightness: 0, exposure: 0, highlights: 0, shadows: 0,
+        warmth: 0, contrast: 0, saturation: 0, vibrance: 0,
+        sharpen: 0, vignette: 0
     )
 
     var token: String {
         [
-            smooth, slimFace, enlargeEyes, brightness,
-            smallerHead, contrast, saturation, sharpen, vignette
+            smooth, slimFace, enlargeEyes, smallerHead,
+            brightness, exposure, highlights, shadows, warmth,
+            contrast, saturation, vibrance, sharpen, vignette
         ]
         .map { String(Int(($0 * 20).rounded())) }
         .joined(separator: ":")
@@ -119,8 +127,13 @@ private enum PhotoBeautyTool: String, CaseIterable, Identifiable {
 
 private enum PhotoAdjustTool: String, CaseIterable, Identifiable {
     case brightness
+    case exposure
+    case highlights
+    case shadows
+    case warmth
     case contrast
     case saturation
+    case vibrance
     case sharpen
     case vignette
 
@@ -129,8 +142,13 @@ private enum PhotoAdjustTool: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .brightness: return Tr("亮度")
+        case .exposure: return Tr("曝光")
+        case .highlights: return Tr("高光")
+        case .shadows: return Tr("阴影")
+        case .warmth: return Tr("色温")
         case .contrast: return Tr("对比度")
         case .saturation: return Tr("饱和度")
+        case .vibrance: return Tr("自然饱和度")
         case .sharpen: return Tr("锐化")
         case .vignette: return Tr("暗角")
         }
@@ -139,8 +157,13 @@ private enum PhotoAdjustTool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .brightness: return "sun.max"
+        case .exposure: return "plusminus.circle"
+        case .highlights: return "sun.horizon"
+        case .shadows: return "moon"
+        case .warmth: return "thermometer.medium"
         case .contrast: return "circle.lefthalf.filled"
         case .saturation: return "drop"
+        case .vibrance: return "paintpalette"
         case .sharpen: return "wand.and.rays"
         case .vignette: return "camera.aperture"
         }
@@ -148,9 +171,11 @@ private enum PhotoAdjustTool: String, CaseIterable, Identifiable {
 
     var range: ClosedRange<Double> {
         switch self {
-        case .brightness: return -0.2...0.2
-        case .contrast: return -0.2...0.4
-        case .saturation: return -0.3...0.5
+        case .brightness: return -0.25...0.25
+        case .exposure: return -2...2
+        case .highlights, .shadows, .warmth, .vibrance:
+            return -1...1
+        case .contrast, .saturation: return -0.5...0.5
         case .sharpen, .vignette: return 0...1
         }
     }
@@ -161,7 +186,7 @@ struct PhotoEditorView: View {
     let onDone: (UIImage) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var preset: PhotoEditPreset = .auto
+    @State private var preset: PhotoEditPreset = .original
     @State private var amount = 0.65
     @State private var quarterTurns = 0
     @State private var preview: UIImage
@@ -173,7 +198,7 @@ struct PhotoEditorView: View {
     @State private var adjustTool: PhotoAdjustTool = .brightness
     @State private var presetThumbs: [String: UIImage] = [:]
     @State private var showOriginal = false
-    @State private var settings = PhotoEditSettings()
+    @State private var settings = PhotoEditSettings.neutral
 
     init(image: UIImage, onDone: @escaping (UIImage) -> Void) {
         self.image = image
@@ -607,8 +632,13 @@ struct PhotoEditorView: View {
             get: {
                 switch adjustTool {
                 case .brightness: return settings.brightness
+                case .exposure: return settings.exposure
+                case .highlights: return settings.highlights
+                case .shadows: return settings.shadows
+                case .warmth: return settings.warmth
                 case .contrast: return settings.contrast
                 case .saturation: return settings.saturation
+                case .vibrance: return settings.vibrance
                 case .sharpen: return settings.sharpen
                 case .vignette: return settings.vignette
                 }
@@ -616,8 +646,13 @@ struct PhotoEditorView: View {
             set: { value in
                 switch adjustTool {
                 case .brightness: settings.brightness = value
+                case .exposure: settings.exposure = value
+                case .highlights: settings.highlights = value
+                case .shadows: settings.shadows = value
+                case .warmth: settings.warmth = value
                 case .contrast: settings.contrast = value
                 case .saturation: settings.saturation = value
+                case .vibrance: settings.vibrance = value
                 case .sharpen: settings.sharpen = value
                 case .vignette: settings.vignette = value
                 }
@@ -755,12 +790,46 @@ private enum PhotoEditRenderer {
                                    brightness: 0)
         }
 
+        if abs(settings.exposure) > 0.001 {
+            output = filter("CIExposureAdjust", output, [
+                "inputEV": CGFloat(settings.exposure)
+            ])
+        }
+        let highlightRecovery = max(0, -settings.highlights)
+        if highlightRecovery > 0.001
+            || abs(settings.shadows) > 0.001 {
+            output = filter("CIHighlightShadowAdjust", output, [
+                "inputHighlightAmount": CGFloat(
+                    1 - 0.72 * highlightRecovery
+                ),
+                "inputShadowAmount": CGFloat(settings.shadows * 0.85)
+            ])
+        }
+        if settings.highlights > 0.001 {
+            output = filter("CIExposureAdjust", output, [
+                "inputEV": CGFloat(settings.highlights * 0.24)
+            ])
+        }
+        if abs(settings.warmth) > 0.001 {
+            output = filter("CITemperatureAndTint", output, [
+                "inputNeutral": CIVector(x: 6_500, y: 0),
+                "inputTargetNeutral": CIVector(
+                    x: 6_500 - CGFloat(settings.warmth * 2_200),
+                    y: 0
+                )
+            ])
+        }
         output = colorControls(
             output,
             saturation: 1 + CGFloat(settings.saturation),
             contrast: 1 + CGFloat(settings.contrast),
             brightness: CGFloat(settings.brightness)
         )
+        if abs(settings.vibrance) > 0.001 {
+            output = filter("CIVibrance", output, [
+                "inputAmount": CGFloat(settings.vibrance)
+            ])
+        }
         if settings.sharpen > 0.001 {
             output = filter("CISharpenLuminance", output, [
                 "inputSharpness": settings.sharpen * 0.8

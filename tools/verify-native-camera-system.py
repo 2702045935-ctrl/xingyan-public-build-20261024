@@ -98,6 +98,16 @@ require(
     and "static let accent = Color(hex: 0xFFD60A)" in EDITOR
     and 'Text(Tr("取消"))' in EDITOR
     and 'Text(exporting ? Tr("照片处理中…") : Tr("完成"))' in EDITOR
+    and "@State private var preset: PhotoEditPreset = .original" in EDITOR
+    and "@State private var settings = PhotoEditSettings.neutral" in EDITOR
+    and "case exposure" in EDITOR
+    and "case highlights" in EDITOR
+    and "case shadows" in EDITOR
+    and "case warmth" in EDITOR
+    and "case vibrance" in EDITOR
+    and 'filter("CIHighlightShadowAdjust"' in EDITOR
+    and 'filter("CITemperatureAndTint"' in EDITOR
+    and 'filter("CIVibrance"' in EDITOR
     and "minimumDuration: 0.08" in EDITOR
     and 'accessibilityHint(Tr("按住查看原图"))' in EDITOR
     and "NativeMediaGlassSurface(" in EDITOR
@@ -113,9 +123,11 @@ require(
     and "SystemHaptics.success()" in EDITOR
     and ".buttonStyle(.plain)" not in EDITOR
     and "C.green" not in EDITOR,
-    "the captured-photo editor must use the native Photos hierarchy: "
+    "the captured-photo editor must open neutral like Photos and use its native "
+    "hierarchy: "
     "immersive black canvas, cancel/done top bar, press-and-hold original "
     "comparison, yellow tool selection, real iOS 27 Liquid Glass tray, "
+    "core Photos exposure/highlight/shadow/warmth/vibrance adjustments, "
     "native spring selection and native sliders",
 )
 require(

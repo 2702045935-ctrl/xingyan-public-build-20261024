@@ -2963,6 +2963,11 @@ enum L10nEnglishGap {
         "，重开 App 生效": ", restart the App to take effect",
         "［图片］": "[Picture]",
         "｜原因：": "| Reason:",
+        "曝光": "Exposure",
+        "高光": "Highlights",
+        "阴影": "Shadows",
+        "色温": "Warmth",
+        "自然饱和度": "Vibrance",
     ]
 
     static let dict: [String: String] = chunk0
