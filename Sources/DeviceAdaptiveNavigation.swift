@@ -199,38 +199,40 @@ struct DeviceNavigationRail: View {
 
     private var railFill: Color {
         scheme == .dark
-            ? Color(hex: 0x151517)
+            ? Color(hex: 0x101214)
             : Color(hex: 0xF7F7FA)
     }
 
     private var selectionFill: Color {
-        scheme == .dark
-            ? Color.white.opacity(0.082)
-            : Color.white.opacity(0.76)
+        Color(uiColor: .systemBlue).opacity(
+            scheme == .dark ? 0.20 : 0.12
+        )
     }
 
     private var selectionStroke: Color {
-        scheme == .dark
-            ? Color.white.opacity(0.095)
-            : Color.black.opacity(0.065)
+        Color(uiColor: .systemBlue).opacity(
+            scheme == .dark ? 0.30 : 0.20
+        )
     }
 
     private var activeInk: Color {
-        scheme == .dark ? Color(hex: 0x0A84FF) : Color(hex: 0x111113)
+        Color(uiColor: .systemBlue)
     }
 
     private var inactiveInk: Color {
-        scheme == .dark ? Color.white.opacity(0.63) : Color(hex: 0x6E6E73)
+        scheme == .dark
+            ? Color.white.opacity(0.58)
+            : Color(hex: 0x74777D)
     }
 
     private var capsuleTint: Color {
         scheme == .dark
-            ? Color(hex: 0x151517).opacity(0.42)
-            : Color.white.opacity(0.18)
+            ? Color.white.opacity(0.055)
+            : Color.white.opacity(0.16)
     }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 railButton(index: index, item: item)
             }
@@ -251,12 +253,12 @@ struct DeviceNavigationRail: View {
             }
         }
         .padding(6)
-        .frame(width: 62)
+        .frame(width: 68)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(
                     RoundedRectangle(
-                        cornerRadius: 28,
+                        cornerRadius: 34,
                         style: .continuous
                     )
                 ),
@@ -264,37 +266,47 @@ struct DeviceNavigationRail: View {
                 showsEdge: true,
                 clear: true,
                 tint: capsuleTint,
-                veilStrength: 0.14
+                veilStrength: 0.18
             )
         }
         .clipShape(
             RoundedRectangle(
-                cornerRadius: 28,
+                cornerRadius: 34,
                 style: .continuous
             )
         )
         .overlay {
             RoundedRectangle(
-                cornerRadius: 28,
+                cornerRadius: 34,
                 style: .continuous
             )
             .stroke(
-                scheme == .dark
-                    ? Color.white.opacity(0.11)
-                    : Color.white.opacity(0.72),
-                lineWidth: 0.55
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(
+                            scheme == .dark ? 0.24 : 0.86
+                        ),
+                        Color.white.opacity(
+                            scheme == .dark ? 0.045 : 0.16
+                        )
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.72
             )
         }
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.12),
-            radius: 14,
-            y: 7
+            color: Color.black.opacity(
+                scheme == .dark ? 0.30 : 0.15
+            ),
+            radius: 18,
+            y: 9
         )
-        .padding(.top, max(10, L.safeTop + 8))
         .frame(
             maxWidth: .infinity,
             maxHeight: .infinity,
-            alignment: .topLeading
+            alignment: .leading
         )
         .accessibilityElement(children: .contain)
     }
@@ -314,29 +326,46 @@ struct DeviceNavigationRail: View {
                     .frame(width: 28, height: 28)
 
                 Text(Tr("返回"))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(activeInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 54)
             .background {
-                RoundedRectangle(
-                    cornerRadius: 16,
-                    style: .continuous
-                )
-                .fill(selectionFill)
+                ZStack {
+                    RoundedRectangle(
+                        cornerRadius: 18,
+                        style: .continuous
+                    )
+                    .fill(selectionFill)
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(
+                                cornerRadius: 18,
+                                style: .continuous
+                            )
+                        ),
+                        interactive: false,
+                        showsEdge: true,
+                        clear: true,
+                        tint: activeInk.opacity(
+                            scheme == .dark ? 0.10 : 0.055
+                        ),
+                        veilStrength: 0.12
+                    )
+                }
                 .overlay {
                     RoundedRectangle(
-                        cornerRadius: 16,
+                        cornerRadius: 18,
                         style: .continuous
                     )
                     .stroke(selectionStroke, lineWidth: 0.7)
                 }
             }
             .contentShape(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
         }
         .buttonStyle(DeviceNavigationRailPressStyle())
@@ -349,7 +378,7 @@ struct DeviceNavigationRail: View {
             SystemHaptics.selection()
             onSelect(index)
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
                     Group {
                         if index == 4, !avatarPath.isEmpty {
@@ -361,15 +390,15 @@ struct DeviceNavigationRail: View {
                                 mode: .fill,
                                 maxSide: 96
                             )
-                            .frame(width: 28, height: 28)
+                            .frame(width: 30, height: 30)
                             .clipShape(Circle())
                             .overlay {
                                 Circle()
                                     .stroke(
                                         selected
-                                            ? activeInk.opacity(0.42)
+                                            ? activeInk.opacity(0.62)
                                             : Color.primary.opacity(0.08),
-                                        lineWidth: 0.8
+                                        lineWidth: selected ? 1.15 : 0.8
                                     )
                             }
                         } else {
@@ -377,14 +406,14 @@ struct DeviceNavigationRail: View {
                                   ? item.selectedSymbol
                                   : item.symbol)
                                 .font(.system(
-                                    size: 20,
+                                    size: 21,
                                     weight: selected ? .semibold : .medium
                                 ))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(
                                     selected ? activeInk : inactiveInk
                                 )
-                                .frame(width: 28, height: 28)
+                                .frame(width: 30, height: 30)
                         }
                     }
 
@@ -449,7 +478,7 @@ struct DeviceNavigationRail: View {
 
                 Text(item.title)
                     .font(.system(
-                        size: 10,
+                        size: 10.5,
                         weight: selected ? .semibold : .medium
                     ))
                     .foregroundStyle(selected ? activeInk : inactiveInk)
@@ -457,51 +486,77 @@ struct DeviceNavigationRail: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 56)
             .background {
                 if selected {
-                    RoundedRectangle(
-                        cornerRadius: 16,
-                        style: .continuous
-                    )
-                    .fill(selectionFill)
+                    ZStack {
+                        RoundedRectangle(
+                            cornerRadius: 18,
+                            style: .continuous
+                        )
+                        .fill(selectionFill)
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                RoundedRectangle(
+                                    cornerRadius: 18,
+                                    style: .continuous
+                                )
+                            ),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: true,
+                            tint: activeInk.opacity(
+                                scheme == .dark ? 0.10 : 0.055
+                            ),
+                            veilStrength: 0.12
+                        )
+                    }
                     .overlay {
                         RoundedRectangle(
-                            cornerRadius: 16,
+                            cornerRadius: 18,
                             style: .continuous
                         )
                         .stroke(selectionStroke, lineWidth: 0.7)
                     }
                     .shadow(
-                        color: Color.black.opacity(
-                            scheme == .dark ? 0 : 0.07
+                        color: activeInk.opacity(
+                            scheme == .dark ? 0.24 : 0.16
                         ),
-                        radius: 7,
-                        y: 2
+                        radius: 8,
+                        y: 3
                     )
                 }
             }
             .contentShape(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
         }
         .buttonStyle(DeviceNavigationRailPressStyle())
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .animation(
+            .interactiveSpring(
+                response: 0.32,
+                dampingFraction: 0.78,
+                blendDuration: 0.04
+            ),
+            value: selected
+        )
     }
 }
 
 private struct DeviceNavigationRailPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.82 : 1)
-            .brightness(configuration.isPressed ? 0.06 : 0)
+            .scaleEffect(configuration.isPressed ? 0.90 : 1)
+            .offset(y: configuration.isPressed ? 1.5 : 0)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .brightness(configuration.isPressed ? 0.045 : 0)
             .animation(
                 .interactiveSpring(
-                    response: 0.28,
-                    dampingFraction: 0.72,
-                    blendDuration: 0.03
+                    response: 0.26,
+                    dampingFraction: 0.62,
+                    blendDuration: 0.02
                 ),
                 value: configuration.isPressed
             )

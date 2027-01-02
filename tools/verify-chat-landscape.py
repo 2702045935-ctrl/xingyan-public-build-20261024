@@ -191,23 +191,22 @@ require(
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
     and "NativeMediaGlassSurface(" in DEVICE_NAV
-    and "veilStrength: 0.14" in DEVICE_NAV
-    and "cornerRadius: 28" in DEVICE_NAV
-    and "padding(.top, max(10, L.safeTop + 8))" in DEVICE_NAV
-    and "alignment: .topLeading" in DEVICE_NAV
-    and "radius: 14" in DEVICE_NAV
+    and "veilStrength: 0.18" in DEVICE_NAV
+    and "cornerRadius: 34" in DEVICE_NAV
+    and "alignment: .leading" in DEVICE_NAV
+    and "padding(.top, max(10, L.safeTop + 8))" not in DEVICE_NAV
+    and "radius: 18" in DEVICE_NAV
     and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
-    and "Color.white.opacity(0.76)" in DEVICE_NAV
-    and "Color.white.opacity(0.18)" in DEVICE_NAV
-    and "Color(hex: 0x111113)" in DEVICE_NAV
-    and "Color.white.opacity(0.72)" in DEVICE_NAV
-    and "scheme == .dark ? 0 : 0.07" in DEVICE_NAV
-    and ".brightness(configuration.isPressed ? 0.06 : 0)" in DEVICE_NAV
+    and "Color(uiColor: .systemBlue)" in DEVICE_NAV
+    and "veilStrength: 0.12" in DEVICE_NAV
+    and ".brightness(configuration.isPressed ? 0.045 : 0)" in DEVICE_NAV
+    and ".scaleEffect(configuration.isPressed ? 0.90 : 1)" in DEVICE_NAV
+    and ".offset(y: configuration.isPressed ? 1.5 : 0)" in DEVICE_NAV
     and ".interactiveSpring(" in DEVICE_NAV
     and "railFill.ignoresSafeArea()" not in DEVICE_NAV,
-    "the landscape side navigation must be the compact floating URBar glass "
-    "capsule instead of an opaque full-height sidebar, with a luminous "
-    "selected light-glass layer and clear active/inactive ink hierarchy",
+    "the landscape side navigation must be the vertically centered compact "
+    "iOS 27 Liquid Glass dock, with a blue translucent selected glass capsule, "
+    "luminous top-edge refraction and spring press feedback",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
