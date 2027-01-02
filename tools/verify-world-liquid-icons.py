@@ -53,7 +53,6 @@ require(
     and "private func preferredGamePreview(" in WORLD
     and "GameRecentStore.ids" in WORLD
     and "next[.live] = room.cover" in WORLD
-    and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
     and "mall.products.first(where:" in WORLD,
     "native world entries must keep content previews and destination "

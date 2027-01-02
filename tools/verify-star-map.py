@@ -59,6 +59,15 @@ require(
     "switch to an equal twin-pane layout in landscape",
 )
 require(
+    "case news" not in WORLD
+    and "case .news" not in WORLD
+    and "NewsView(" not in WORLD
+    and "API.shared.news(" not in WORLD
+    and ".channels, .live, .games, .music" in WORLD,
+    "the system World tab must not expose the retired news/information "
+    "destination in portrait, landscape or preview loading",
+)
+require(
     all(marker not in WORLD for marker in (
         "SceneKit",
         "SCNView",

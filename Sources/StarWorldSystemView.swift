@@ -39,7 +39,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
     case nearby
     case miniApps
     case search
-    case news
     case bottle
 
     var id: String { rawValue }
@@ -56,7 +55,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .nearby: return Tr("附近")
         case .miniApps: return Tr("小程序")
         case .search: return Tr("搜索")
-        case .news: return Tr("资讯")
         case .bottle: return Tr("星愿瓶")
         }
     }
@@ -73,7 +71,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .nearby: return Tr("同城与周边")
         case .miniApps: return Tr("常用服务")
         case .search: return Tr("查找全部内容")
-        case .news: return Tr("今日更新")
         case .bottle: return Tr("随机相遇")
         }
     }
@@ -90,7 +87,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .nearby: return "location.fill"
         case .miniApps: return "square.grid.2x2.fill"
         case .search: return "magnifyingglass"
-        case .news: return "newspaper.fill"
         case .bottle: return "waterbottle.fill"
         }
     }
@@ -107,7 +103,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .nearby: return Color(hex: 0x2E9E64)
         case .miniApps: return Color(hex: 0x5B6B7A)
         case .search: return Color(hex: 0x6E7882)
-        case .news: return OrbitTheme.jadeDeep
         case .bottle: return Color(hex: 0x0997A3)
         }
     }
@@ -124,7 +119,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .nearby: return 0.49
         case .miniApps: return 0.43
         case .search: return 0.46
-        case .news: return 0.47
         case .bottle: return 0.50
         }
     }
@@ -542,7 +536,7 @@ struct StarWorldSystemView: View {
     }
 
     private let contentRoutes: [StarWorldRoute] = [
-        .channels, .live, .news, .games, .music
+        .channels, .live, .games, .music
     ]
     private let discoveryRoutes: [StarWorldRoute] = [
         .look, .nearby, .bottle, .search
@@ -1386,7 +1380,7 @@ struct StarWorldSystemView: View {
             })?.img
                 ?? mall.banners.first
                 ?? (remotePreview[.shop] ?? "")
-        case .games, .live, .look, .nearby, .miniApps, .search, .news:
+        case .games, .live, .look, .nearby, .miniApps, .search:
             return remotePreview[item] ?? ""
         case .bottle:
             return remotePreview[.bottle] ?? ""
@@ -1406,8 +1400,8 @@ struct StarWorldSystemView: View {
             var result: [String] = []
             var seen = Set<String>()
             let candidates: [StarWorldRoute] = [
-                .search, .moments, .channels, .live, .news,
-                .look, .music, .games, .miniApps, .shop, .nearby
+                .search, .moments, .channels, .live, .look,
+                .music, .games, .miniApps, .shop, .nearby
             ]
             for route in candidates {
                 guard let path = remotePreview[route], !path.isEmpty,
@@ -1545,7 +1539,6 @@ struct StarWorldSystemView: View {
 
         async let liveRequest = API.shared.liveRooms()
         async let lookRequest = API.shared.lookAround()
-        async let newsRequest = API.shared.news(source: "qq", limit: 4, offset: 0)
         async let nearbyRequest = API.shared.nearby(lat: nil, lng: nil)
         async let appsRequest = API.shared.miniApps()
         async let musicRequest = API.shared.musicTracks()
@@ -1553,7 +1546,6 @@ struct StarWorldSystemView: View {
 
         let liveRooms = (try? await liveRequest) ?? []
         let look = try? await lookRequest
-        let newsFeed = try? await newsRequest
         let nearby = try? await nearbyRequest
         let apps = await appsRequest
         let tracks = await musicRequest
@@ -1618,14 +1610,6 @@ struct StarWorldSystemView: View {
         }) {
             next[.music] = track.cover
             nextText[.music] = track.title + " · " + track.artistText
-        }
-        if let news = newsFeed?.items.first(where: {
-            !$0.cover.isEmpty
-        }) {
-            next[.news] = news.cover
-            next[.search] = news.cover
-            nextText[.news] = news.title
-            nextText[.search] = news.title
         }
         if let person = nearby?.people.first(where: {
             !($0.avatar ?? "").isEmpty
@@ -1749,7 +1733,6 @@ struct StarWorldSystemView: View {
         case .nearby: NearbyPageView()
         case .miniApps: MiniAppsView(modal: false)
         case .search: SearchAllView()
-        case .news: NewsView(modal: true)
         case .bottle: BottlePageView()
         }
     }
