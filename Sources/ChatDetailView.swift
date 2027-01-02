@@ -10088,10 +10088,8 @@ struct ChatDetailView: View {
             .minimumScaleFactor(0.72)
             .appleNumericTextTransition()
             .padding(.horizontal, 11)
-            .frame(
-                minWidth: 32,
-                height: ChatChromeMetrics.headerControl
-            )
+            .frame(minWidth: 32)
+            .frame(height: ChatChromeMetrics.headerControl)
             .contentShape(Rectangle())
     }
 
