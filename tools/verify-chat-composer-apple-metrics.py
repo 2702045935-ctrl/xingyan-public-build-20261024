@@ -12,6 +12,9 @@ GLYPH = (ROOT / "Sources" / "ComposerQSmileGlyph.swift").read_text(
     encoding="utf-8"
 )
 DESIGN = (ROOT / "Sources" / "XDesign.swift").read_text(encoding="utf-8")
+TAP_HOLD = (ROOT / "Sources" / "TapOrHoldButton.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -229,11 +232,14 @@ require(
     and "clipShape(Circle())" in emoji_control
     and "clipShape(Circle())" in voice_control
     and "ComposerStandaloneGlassButtonStyle(" in emoji_control
-    and "ComposerStandaloneGlassButtonStyle(" in voice_control
+    and "TapOrHoldButton(" in voice_control
+    and "struct TapOrHoldButton<Label: View>" in TAP_HOLD
+    and "0.94 : 1" in TAP_HOLD
+    and "dampingFraction: 0.58" in TAP_HOLD
     and "ComposerIconButtonStyle(" not in emoji_control
     and "ComposerIconButtonStyle(" not in voice_control,
-    "the smiley and microphone controls must each own a separate 34pt native "
-    "glass circle with independent edge and spring press feedback",
+    "the smiley and tap/hold microphone controls must each own a separate "
+    "34pt native glass circle with independent edge and spring feedback",
 )
 trailing_controls = CHAT[
     CHAT.index("private var composerTrailingControls"):

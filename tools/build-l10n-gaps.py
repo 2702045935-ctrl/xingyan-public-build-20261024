@@ -32,8 +32,7 @@ UI_LITERAL_HINT = re.compile(
     r"(?:\b(?:Text|Button|Label|TextField|SecureField|app\.show|NavBar|"
     r"navigationTitle|alert|confirmationDialog|ProgressView|accessibilityLabel)"
     r"\s*\(|\b(?:title|body|message|subtitle|placeholder|status|phaseText|tip|"
-    r"error|errorText|text)\s*[:=]|"
-    r'"[^"\n]*[\u3400-\u9fff][^"\n]*"\s*,\s*"[^"\n]*[\u3400-\u9fff])'
+    r"error|errorText|text)\s*[:=])"
 )
 PLACEHOLDER = re.compile(
     r"%(?:\d+\$)?(?:@|(?:ll|l|h)?[diu]|(?:\.\d+)?f|s)"
@@ -146,6 +145,42 @@ EN_CURATED = {
     "操作失败": "Action Failed",
     "发送失败": "Message Not Sent",
     "上传失败，再试一次": "Upload failed. Try again.",
+    "说话发送": "Talk to Send",
+    "停顿后自动识别": "Recognizes automatically after a pause",
+    "点击继续或停止": "Tap to continue or stop",
+    "发送给": "Send to",
+    "正在听，请自然说话": "Listening. Speak naturally.",
+    "说“发送”确认，或点发送": "Say “Send” to confirm, or tap Send.",
+    "正在听你的语音指令…": "Listening for your voice command…",
+    "正在读回消息…": "Reading it back…",
+    "插话": "Interrupt",
+    "听到的内容": "Transcript",
+    "语音确认": "Voice Confirm",
+    "听到的话会实时显示在这里": "Your speech appears here in real time.",
+    "还没有听到内容": "Nothing heard yet",
+    "“发送” — 发出消息": "“Send” — send the message",
+    "“取消” — 不发送": "“Cancel” — discard it",
+    "重说": "Try Again",
+    "改文字": "Edit Text",
+    "重新说": "Speak Again",
+    "停止聆听": "Stop Listening",
+    "点击停止并确认": "Tap to stop and review",
+    "听懂了，确认后发送": "Got it. Review and send.",
+    "正在准备麦克风…": "Preparing microphone…",
+    "正在识别…": "Recognizing…",
+    "正在准备…": "Preparing…",
+    "停止并确认": "Stop and Review",
+    "没有听清，请再说一次": "Didn’t catch that. Please try again.",
+    "轻点说话 · 长按语音": "Tap to talk · Hold for voice",
+    "轻点说话发送": "Tap to talk and send",
+    "长按可发送语音消息": "Hold to send a voice message",
+    "轻点说话发送，按住切换到语音消息": "Tap to talk and send; hold for voice messages",
+    "没给语音识别权限：设置 → 隐私 → 语音识别 里打开": "Speech Recognition permission is off. Enable it in Settings → Privacy → Speech Recognition.",
+    "没给麦克风权限：设置 → 隐私 → 麦克风 里打开": "Microphone permission is off. Enable it in Settings → Privacy → Microphone.",
+    "麦克风被别的 App 占着，等一下再点一次": "Another app is using the microphone. Try again in a moment.",
+    "麦克风还没准备好，再点一次话筒": "The microphone isn’t ready. Tap the microphone again.",
+    "麦克风打不开，等一下再试": "Couldn’t open the microphone. Try again shortly.",
+    "语音被通话或系统打断，请重新说": "Speech was interrupted by a call or the system. Please try again.",
 }
 
 
@@ -252,6 +287,42 @@ RU_CURATED = {
     "操作失败": "Не удалось выполнить действие",
     "发送失败": "Сообщение не отправлено",
     "上传失败，再试一次": "Не удалось загрузить. Повторите попытку.",
+    "说话发送": "Отправить голосом",
+    "停顿后自动识别": "Распознавание после паузы",
+    "点击继续或停止": "Нажмите, чтобы продолжить или остановить",
+    "发送给": "Кому",
+    "正在听，请自然说话": "Слушаю. Говорите естественно.",
+    "说“发送”确认，或点发送": "Скажите «Отправить» или нажмите кнопку.",
+    "正在听你的语音指令…": "Слушаю голосовую команду…",
+    "正在读回消息…": "Зачитываю сообщение…",
+    "插话": "Перебить",
+    "听到的内容": "Распознанный текст",
+    "语音确认": "Подтвердить голосом",
+    "听到的话会实时显示在这里": "Ваша речь появится здесь в реальном времени.",
+    "还没有听到内容": "Пока ничего не распознано",
+    "“发送” — 发出消息": "«Отправить» — отправить сообщение",
+    "“取消” — 不发送": "«Отмена» — не отправлять",
+    "重说": "Повторить",
+    "改文字": "Изменить текст",
+    "重新说": "Говорите ещё раз",
+    "停止聆听": "Остановить прослушивание",
+    "点击停止并确认": "Нажмите, чтобы остановить и проверить",
+    "听懂了，确认后发送": "Готово. Проверьте и отправьте.",
+    "正在准备麦克风…": "Подготовка микрофона…",
+    "正在识别…": "Распознавание…",
+    "正在准备…": "Подготовка…",
+    "停止并确认": "Остановить и проверить",
+    "没有听清，请再说一次": "Не удалось расслышать. Повторите.",
+    "轻点说话 · 长按语音": "Нажмите, чтобы говорить · Удерживайте для голоса",
+    "轻点说话发送": "Нажмите, чтобы сказать и отправить",
+    "长按可发送语音消息": "Удерживайте, чтобы отправить голосовое",
+    "轻点说话发送，按住切换到语音消息": "Нажмите, чтобы сказать и отправить; удерживайте для голосовых сообщений",
+    "没给语音识别权限：设置 → 隐私 → 语音识别 里打开": "Нет доступа к распознаванию речи. Включите его в Настройки → Конфиденциальность → Распознавание речи.",
+    "没给麦克风权限：设置 → 隐私 → 麦克风 里打开": "Нет доступа к микрофону. Включите его в Настройки → Конфиденциальность → Микрофон.",
+    "麦克风被别的 App 占着，等一下再点一次": "Микрофон занят другим приложением. Повторите позже.",
+    "麦克风还没准备好，再点一次话筒": "Микрофон ещё не готов. Нажмите ещё раз.",
+    "麦克风打不开，等一下再试": "Не удалось открыть микрофон. Повторите позже.",
+    "语音被通话或系统打断，请重新说": "Распознавание прервал звонок или система. Повторите.",
 }
 
 
@@ -584,7 +655,9 @@ def write_dict(
 
 def main() -> None:
     keys = used_keys()
+    key_set = set(keys)
     japanese_keys = sorted(set(keys) | static_han_keys())
+    japanese_key_set = set(japanese_keys)
     en_existing_gap = {
         key: value
         for key, value in load_swift_dict(SOURCES / "L10nEnglishGap.swift").items()
@@ -614,13 +687,17 @@ def main() -> None:
         **ja_existing_gap,
     }
     en_gap = {
-        **en_existing_gap,
-        **build_language(
-            target="en",
-            curated=EN_CURATED,
-            existing=english,
-            keys=keys,
-        ),
+        key: value
+        for key, value in {
+            **en_existing_gap,
+            **build_language(
+                target="en",
+                curated=EN_CURATED,
+                existing=english,
+                keys=keys,
+            ),
+        }.items()
+        if key in key_set
     }
     write_dict(
         SOURCES / "L10nEnglishGap.swift",
@@ -629,13 +706,17 @@ def main() -> None:
     )
     print(f"English gap ready ({len(en_gap)})", flush=True)
     ru_gap = {
-        **ru_existing_gap,
-        **build_language(
-            target="ru",
-            curated=RU_CURATED,
-            existing=russian,
-            keys=keys,
-        ),
+        key: value
+        for key, value in {
+            **ru_existing_gap,
+            **build_language(
+                target="ru",
+                curated=RU_CURATED,
+                existing=russian,
+                keys=keys,
+            ),
+        }.items()
+        if key in key_set
     }
     write_dict(
         SOURCES / "L10nRussianGap.swift",
@@ -644,13 +725,17 @@ def main() -> None:
     )
     print(f"Russian gap ready ({len(ru_gap)})", flush=True)
     ja_gap = {
-        **ja_existing_gap,
-        **build_language(
-            target="ja",
-            curated={},
-            existing=japanese,
-            keys=japanese_keys,
-        ),
+        key: value
+        for key, value in {
+            **ja_existing_gap,
+            **build_language(
+                target="ja",
+                curated={},
+                existing=japanese,
+                keys=japanese_keys,
+            ),
+        }.items()
+        if key in japanese_key_set
     }
     write_dict(
         SOURCES / "L10nJapaneseGap.swift",

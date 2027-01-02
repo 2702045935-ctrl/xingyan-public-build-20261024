@@ -331,6 +331,7 @@ jobs:
           python3 tools/verify-message-menu-polish.py
           python3 tools/verify-realtime-chat-direct.py
           python3 tools/verify-voice-hold-brand.py
+          python3 tools/verify-voice-send.py
           python3 tools/verify-message-send-sound.py
           python3 tools/verify-native-top-masks.py
           python3 tools/verify-contact-top-dock-match.py

@@ -3528,6 +3528,8 @@ struct ChatDetailView: View {
     @State private var sendingFileClientId = ""
     @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
+    @State private var showVoiceSend = false
+    @State private var pendingVoiceEditText: String?
     private let voicePlayer = VoicePlayer.shared
     @State private var voicePlayingID = ""
     @State private var pendingVoiceURL: URL?
@@ -6179,6 +6181,20 @@ struct ChatDetailView: View {
                             content: content
                         )
                     }
+                }
+            )
+        }
+        .fullScreenCover(
+            isPresented: $showVoiceSend,
+            onDismiss: applyPendingVoiceEdit
+        ) {
+            VoiceSendSheet(
+                chat: liveChat,
+                onSend: { text in
+                    sendVoiceTranscript(text)
+                },
+                onEdit: { text in
+                    editVoiceTranscript(text)
                 }
             )
         }
@@ -11622,7 +11638,9 @@ struct ChatDetailView: View {
                                     }
                                     .frame(width: 26, height: 26)
 
-                                    Text(voiceStarting ? Tr("正在开始录音…") : Tr("按住 说话"))
+                                    Text(voiceStarting
+                                         ? Tr("正在开始录音…")
+                                         : Tr("轻点说话 · 长按语音"))
                                         .font(.system(size: 15.5, weight: .medium))
                                         .foregroundColor(composerTextInk)
                                 }
@@ -11645,6 +11663,12 @@ struct ChatDetailView: View {
                         .animation(.spring(response: 0.28, dampingFraction: 0.90),
                                    value: voiceMode)
                         .contentShape(Rectangle())
+                        .accessibilityLabel(
+                            Tr("轻点说话发送")
+                        )
+                        .accessibilityHint(
+                            Tr("长按可发送语音消息")
+                        )
 
                         .scaleEffect(pressStart != nil ? 0.965 : 1)
                         .opacity(pressStart != nil ? 0.86 : 1)
@@ -11689,12 +11713,22 @@ struct ChatDetailView: View {
                                 }
                                 .onEnded { _ in
                                     guard pendingVoiceURL == nil else { return }
+                                    let holdDuration = pressStart.map {
+                                        Date().timeIntervalSince($0)
+                                    } ?? 1
+                                    let wasStarting = voiceStarting
                                     voiceHoldActive = false
                                     voiceHoldToken = UUID()
                                     pressStart = nil
                                     animateVoiceHold(false)
                                     voiceStarting = false
-                                    guard recorder.recording else { return }
+                                    guard recorder.recording else {
+                                        if holdDuration < 0.22, !wasStarting {
+                                            SystemHaptics.selection()
+                                            showVoiceSend = true
+                                        }
+                                        return
+                                    }
 
                                     if recorder.willCancel { recorder.cancel(); return }
                                     if recorder.willTranscribe {
@@ -11926,17 +11960,31 @@ struct ChatDetailView: View {
     }
 
     private var composerVoiceControl: some View {
-        Button {
-            guard !recorder.recording else { return }
-            UISelectionFeedbackGenerator().selectionChanged()
-            withAnimation(
-                .spring(response: 0.30, dampingFraction: 0.90)
-            ) {
-                focused = false
-                panel = .none
-                voiceMode = true
+        TapOrHoldButton(
+            minimumHold: 0.34,
+            onTap: {
+                guard !recorder.recording else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                withAnimation(
+                    .spring(response: 0.30, dampingFraction: 0.90)
+                ) {
+                    focused = false
+                    panel = .none
+                    voiceMode = false
+                    showVoiceSend = true
+                }
+            },
+            onHold: {
+                guard !recorder.recording else { return }
+                withAnimation(
+                    .spring(response: 0.30, dampingFraction: 0.90)
+                ) {
+                    focused = false
+                    panel = .none
+                    voiceMode = true
+                }
             }
-        } label: {
+        ) {
             ComposerFiveBarMicGlyph(color: adaptiveMicInk)
                 .frame(
                     width: ChatComposerMetrics.controlSide,
@@ -11951,13 +11999,9 @@ struct ChatDetailView: View {
                 .clipShape(Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(
-            ComposerStandaloneGlassButtonStyle(
-                reduceMotion: reduceMotion
-            )
-        )
         .xHitExpansion()
-        .accessibilityLabel(Tr("切换到语音"))
+        .accessibilityLabel(Tr("说话发送"))
+        .accessibilityHint(Tr("轻点说话发送，按住切换到语音消息"))
     }
 
     private var composerKeyboardControl: some View {
@@ -12201,7 +12245,9 @@ struct ChatDetailView: View {
             }
         case "voice":
             panel = .none
-            app.show(Tr("点输入框右侧语音按钮后按住说话：松开发送，上滑取消"))
+            focused = false
+            voiceMode = false
+            showVoiceSend = true
         case "redpacket":
             panel = .none
             showSendRedPacket = true
@@ -12367,6 +12413,42 @@ struct ChatDetailView: View {
             quote: quotePayload,
             sendEffect: effect
         )
+    }
+
+    private func sendVoiceTranscript(_ raw: String) {
+        guard relationshipAllowsSending() else { return }
+        let text = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !text.isEmpty else { return }
+        if isStarWorld, newsMode {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                newsMode = false
+            }
+        }
+        send(
+            kind: "text",
+            content: ClassicEmojiSet.expand(text)
+        )
+    }
+
+    private func editVoiceTranscript(_ raw: String) {
+        let text = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !text.isEmpty else { return }
+        pendingVoiceEditText = text
+        showVoiceSend = false
+    }
+
+    private func applyPendingVoiceEdit() {
+        guard let text = pendingVoiceEditText else { return }
+        pendingVoiceEditText = nil
+        guard !chatUnavailable else { return }
+        input = text
+        voiceMode = false
+        panel = .none
+        focused = true
     }
 
     private func scheduleDraftSave(_ value: String) {
@@ -14403,7 +14485,7 @@ struct ChatDetailView: View {
             PlusItem(id: "p05", label: "红包", icon: "redpacket", action: "redpacket", enabled: true),
             PlusItem(id: "p06", label: "礼物", icon: "gift", action: "gift", enabled: true),
             PlusItem(id: "p07", label: "转账", icon: "transfer", action: "transfer", enabled: true),
-            PlusItem(id: "p08", label: "语音输入", icon: "voice", action: "voice", enabled: true),
+        PlusItem(id: "p08", label: "说话发送", icon: "voice", action: "voice", enabled: true),
             PlusItem(id: "p09", label: "收藏", icon: "favorite", action: "favorite", enabled: true),
             PlusItem(id: "p10", label: "名片", icon: "card", action: "card", enabled: true),
             PlusItem(id: "p11", label: "文件", icon: "file", action: "file", enabled: true),

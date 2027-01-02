@@ -229,7 +229,12 @@ def main() -> None:
             existing=existing,
             keys=keys,
         )
-        values = {**existing, **gap}
+        key_set = set(keys)
+        values = {
+            key: value
+            for key, value in {**existing, **gap}.items()
+            if key in key_set
+        }
         BUILDER.write_dict(ROOT / output, enum_name, values)
         print(
             f"{directory}: keys={len(keys)} values={len(values)}",

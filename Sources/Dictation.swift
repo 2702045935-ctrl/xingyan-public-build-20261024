@@ -17,20 +17,47 @@ final class Dictation: NSObject, ObservableObject {
     private var started = false
     private var tapInstalled = false
     private var generation = 0
+    private var interruptionObserver: NSObjectProtocol?
 
     private var settled = ""
     private var lastEmitted = ""
     private var beganAt = Date()
     private var lastRollover = Date.distantPast
+    private var silenceDelay: TimeInterval = 2.4
+    private var contextualStrings: [String] = []
+    private var sessionMode: AVAudioSession.Mode = .default
 
-    func toggle(_ onText: @escaping (String) -> Void) {
-        if listening || started { stop() } else { start(onText) }
+    deinit {
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+        }
     }
 
-    func start(_ onText: @escaping (String) -> Void) {
+    func toggle(_ onText: @escaping (String) -> Void) {
+        if listening || started {
+            stop()
+        } else {
+            start { value in onText(value) }
+        }
+    }
+
+    func start(
+        contextualStrings: [String] = [],
+        silenceDelay: TimeInterval = 2.4,
+        mode: AVAudioSession.Mode = .default,
+        _ onText: @escaping (String) -> Void
+    ) {
         generation += 1
         let token = generation
         self.onText = onText
+        self.silenceDelay = max(0.8, min(5, silenceDelay))
+        self.sessionMode = mode
+        self.contextualStrings = Array(
+            contextualStrings
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+                .prefix(40)
+        )
         text = ""
         error = ""
         level = 0
@@ -66,16 +93,22 @@ final class Dictation: NSObject, ObservableObject {
             return
         }
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .default, options: [.duckOthers])
+        try? session.setCategory(
+            .record,
+            mode: sessionMode,
+            options: [.duckOthers]
+        )
         do {
             try session.setActive(true, options: [])
         } catch {
             self.error = "麦克风被别的 App 占着，等一下再点一次"
             return
         }
+        observeInterruptions()
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.taskHint = .dictation
+        req.contextualStrings = contextualStrings
         NativeSpeech.configure(req, recognizer: recognizer, partial: true)
         request = req
 
@@ -145,7 +178,10 @@ final class Dictation: NSObject, ObservableObject {
 
     private func bumpSilence() {
         silence?.invalidate()
-        silence = Timer.scheduledTimer(withTimeInterval: 2.4, repeats: false) { _ in
+        silence = Timer.scheduledTimer(
+            withTimeInterval: silenceDelay,
+            repeats: false
+        ) { _ in
             Task { @MainActor in self.stop() }
         }
     }
@@ -175,6 +211,10 @@ final class Dictation: NSObject, ObservableObject {
         generation += 1
         silence?.invalidate()
         silence = nil
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+            self.interruptionObserver = nil
+        }
         if engine.isRunning { engine.stop() }
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
@@ -188,6 +228,28 @@ final class Dictation: NSObject, ObservableObject {
         started = false
         level = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    private func observeInterruptions() {
+        guard interruptionObserver == nil else { return }
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let raw = note.userInfo?[
+                AVAudioSessionInterruptionTypeKey
+            ] as? UInt,
+            let type = AVAudioSession.InterruptionType(
+                rawValue: raw
+            ),
+            type == .began else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.error = "语音被通话或系统打断，请重新说"
+                self.stop()
+            }
+        }
     }
 
     private nonisolated static func normalizedLevel(

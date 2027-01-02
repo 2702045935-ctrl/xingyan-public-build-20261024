@@ -3,16 +3,32 @@ import AVFoundation
 enum SpeechVoiceCatalog {
     static var chineseVoices: [AVSpeechSynthesisVoice] {
         let preferred = Locale.preferredLanguages.first ?? "zh-CN"
+        return voices(prefix: "zh", preferred: preferred)
+    }
+
+    static var currentVoices: [AVSpeechSynthesisVoice] {
+        let language = NativeSpeech.localeIdentifier
+        let prefix = String(language.prefix(2)).lowercased()
+        return voices(prefix: prefix, preferred: language)
+    }
+
+    private static func voices(
+        prefix: String,
+        preferred: String
+    ) -> [AVSpeechSynthesisVoice] {
+        let normalized = prefix.lowercased()
         return AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.lowercased().hasPrefix("zh") }
+            .filter { $0.language.lowercased().hasPrefix(normalized) }
             .sorted { lhs, rhs in
                 let leftQuality = qualityRank(lhs)
                 let rightQuality = qualityRank(rhs)
                 if leftQuality != rightQuality {
                     return leftQuality > rightQuality
                 }
-                let leftPreferred = lhs.language == preferred
-                let rightPreferred = rhs.language == preferred
+                let leftPreferred = lhs.language.caseInsensitiveCompare(preferred)
+                    == .orderedSame
+                let rightPreferred = rhs.language.caseInsensitiveCompare(preferred)
+                    == .orderedSame
                 if leftPreferred != rightPreferred {
                     return leftPreferred
                 }
@@ -25,11 +41,16 @@ enum SpeechVoiceCatalog {
     }
 
     static func resolve(_ identifier: String) -> AVSpeechSynthesisVoice? {
+        let language = NativeSpeech.localeIdentifier
+        let prefix = String(language.prefix(2)).lowercased()
         if !identifier.isEmpty,
-           let selected = AVSpeechSynthesisVoice(identifier: identifier) {
+           let selected = AVSpeechSynthesisVoice(identifier: identifier),
+           selected.language.lowercased().hasPrefix(prefix) {
             return selected
         }
-        return chineseVoices.first
+        return currentVoices.first
+            ?? AVSpeechSynthesisVoice(language: language)
+            ?? chineseVoices.first
             ?? AVSpeechSynthesisVoice(language: "zh-CN")
     }
 
