@@ -105,6 +105,41 @@ struct IOS27PhotoPager: View {
 
             if showActions {
                 VStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.52),
+                            Color.black.opacity(0.22),
+                            Color.clear
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: max(128, L.safeTop + 102))
+                    Spacer(minLength: 0)
+                    LinearGradient(
+                        colors: [
+                            Color.clear,
+                            Color.black.opacity(0.16),
+                            Color.black.opacity(0.52)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: max(154, L.safeBottom + 126))
+                }
+                .ignoresSafeArea()
+                .opacity(chromeVisible ? 1 : 0)
+                .allowsHitTesting(false)
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .easeInOut(duration: 0.20),
+                    value: chromeVisible
+                )
+            }
+
+            if showActions {
+                VStack(spacing: 0) {
                     topBar
                     Spacer(minLength: 0)
                     if saved {
@@ -127,6 +162,7 @@ struct IOS27PhotoPager: View {
                 }
                 .opacity(chromeVisible ? 1 : 0)
                 .allowsHitTesting(chromeVisible)
+                .environment(\.colorScheme, .dark)
                 .animation(
                     reduceMotion
                         ? nil
@@ -139,6 +175,7 @@ struct IOS27PhotoPager: View {
                     countPill
                         .padding(.bottom, max(26, L.safeBottom + 18))
                 }
+                .environment(\.colorScheme, .dark)
             }
         }
         .onAppear {
@@ -296,8 +333,9 @@ struct IOS27PhotoPager: View {
                     shape: AnyShape(Capsule(style: .continuous)),
                     interactive: false,
                     showsEdge: true,
-                    clear: true,
-                    tint: nil
+                    clear: false,
+                    tint: Color.black.opacity(0.26),
+                    veilStrength: 0.20
                 )
             }
             .accessibilityLabel("\(index + 1) / \(paths.count)")
@@ -318,8 +356,9 @@ struct IOS27PhotoPager: View {
                     shape: AnyShape(Capsule(style: .continuous)),
                     interactive: false,
                     showsEdge: true,
-                    clear: true,
-                    tint: nil
+                    clear: false,
+                    tint: Color.black.opacity(0.26),
+                    veilStrength: 0.20
                 )
             }
     }
@@ -340,8 +379,9 @@ struct IOS27PhotoPager: View {
                         shape: AnyShape(Circle()),
                         interactive: true,
                         showsEdge: true,
-                        clear: true,
-                        tint: nil
+                        clear: false,
+                        tint: Color.black.opacity(0.26),
+                        veilStrength: 0.20
                     )
                 }
                 .frame(width: 46, height: 46)
@@ -361,8 +401,9 @@ struct IOS27PhotoPager: View {
                     shape: AnyShape(Circle()),
                     interactive: true,
                     showsEdge: true,
-                    clear: true,
-                    tint: nil
+                    clear: false,
+                    tint: Color.black.opacity(0.26),
+                    veilStrength: 0.20
                 )
             }
             .frame(width: 46, height: 46)
@@ -404,8 +445,9 @@ struct IOS27PhotoPager: View {
                 shape: AnyShape(Capsule(style: .continuous)),
                 interactive: true,
                 showsEdge: true,
-                clear: true,
-                tint: nil
+                clear: false,
+                tint: Color.black.opacity(0.26),
+                veilStrength: 0.20
             )
         }
         .frame(maxWidth: onOpenDetails == nil ? 288 : 360)

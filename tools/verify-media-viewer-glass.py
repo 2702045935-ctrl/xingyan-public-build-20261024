@@ -93,12 +93,18 @@ require(
     and ".tabViewStyle(.page(indexDisplayMode: .never))" in VIEWER
     and "ForEach(paths.indices, id: \\.self)" in VIEWER
     and "NativeMediaGlassSurface(" in VIEWER
+    and "Color.black.opacity(0.52)" in VIEWER
+    and "clear: false" in VIEWER
+    and "tint: Color.black.opacity(0.26)" in VIEWER
+    and "veilStrength: 0.20" in VIEWER
+    and ".environment(\\.colorScheme, .dark)" in VIEWER
     and "private func scheduleChromeHide()" in VIEWER
     and "private func clamped(" in VIEWER
     and ".persistentSystemOverlays(.hidden)" in VIEWER,
     "iOS 27 Photos viewer must use an edge-to-edge native pager, "
     "pinch/double-tap zoom, swipe-down dismissal, auto-hiding Liquid Glass "
-    "chrome and aspect-fit high-resolution imagery",
+    "chrome over Photos-style dark scrims and aspect-fit high-resolution "
+    "imagery so controls remain legible on every image brightness",
 )
 require(
     "private var messagesChatHeader: some View" in CHAT
