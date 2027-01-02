@@ -289,18 +289,18 @@ private enum HandwritingVectorExporter {
             0.72,
             min(canvasSize.width, canvasSize.height) / 900
         )
-        var simplified = strokes.map { stroke in
+        var compressedStrokes = strokes.map { stroke in
             simplified(
                 points: stroke.points,
                 times: stroke.times,
                 tolerance: tolerance
             )
         }
-        let simplifiedCount = simplified.reduce(0) {
+        let simplifiedCount = compressedStrokes.reduce(0) {
             $0 + $1.points.count
         }
         if simplifiedCount > HandwritingMessagePayload.maximumPointCount {
-            let fixedCount = simplified.reduce(0) {
+            let fixedCount = compressedStrokes.reduce(0) {
                 $0 + ($1.points.count <= 2 ? $1.points.count : 0)
             }
             let scalableCount = max(0, simplifiedCount - fixedCount)
@@ -311,7 +311,7 @@ private enum HandwritingVectorExporter {
             let ratio = Double(
                 min(available, scalableCount)
             ) / Double(max(1, scalableCount))
-            simplified = simplified.map {
+            compressedStrokes = compressedStrokes.map {
                 decimated(
                     points: $0.points,
                     times: $0.times,
@@ -324,7 +324,7 @@ private enum HandwritingVectorExporter {
         records.reserveCapacity(strokes.count)
         var totalDuration: Float = 0
         for (index, stroke) in strokes.enumerated() {
-            let simplifiedStroke = simplified[index]
+            let simplifiedStroke = compressedStrokes[index]
             var points: [HandwritingPointRecord] = []
             points.reserveCapacity(simplifiedStroke.points.count)
             for pointIndex in simplifiedStroke.points.indices {
