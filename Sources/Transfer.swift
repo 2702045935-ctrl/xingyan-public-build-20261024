@@ -17,7 +17,9 @@ struct TransferSheet: View {
     var body: some View {
         NavigationView {
             Form {
-                Section(header: Text(Lang.isEnglish ? "Transfer to \(chat.name)" : "转账给 \(chat.name)")) {
+                Section(header: Text(Lang.isJapanese
+                                     ? "\(chat.name) へ送金"
+                                     : (Lang.isEnglish ? "Transfer to \(chat.name)" : "转账给 \(chat.name)"))) {
                     HStack {
                         Text("¥")
                             .font(pfMoney(22))
@@ -27,7 +29,7 @@ struct TransferSheet: View {
                             .keyboardType(.decimalPad)
                     }
 
-                    TextField("收付款双方可见，最多 60 个字", text: $note)
+                    TextField(Tr("收付款双方可见，最多 60 个字"), text: $note)
                         .onChange(of: note) { v in
                             if v.count > 60 { note = String(v.prefix(60)) }
                         }
@@ -64,7 +66,7 @@ struct TransferSheet: View {
                 }
 
                 Section(footer: Text(Tr("没设过支付密码就不用填。钱先从零钱里扣，对方点「收钱」才进他余额，24 小时没人收自动退回。"))) {
-                    SecureField("支付密码（没设过可留空）", text: $password)
+                    SecureField(Tr("支付密码（没设过可留空）"), text: $password)
                         .keyboardType(.numberPad)
                 }
             }

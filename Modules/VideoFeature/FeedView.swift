@@ -1926,7 +1926,7 @@ struct FeedCell: View {
                         .lineLimit(3)
                     HStack(spacing: 5) {
                         Image(systemName: "music.note").font(.system(size: 12))
-                        Text(item.music?.isEmpty == false ? (item.music ?? "") : "原创声音")
+                        Text(item.music?.isEmpty == false ? (item.music ?? "") : Tr("原创声音"))
                             .font(pf(style.musicSize ?? 12.5))
                     }
                     .foregroundColor(.white.opacity(0.9))

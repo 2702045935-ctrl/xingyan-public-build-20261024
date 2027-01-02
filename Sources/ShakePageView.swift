@@ -123,7 +123,7 @@ struct ShakePageView: View {
                     matchedCard(p)
                 } else {
                     handIcon
-                    Text(tip)
+                    Text(UiLanguageText(tip))
                         .font(pf(15))
                         .foregroundColor(subInk)
                         .multilineTextAlignment(.center)
@@ -136,7 +136,9 @@ struct ShakePageView: View {
                 Button {
                     shake()
                 } label: {
-                    Text(busy ? "正在找…" : (result == nil ? "摇 一 摇" : "再摇一次"))
+                    Text(busy
+                         ? Tr("正在找…")
+                         : (result == nil ? Tr("摇 一 摇") : Tr("再摇一次")))
                         .font(pf(16, .medium))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
@@ -163,12 +165,14 @@ struct ShakePageView: View {
             }
         }
         .alert(Tr("打招呼"), isPresented: $showHello) {
-            TextField("说点什么…", text: $helloText)
+            TextField(Tr("说点什么…"), text: $helloText)
             Button(Tr("发送")) { sendHello() }
             Button(Tr("取消"), role: .cancel) { }
         } message: {
-            Text(Lang.isEnglish ? "Send a message to \(result?.name ?? "")"
-                                : "给 \(result?.name ?? "") 发一条消息")
+            Text(Lang.isJapanese
+                 ? "\(result?.name ?? "") にメッセージを送信"
+                 : (Lang.isEnglish ? "Send a message to \(result?.name ?? "")"
+                                   : "给 \(result?.name ?? "") 发一条消息"))
         }
         .task {
             loc.start()
@@ -192,7 +196,9 @@ struct ShakePageView: View {
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
                 if shaking > 1 {
-                    Text(Lang.isEnglish ? "\(shaking) people shaking" : "\(shaking) 人在摇")
+                    Text(Lang.isJapanese
+                         ? "\(shaking) 人がシェイク中"
+                         : (Lang.isEnglish ? "\(shaking) people shaking" : "\(shaking) 人在摇"))
                         .font(pf(13))
                         .foregroundColor(subInk)
                         .padding(.trailing, 14)
@@ -296,14 +302,16 @@ struct ShakePageView: View {
     private func sendHello() {
         guard let p = result else { return }
         let text = helloText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let say = text.isEmpty ? "摇一摇摇到你了，交个朋友吧" : text
+        let say = text.isEmpty
+            ? (Lang.isJapanese ? "シェイクで見つけました。友だちになりましょう" : "摇一摇摇到你了，交个朋友吧")
+            : text
         Task {
             do {
                 _ = try await API.shared.nearbyHello(userId: p.id, text: say)
                 app.show(Tr("已打招呼"))
                 await app.loadChats()
             } catch {
-                app.show((error as? APIError)?.errorDescription ?? "发送失败")
+                app.show((error as? APIError)?.errorDescription ?? Tr("发送失败"))
             }
         }
     }

@@ -217,7 +217,7 @@ struct AICallView: View {
                 Circle()
                     .fill(busy ? Color(hex: 0xE5A339) : Color(hex: 0x6EAA8C))
                     .frame(width: 6, height: 6)
-                Text(phaseText)
+                Text(UiLanguageText(phaseText))
                     .font(pf(13))
                     .foregroundColor(Color(hex: 0x5F6976))
                     .lineLimit(2)

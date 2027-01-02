@@ -50,7 +50,7 @@ struct PrivacyView: View {
             Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text(message)
+            Text(UiLanguageText(message))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -136,7 +136,7 @@ struct PrivacyView: View {
                 .foregroundStyle(.secondary)
             }
             if let error = store.saveError {
-                Text(error)
+                Text(UiLanguageText(error))
                     .foregroundStyle(Color(hex: 0xFF453A))
             }
         }
@@ -944,8 +944,19 @@ struct LanguageView: View {
     private let options: [(code: String, name: String, detail: String)] = [
         ("zh", "简体中文", "Chinese"),
         ("en", "English", "English"),
-        ("ru", "Русский", "Russian")
+        ("ru", "Русский", "Russian"),
+        ("ja", "日本語", "Japanese")
     ]
+
+    private func languageDetail(_ option: (code: String, name: String, detail: String)) -> String {
+        guard Lang.isJapanese else { return option.detail }
+        switch option.code {
+        case "zh": return "中国語"
+        case "en": return "英語"
+        case "ru": return "ロシア語"
+        default: return "日本語"
+        }
+    }
 
     var body: some View {
         List {
@@ -958,7 +969,7 @@ struct LanguageView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(option.name)
                                     .foregroundStyle(.primary)
-                                Text(option.detail)
+                                Text(languageDetail(option))
                                     .font(pfStyled(size: 13))
                                     .foregroundStyle(.secondary)
                             }
@@ -990,6 +1001,8 @@ struct LanguageView: View {
             app.show("Language switched to English")
         case "ru":
             app.show("Язык интерфейса переключён на русский")
+        case "ja":
+            app.show("表示言語を日本語に切り替えました")
         default:
             app.show("界面语言已切换为中文")
         }

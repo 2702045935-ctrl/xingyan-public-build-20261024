@@ -12,6 +12,12 @@ func Tr(_ zh: String) -> String {
             ?? L10n.dict[zh]
             ?? L10n.dict[display]
             ?? display
+    case "ja":
+        translated = L10nJapanese.dict[zh]
+            ?? L10nJapanese.dict[display]
+            ?? L10n.dict[zh]
+            ?? L10n.dict[display]
+            ?? display
     default:
         translated = display
     }
@@ -2235,8 +2241,13 @@ enum L10n {
 
     ]
 
-    static let dict: [String: String] = baseDict.merging(
-        L10nEnglishSupplement.dict,
-        uniquingKeysWith: { _, supplement in supplement }
-    )
+    static let dict: [String: String] = baseDict
+        .merging(
+            L10nEnglishSupplement.dict,
+            uniquingKeysWith: { _, supplement in supplement }
+        )
+        .merging(
+            L10nEnglishGap.dict,
+            uniquingKeysWith: { _, gap in gap }
+        )
 }

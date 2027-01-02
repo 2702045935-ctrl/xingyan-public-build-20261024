@@ -138,13 +138,15 @@ struct RedPacketCard: View {
                 RedPacketGlyph(pale: pale)
                     .frame(width: 26, height: 34)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(info.note.isEmpty ? "恭喜发财，大吉大利" : info.note)
+                    Text(info.note.isEmpty ? Tr("恭喜发财，大吉大利") : info.note)
                         .font(pf(15, .medium))
                         .foregroundColor(pale ? Color.white.opacity(0.92) : .white)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if info.count > 1 {
-                        Text(Lang.isEnglish ? "\(info.count) total" : "共 \(info.count) 个")
+                        Text(Lang.isJapanese
+                             ? "合計 \(info.count) 個"
+                             : (Lang.isEnglish ? "\(info.count) total" : "共 \(info.count) 个"))
                             .font(pf(11.5))
                             .foregroundColor(Color.white.opacity(0.75))
                     }
@@ -160,7 +162,7 @@ struct RedPacketCard: View {
                 .frame(height: 0.5)
 
             HStack(spacing: 6) {
-                Text(info.isLucky ? "拼手气红包" : "普通红包")
+                Text(info.isLucky ? Tr("拼手气红包") : Tr("普通红包"))
                     .font(pf(11.5))
                     .foregroundColor(Color.white.opacity(0.8))
                     .lineLimit(1)
@@ -775,7 +777,7 @@ struct RedPacketSendView: View {
 
     private var legacySendBody: some View {
         VStack(spacing: 0) {
-            NavBar(title: isGroup ? "发红包" : "发红包", back: { dismiss() }) {
+            NavBar(title: Tr("发红包"), back: { dismiss() }) {
                 Text(LuckLabel.text(isLucky: lucky))
                     .font(pf(14))
                     .foregroundColor(C.subLabel)
@@ -861,7 +863,7 @@ struct RedPacketSendView: View {
                                 .font(pfMoney(20, .medium))
                                 .foregroundColor(C.label)
                                 .frame(maxWidth: 170)
-                            Text("元").font(pf(14)).foregroundColor(C.subLabel)
+                            Text(Tr("元")).font(pf(14)).foregroundColor(C.subLabel)
                         }
 
                         if isGroup {
@@ -873,13 +875,13 @@ struct RedPacketSendView: View {
                                     .font(pfMoney(20, .medium))
                                     .foregroundColor(C.label)
                                     .frame(maxWidth: 170)
-                                Text("个").font(pf(14)).foregroundColor(C.subLabel)
+                                Text(Tr("个")).font(pf(14)).foregroundColor(C.subLabel)
                             }
                         }
 
                         HairLine(inset: 58)
                         formRow(icon: "text.bubble.fill", tint: Color(hex: 0xF2943B), title: Tr("祝福语")) {
-                            TextField("恭喜发财，大吉大利", text: $note)
+                            TextField(Tr("恭喜发财，大吉大利"), text: $note)
                                 .multilineTextAlignment(.trailing)
                                 .font(pf(15))
                                 .foregroundColor(C.label)
@@ -909,7 +911,7 @@ struct RedPacketSendView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "envelope.fill").font(.system(size: 15, weight: .semibold))
-                            Text(busy ? "正在发…" : "塞钱进红包").font(pf(17, .semibold))
+                            Text(busy ? Tr("正在发…") : Tr("塞钱进红包")).font(pf(17, .semibold))
                         }
                         .foregroundColor(Color(hex: 0x5A1B06))
                         .frame(maxWidth: .infinity)
@@ -1156,14 +1158,14 @@ struct RedPacketSendView: View {
     }
 
     private var helpText: String {
-        if !isGroup { return "单聊红包只能发 1 个；对方点开就进他的零钱。" }
+        if !isGroup { return Tr("单聊红包只能发 1 个；对方点开就进他的零钱。") }
 
         if (Int(countText) ?? 1) <= 1 {
-            return "⚠️ 个数填 1 = 群里只有一个人能抢，而且整个红包都归他。想让大家都抢到，把个数改成人数。"
+            return Tr("⚠️ 个数填 1 = 群里只有一个人能抢，而且整个红包都归他。想让大家都抢到，把个数改成人数。")
         }
         return lucky
-            ? "拼手气红包：总金额随机分给每个人，谁抢多少看运气。24 小时没抢完，剩下的自动退回。"
-            : "普通红包：每个人抢到的金额一样。24 小时没抢完，剩下的自动退回。"
+            ? Tr("拼手气红包：总金额随机分给每个人，谁抢多少看运气。24 小时没抢完，剩下的自动退回。")
+            : Tr("普通红包：每个人抢到的金额一样。24 小时没抢完，剩下的自动退回。")
     }
 
     private func submit() {
@@ -1176,13 +1178,17 @@ struct RedPacketSendView: View {
             if !lucky {
                 let each = (amount / Double(n) * 100).rounded() / 100
                 if abs(each * Double(n) - amount) > 0.005 {
-                    app.show("普通红包要能平分：\(n) 个 × \(moneyFmt(each)) 元")
+                    app.show(Lang.isJapanese
+                             ? "通常のお年玉は均等に分ける必要があります：\(n) 個 × ¥\(moneyFmt(each))"
+                             : "普通红包要能平分：\(n) 个 × \(moneyFmt(each)) 元")
                     return
                 }
             }
         }
         if balanceLoaded && amount > myBalance {
-            app.show("零钱不够：这个红包要 ¥\(moneyFmt(amount))，你只有 ¥\(moneyFmt(myBalance))。去「我 → 服务 → 钱包 → 零钱 → 充值」")
+            app.show(Lang.isJapanese
+                     ? "残高が不足しています。このお年玉には ¥\(moneyFmt(amount)) が必要ですが、残高は ¥\(moneyFmt(myBalance)) です。「マイページ → サービス → ウォレット → 残高 → チャージ」から追加してください。"
+                     : "零钱不够：这个红包要 ¥\(moneyFmt(amount))，你只有 ¥\(moneyFmt(myBalance))。去「我 → 服务 → 钱包 → 零钱 → 充值」")
             return
         }
 
@@ -1221,7 +1227,7 @@ struct RedPacketSendView: View {
             } catch {
                 busy = false
                 pwd = ""
-                payTip = (error as? LocalizedError)?.errorDescription ?? "发红包失败，再试一次"
+                payTip = (error as? LocalizedError)?.errorDescription ?? Tr("发红包失败，再试一次")
                 payShake($payShakeValue)
             }
         }
@@ -1229,7 +1235,9 @@ struct RedPacketSendView: View {
 }
 
 enum LuckLabel {
-    static func text(isLucky: Bool) -> String { isLucky ? "拼手气红包" : "普通红包" }
+    static func text(isLucky: Bool) -> String {
+        isLucky ? Tr("拼手气红包") : Tr("普通红包")
+    }
 }
 
 struct PayPasswordSheet: View {
@@ -1287,7 +1295,7 @@ struct PayPasswordSheet: View {
                     Text(Tr("还没设置支付密码"))
                         .font(pf(16, .medium))
                         .foregroundColor(C.label)
-                    Text("为了安全，发红包 / 转账 / 付款都要先设一个 6 位支付密码\n（我 → 设置 → 账号与安全 → 支付密码）")
+                    Text(Tr("为了安全，发红包 / 转账 / 付款都要先设一个 6 位支付密码\n（我 → 设置 → 账号与安全 → 支付密码）"))
                         .font(pf(13.5))
                         .foregroundColor(C.subLabel)
                         .multilineTextAlignment(.center)
@@ -1297,7 +1305,7 @@ struct PayPasswordSheet: View {
             }
 
             if !tip.isEmpty {
-                Text(tip).font(pf(13)).foregroundColor(C.red).padding(.top, 10)
+                Text(UiLanguageText(tip)).font(pf(13)).foregroundColor(C.red).padding(.top, 10)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
             }
@@ -1434,10 +1442,12 @@ struct RedPacketOpenView: View {
                 Spacer(minLength: 0)
 
                 VStack(spacing: 8) {
-                    Text(info.fromName.isEmpty ? "好友" : info.fromName)
+                    Text(info.fromName.isEmpty ? Tr("好友") : info.fromName)
                         .font(pf(17, .medium))
                         .foregroundColor(Color(hex: 0xF7DFA0))
-                    Text("给你发了一个\(info.isLucky ? "拼手气" : "")红包")
+                    Text(Lang.isJapanese
+                         ? "お年玉が届きました" + (info.isLucky ? "（ランダム分配）" : "")
+                         : "给你发了一个\(info.isLucky ? "拼手气" : "")红包")
                         .font(pf(14))
                         .foregroundColor(Color(hex: 0xF7DFA0).opacity(0.85))
                 }
@@ -1462,7 +1472,7 @@ struct RedPacketOpenView: View {
                                     ProgressView()
                                         .tint(Color(hex: 0x8A3A12))
                                 } else {
-                                    Text("开")
+                                    Text(Tr("开"))
                                         .font(pf(30, .semibold))
                                 }
                             }
@@ -1498,7 +1508,7 @@ struct RedPacketOpenView: View {
                     }
                     .padding(.top, 24)
                 } else if !tip.isEmpty {
-                    Text(tip).font(pf(13.5)).foregroundColor(Color(hex: 0xF7DFA0)).padding(.top, 20)
+                    Text(UiLanguageText(tip)).font(pf(13.5)).foregroundColor(Color(hex: 0xF7DFA0)).padding(.top, 20)
                 }
 
                 Spacer(minLength: 0)
@@ -1539,7 +1549,7 @@ struct RedPacketDetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: "红包详情", back: { dismiss() })
+            NavBar(title: Tr("红包详情"), back: { dismiss() })
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     if let info = info {

@@ -26,7 +26,7 @@ struct ProfileEditViewOld: View {
                 Button {
                     save()
                 } label: {
-                    Text(busy ? "保存中…" : "保存")
+                    Text(busy ? Tr("保存中…") : Tr("保存"))
                         .font(pf(17))
                         .foregroundColor(C.green)
                         .frame(height: L.navH)
@@ -117,7 +117,7 @@ struct ProfileEditViewOld: View {
                             HStack(spacing: 12) {
                                 Text(Tr("生日")).font(pf(17)).foregroundColor(C.label)
                                 Spacer()
-                                Text(birthday.isEmpty ? "未设置" : birthday)
+                                Text(birthday.isEmpty ? Tr("未设置") : birthday)
                                     .font(pf(15))
                                     .foregroundColor(C.subLabel)
                                 Chevron(size: 9, line: 1.6).padding(.trailing, 3)
@@ -3932,7 +3932,7 @@ struct ServiceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: cfg?.title ?? "服务", back: { dismiss() }) {
+            NavBar(title: cfg?.title ?? Tr("服务"), back: { dismiss() }) {
                 Button { showMore = true } label: {
                     WeChatDots()
                         .frame(width: 44, height: L.navH)
@@ -3977,8 +3977,8 @@ struct ServiceView: View {
                 BillDetailView(chat: c, info: i)
             }
         }
-        .alert("充值", isPresented: $showRecharge) {
-            TextField("金额", text: $rechargeAmount).keyboardType(.decimalPad)
+        .alert(Tr("充值"), isPresented: $showRecharge) {
+            TextField(Tr("金额"), text: $rechargeAmount).keyboardType(.decimalPad)
             Button(Tr("充值")) { doRecharge() }
             Button(Tr("取消"), role: .cancel) { }
         }
@@ -4242,7 +4242,9 @@ struct ServiceView: View {
                 rechargeRequestKey = ""
                 rechargeRequestId = ""
                 rechargeBusy = false
-                app.show("充值成功，余额 ¥\(moneyFmt(balance))")
+                app.show(Lang.isJapanese
+                         ? "チャージ完了。残高 ¥\(moneyFmt(balance))"
+                         : "充值成功，余额 ¥\(moneyFmt(balance))")
             } else {
                 rechargeBusy = false
                 app.show(Tr("充值失败"))

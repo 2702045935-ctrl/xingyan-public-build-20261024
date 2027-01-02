@@ -136,7 +136,7 @@ struct RealNameView: View {
             .background(sheetBg)
 
             if !error.isEmpty {
-                Text(error)
+                Text(UiLanguageText(error))
                     .font(pf(13))
                     .foregroundColor(Color(hexString: "#FA5151"))
                     .frame(maxWidth: .infinity, alignment: .leading)

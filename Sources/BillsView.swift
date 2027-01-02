@@ -137,7 +137,7 @@ struct BillsView: View {
             }
             Button(Tr("关闭"), role: .cancel) { }
         }
-        .alert("账单常见问题", isPresented: Binding(get: { faqAnswer != nil }, set: { if !$0 { faqAnswer = nil } })) {
+        .alert(Tr("账单常见问题"), isPresented: Binding(get: { faqAnswer != nil }, set: { if !$0 { faqAnswer = nil } })) {
             Button(Tr("知道了"), role: .cancel) { faqAnswer = nil }
         } message: {
             Text(faqAnswer ?? "")
@@ -386,8 +386,11 @@ struct BillsView: View {
             }
             .buttonStyle(.plain)
             Spacer(minLength: 0)
-            Text(Lang.isEnglish ? "Spent \(money(s.out))  Received \(money(s.income))"
-                                : "支出 \(money(s.out)) 收入 \(money(s.income))")
+            Text(Lang.isJapanese
+                 ? "支出 \(money(s.out))　収入 \(money(s.income))"
+                 : (Lang.isEnglish
+                    ? "Spent \(money(s.out))  Received \(money(s.income))"
+                    : "支出 \(money(s.out)) 收入 \(money(s.income))"))
                 .font(pfMoney(style.sumFont))
                 .foregroundColor(sumGray)
         }
@@ -647,7 +650,9 @@ struct BillsView: View {
     private func exportCsv() {
         guard !bills.isEmpty else { app.show(Tr("还没有账单可以导出")); return }
         UIPasteboard.general.string = csvText()
-        app.show("已复制 \(bills.count) 笔账单到剪贴板（CSV）")
+        app.show(Lang.isJapanese
+                 ? "\(bills.count) 件の利用明細をCSVとしてコピーしました"
+                 : "已复制 \(bills.count) 笔账单到剪贴板（CSV）")
     }
 
     private func shareCsv() {

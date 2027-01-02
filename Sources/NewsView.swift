@@ -383,7 +383,7 @@ struct NewsFeedView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Text("@资讯")
+                    Text(Tr("@资讯"))
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                     Text("·")
@@ -498,10 +498,12 @@ struct NewsFeedView: View {
 
     private var editionDateText: String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: Lang.isEnglish ? "en_US" :
-                                  (Lang.isRussian ? "ru_RU" : "zh_CN"))
-        formatter.dateFormat = Lang.isEnglish ? "EEEE, MMMM d" :
-            (Lang.isRussian ? "EEEE, d MMMM" : "M月d日 EEEE")
+        formatter.locale = LangStore.shared.locale
+        switch Lang.code {
+        case "en": formatter.dateFormat = "EEEE, MMMM d"
+        case "ru": formatter.dateFormat = "EEEE, d MMMM"
+        default: formatter.dateFormat = "M月d日 EEEE"
+        }
         return formatter.string(from: Date())
     }
 
@@ -995,13 +997,6 @@ struct NewsFeedView: View {
         web = WebURL(url: u)
     }
 
-    private static let dayFmt: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
-        f.dateFormat = "MM-dd"
-        return f
-    }()
-
     private func timeText(_ ms: Double) -> String {
         guard ms > 0 else { return "" }
         let d = Date(timeIntervalSince1970: ms / 1000)
@@ -1011,7 +1006,7 @@ struct NewsFeedView: View {
         if mins < 60 { return "\(mins)\(Tr("分钟前"))" }
         if mins < 60 * 24 { return "\(mins / 60)\(Tr("小时前"))" }
         if mins < 60 * 24 * 2 { return Tr("昨天") }
-        return NewsFeedView.dayFmt.string(from: d)
+        return TimeFmt.monthDay(d)
     }
 
     private func hotText(_ v: Double) -> String {

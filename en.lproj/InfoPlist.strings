@@ -1,0 +1,11 @@
+"NSCarPlayAudioUsageDescription" = "Xingyan uses CarPlay to play audio content and calls.";
+"NSFaceIDUsageDescription" = "Xingyan uses Face ID to sign you in.";
+"NSMicrophoneUsageDescription" = "Xingyan uses the microphone for voice chats and calls.";
+"NSCameraUsageDescription" = "Xingyan uses the camera for photos, 3D avatars, and video calls.";
+"NSSpeechRecognitionUsageDescription" = "Xingyan uses speech recognition to talk with Xiaoxing, transcribe voice messages, and verify your voice lock.";
+"NSPhotoLibraryUsageDescription" = "Xingyan uses Photos to send images and create 3D avatars.";
+"NSPhotoLibraryAddUsageDescription" = "Xingyan saves photos and videos to your photo library.";
+"NSContactsUsageDescription" = "Xingyan reads Contacts only after you grant access, so it can show contacts and find registered friends. Names, notes, and original phone numbers are not uploaded.";
+"NSLocalNetworkUsageDescription" = "Xingyan uses your local network for nearby chat transfer and to receive photos, videos, and files.";
+"NSLocationWhenInUseUsageDescription" = "Xingyan uses your location to show Nearby People and provide directions in Starlight Map navigation.";
+"NSMotionUsageDescription" = "Xingyan uses motion data for Shake to find nearby people. Your activity data is not recorded.";

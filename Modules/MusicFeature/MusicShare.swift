@@ -6090,9 +6090,11 @@ public struct MusicPlayingView: View {
                     }
                 }
             } label: {
-                Label(Lang.isEnglish
-                      ? "Playback speed · \(rateText(Double(player.rate)))"
-                      : "播放速度 · \(rateText(Double(player.rate)))",
+                Label(Lang.isJapanese
+                      ? "再生速度・\(rateText(Double(player.rate)))"
+                      : (Lang.isEnglish
+                         ? "Playback speed · \(rateText(Double(player.rate)))"
+                         : "播放速度 · \(rateText(Double(player.rate)))"),
                       systemImage: "gauge.with.needle")
             }
 
@@ -6110,8 +6112,11 @@ public struct MusicPlayingView: View {
                     }
                 }
             } label: {
-                Label(Lang.isEnglish ? "Sleep timer · \(sleepText)"
-                                     : "定时关闭 · \(sleepText)",
+                Label(Lang.isJapanese
+                      ? "スリープタイマー・\(sleepText)"
+                      : (Lang.isEnglish
+                         ? "Sleep timer · \(sleepText)"
+                         : "定时关闭 · \(sleepText)"),
                       systemImage: "timer")
             }
 

@@ -254,7 +254,7 @@ struct MusicStressSongList: View {
         ScrollView(showsIndicators: false) {
             LazyVStack(spacing: 0) {
                 HStack {
-                    Text("曲库压力")
+                    Text(Tr("曲库压力"))
                         .font(pf(13, .semibold))
                         .foregroundColor(C.subLabel)
                     Spacer(minLength: 8)

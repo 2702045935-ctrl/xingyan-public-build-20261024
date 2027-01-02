@@ -27,7 +27,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "@Published private(set) var code: String" in LANG
-    and 'static let supportedCodes = ["zh", "en", "ru"]' in LANG
+    and 'static let supportedCodes = ["zh", "en", "ru", "ja"]' in LANG
     and "func setLanguage(_ next: String)" in LANG
     and "guard code != normalized else { return }" in LANG
     and "objectWillChange.send()" in LANG
@@ -48,15 +48,27 @@ require(
     "the language page must describe immediate in-place switching",
 )
 require(
+    '("ja", "日本語", "Japanese")' in LANGUAGE
+    and 'case "ja": return "ja-JP"' in (
+        ROOT / "Sources" / "FileSpeech.swift"
+    ).read_text(encoding="utf-8")
+    and 'static var isJapanese: Bool' in LANG
+    and (ROOT / "ja.lproj" / "InfoPlist.strings").is_file(),
+    "Japanese must be selectable, persisted and wired to speech locale",
+)
+require(
     "python3 tools/verify-language-immediate.py" in WORKFLOW,
     "immediate language switching must stay in the iOS gate",
 )
 require(
     "enum AppTypography" in LANG
-    and "Lang.code == \"en\" || Lang.code == \"ru\"" in LANG
+    and (
+        'Lang.code == "en" || Lang.code == "ru" || Lang.code == "ja"'
+        in LANG
+    )
     and "guard !AppTypography.usesWesternSystemFace else { return nil }" in CORE
     and "if !AppFontPrefs.family.isEmpty" in CORE,
-    "English and Russian must use the native Western system face unless "
+    "English, Russian and Japanese must use the native system face unless "
     "the user explicitly selected a custom family",
 )
 require(

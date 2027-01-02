@@ -2637,7 +2637,7 @@ struct EmojiPanel: View {
                     Text(pack.icon).font(pf(13))
                 }
                 Text(pack.name).font(pf(11.5)).foregroundColor(C.subLabel)
-                Text("\(pack.stickers.count) 个")
+                Text("\(pack.stickers.count) " + Tr("个"))
                     .font(pf(11))
                     .foregroundColor(C.subLabel.opacity(0.8))
                 Spacer(minLength: 0)
@@ -2928,7 +2928,7 @@ struct GiftPanel: View {
                                 } label: {
                                     VStack(spacing: L.v(3, 1.2, 5)) {
                                         Text(g.icon ?? "🎁").font(pf(L.v(22, 6.4, 27)))
-                                        Text(g.name ?? "礼物")
+                                        Text(g.name ?? Tr("礼物"))
                                             .font(pf(L.v(10.5, 3, 12)))
                                             .foregroundColor(C.subLabel)
                                             .lineLimit(1)
@@ -3346,7 +3346,7 @@ struct LocationSheet: View {
         NavigationView {
             Form {
                 Section(header: Text(Tr("位置名称"))) {
-                    TextField("我的位置", text: $name)
+                    TextField(Tr("我的位置"), text: $name)
                 }
                 Section(header: Text(Tr("经纬度（北纬 / 东经）"))) {
                     HStack {

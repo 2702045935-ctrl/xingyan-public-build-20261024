@@ -88,7 +88,7 @@ struct FreezeAccountSheet: View {
                     }
                     .tint(C.red)
                     if !error.isEmpty {
-                        Text(error).font(pf(13)).foregroundColor(C.red)
+                        Text(UiLanguageText(error)).font(pf(13)).foregroundColor(C.red)
                     }
                     Spacer().frame(height: 6)
                 }
@@ -156,7 +156,7 @@ struct UnfreezeSheet: View {
                         .font(pf(15)).textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .padding(.horizontal, 14).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
-                    if !error.isEmpty { Text(error).font(pf(13)).foregroundColor(C.red) }
+                    if !error.isEmpty { Text(UiLanguageText(error)).font(pf(13)).foregroundColor(C.red) }
                     Spacer().frame(height: 6)
                 }
                 .padding(.horizontal, 18)
@@ -190,7 +190,7 @@ struct UnfreezeSheet: View {
             app.show(Tr("解冻成功，已登录"))
             dismiss()
         } catch {
-            self.error = (error as? APIError)?.errorDescription ?? "解冻失败"
+            self.error = (error as? APIError)?.errorDescription ?? Tr("解冻失败")
         }
         busy = false
     }

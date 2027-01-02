@@ -101,7 +101,7 @@ struct VirtualCardView: View {
     @ViewBuilder
     private var errorBlock: some View {
         if !error.isEmpty {
-            Text(error)
+            Text(UiLanguageText(error))
                 .font(pf(12.5))
                 .foregroundStyle(PayVisual.danger)
                 .multilineTextAlignment(.center)

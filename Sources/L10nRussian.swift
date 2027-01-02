@@ -1,7 +1,7 @@
 import Foundation
 
 enum L10nRussian {
-    static let dict: [String: String] = [
+    private static let baseDict: [String: String] = [
         "[卡片消息]": "[Карточка]",
         "[名片]": "[Контакт]",
         "[商品]": "[Товар]",
@@ -2330,4 +2330,9 @@ enum L10nRussian {
         "支持荧光笔、橡皮、重做与更多颜色": "Есть маркер, ластик, повтор и дополнительные цвета",
         "手写模式 · 笔迹原样发送": "Рукописный режим · исходные штрихи",
     ]
+
+    static let dict: [String: String] = baseDict.merging(
+        L10nRussianGap.dict,
+        uniquingKeysWith: { _, gap in gap }
+    )
 }

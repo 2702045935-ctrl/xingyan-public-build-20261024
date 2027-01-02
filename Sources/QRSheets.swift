@@ -195,7 +195,8 @@ struct FaceToFaceFileSheet: View {
             case .success(let urls):
                 drop.send(files: urls)
             case .failure(let error):
-                app.show("选择文件失败：" + error.localizedDescription)
+                app.show((Lang.isJapanese ? "ファイルを選択できません：" : "选择文件失败：")
+                         + error.localizedDescription)
             }
         }
     }

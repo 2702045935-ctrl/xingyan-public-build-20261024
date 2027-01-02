@@ -88,11 +88,17 @@ struct BillsStatsView: View {
                 .minimumScaleFactor(0.6)
             if prev > 0 {
                 let diff = (cur - prev) / prev * 100
-                Text((diff >= 0 ? "↑ " : "↓ ") + String(format: "%.1f", abs(diff)) + "%  较上月 · 上月 ¥" + moneyFmt(prev))
+                Text((diff >= 0 ? "↑ " : "↓ ")
+                     + String(format: "%.1f", abs(diff))
+                     + "% "
+                     + Tr("较上月 · 上月 ¥")
+                     + moneyFmt(prev))
                     .font(pf(12))
                     .foregroundColor(C.subLabel)
             } else {
-                Text("共 \(n) 笔")
+                Text(Lang.isJapanese
+                     ? "全 \(n) 件"
+                     : (Lang.isEnglish ? "\(n) total" : "共 \(n) 笔"))
                     .font(pf(12))
                     .foregroundColor(C.subLabel)
             }
@@ -189,8 +195,11 @@ struct BillsStatsView: View {
                                 .font(pfMoney(14))
                                 .foregroundColor(C.label)
                                 .monospacedDigit()
-                            Text(Lang.isEnglish ? "\(c.count) transactions · " + pct(c.amount / total)
-                                               : "\(c.count) 笔 · " + pct(c.amount / total))
+                            Text(Lang.isJapanese
+                                 ? "\(c.count) 件 · " + pct(c.amount / total)
+                                 : (Lang.isEnglish
+                                    ? "\(c.count) transactions · " + pct(c.amount / total)
+                                    : "\(c.count) 笔 · " + pct(c.amount / total)))
                                 .font(pf(11.5))
                                 .foregroundColor(C.subLabel)
                         }
@@ -234,7 +243,9 @@ struct BillsStatsView: View {
                             .font(pf(15))
                             .foregroundColor(C.label)
                             .lineLimit(1)
-                        Text(Lang.isEnglish ? "\(p.count) transactions" : "\(p.count) 笔")
+                        Text(Lang.isJapanese
+                             ? "\(p.count) 件"
+                             : (Lang.isEnglish ? "\(p.count) transactions" : "\(p.count) 笔"))
                             .font(pf(11.5))
                             .foregroundColor(C.subLabel)
                     }

@@ -3168,7 +3168,7 @@ enum TimeFmt {
 
     static func listConversation(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
-        if Lang.isEnglish || Lang.isRussian {
+        if Lang.isNonChinese {
             return listApple(s)
         }
         let cal = Calendar.current

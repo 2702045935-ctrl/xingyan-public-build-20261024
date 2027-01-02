@@ -22,11 +22,7 @@ struct MomentPhotoReader: View {
     private var createdAtText: String {
         guard let date = TimeFmt.date(moment.createdAt) else { return "" }
         let formatter = DateFormatter()
-        formatter.locale = Locale(
-            identifier: Lang.isEnglish
-                ? "en_US"
-                : (Lang.isRussian ? "ru_RU" : "zh_CN")
-        )
+        formatter.locale = LangStore.shared.locale
         formatter.dateFormat = "HH:mm"
         return TimeFmt.yearMonthDay(date) + " · " + formatter.string(from: date)
     }

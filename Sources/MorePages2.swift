@@ -3,15 +3,18 @@ import SwiftUI
 final class LangStore: ObservableObject {
     static let shared = LangStore()
     static let key = "chris.lang"
-    static let supportedCodes = ["zh", "en", "ru"]
+    static let supportedCodes = ["zh", "en", "ru", "ja"]
 
     @Published private(set) var code: String
     @Published var copyVersion = 0
 
     var locale: Locale {
-        Locale(identifier: code == "en"
-                ? "en_US"
-                : (code == "ru" ? "ru_RU" : "zh_Hans_CN"))
+        switch code {
+        case "en": return Locale(identifier: "en_US")
+        case "ru": return Locale(identifier: "ru_RU")
+        case "ja": return Locale(identifier: "ja_JP")
+        default: return Locale(identifier: "zh_Hans_CN")
+        }
     }
 
     private init() {
@@ -24,6 +27,8 @@ final class LangStore: ObservableObject {
                 code = "ru"
             } else if sys.hasPrefix("en") {
                 code = "en"
+            } else if sys.hasPrefix("ja") {
+                code = "ja"
             } else {
                 code = "zh"
             }
@@ -52,22 +57,33 @@ enum Lang {
         get { LangStore.shared.code }
         set { LangStore.shared.setLanguage(newValue) }
     }
-    static var isEnglish: Bool { LangStore.shared.code != "zh" }
+    static var isEnglish: Bool { LangStore.shared.code == "en" }
     static var isRussian: Bool { LangStore.shared.code == "ru" }
-    static func t(_ zh: String, _ en: String) -> String { isEnglish ? en : zh }
+    static var isJapanese: Bool { LangStore.shared.code == "ja" }
+    static var isNonChinese: Bool { LangStore.shared.code != "zh" }
+    static func t(_ zh: String, _ en: String) -> String {
+        isEnglish ? en : Tr(zh)
+    }
 
     static var name: String {
         switch code {
         case "en": return "English"
         case "ru": return "Русский"
+        case "ja": return "日本語"
         default: return "简体中文"
         }
     }
 }
 
+/// Translates strings produced from local state without applying the Chinese
+/// copy-voice rewrite. Used for alerts, error fallbacks and legacy status text.
+func UiLanguageText(_ source: String) -> String {
+    Lang.isNonChinese ? Tr(source) : source
+}
+
 enum AppTypography {
     static var usesWesternSystemFace: Bool {
-        Lang.code == "en" || Lang.code == "ru"
+        Lang.code == "en" || Lang.code == "ru" || Lang.code == "ja"
     }
 }
 
@@ -99,7 +115,7 @@ struct GroupQRView: View {
                 Button {
                     saveToAlbum()
                 } label: {
-                    Text(saved ? "已存" : "保存")
+                    Text(saved ? Tr("已存") : Tr("保存"))
                         .font(pf(15.5, .semibold))
                         .foregroundColor(GroupInviteVisual.accentDeep)
                         .frame(height: L.navH)
@@ -180,9 +196,11 @@ struct GroupQRView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "person.2.fill")
                             .font(.system(size: 10, weight: .semibold))
-                        Text(Lang.isEnglish
-                             ? "\(chat.memberCount ?? 0) members"
-                             : "\(chat.memberCount ?? 0) 位成员")
+                        Text(Lang.isJapanese
+                             ? "メンバー \(chat.memberCount ?? 0) 人"
+                             : (Lang.isEnglish
+                                ? "\(chat.memberCount ?? 0) members"
+                                : "\(chat.memberCount ?? 0) 位成员"))
                             .font(pf(12.5))
                     }
                     .foregroundColor(C.subLabel)

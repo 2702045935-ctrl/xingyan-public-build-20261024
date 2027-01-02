@@ -341,6 +341,9 @@ enum MessagePreviewCatalog {
         if Lang.isRussian {
             return "\(count) сообщ."
         }
+        if Lang.isJapanese {
+            return "\(count) 件"
+        }
         return "\(count)条"
     }
 

@@ -200,12 +200,33 @@ final class CopyVoiceStore: ObservableObject {
 }
 
 enum Lang {
+    private static var code: String {
+        UserDefaults.standard.string(forKey: "chris.lang")?.lowercased()
+            ?? Locale.preferredLanguages.first?.lowercased()
+            ?? "zh"
+    }
+
     static var isEnglish: Bool {
-        Locale.preferredLanguages.first?.lowercased().hasPrefix("en") == true
+        code.hasPrefix("en")
+    }
+
+    static var isJapanese: Bool {
+        code.hasPrefix("ja")
     }
 }
 
-func Tr(_ value: String) -> String { value }
+func Tr(_ value: String) -> String {
+    let display = value.replacingOccurrences(of: "朋友圈", with: "生活圈")
+    let raw = UserDefaults.standard.string(forKey: "chris.lang")
+        ?? Locale.preferredLanguages.first?.lowercased()
+        ?? "zh"
+    if raw.lowercased().hasPrefix("ja") {
+        return MusicFeatureJapanese.dict[value]
+            ?? MusicFeatureJapanese.dict[display]
+            ?? display
+    }
+    return display
+}
 
 // MARK: - Host transport facade
 

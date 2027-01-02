@@ -34,7 +34,12 @@ require(
     and "openChat = updated" in APP
     and "app.applyGroupMemberRemovalLocally(" in GROUP
     and GROUP.index("app.applyGroupMemberRemovalLocally(")
-    < GROUP.index("app.show(\"已把 \\(target.name) 移出群聊\")"),
+    < GROUP.index(
+        "app.show(Lang.isJapanese",
+        GROUP.index("app.applyGroupMemberRemovalLocally("),
+    )
+    and "移出群聊" in kick
+    and "グループから削除しました" in kick,
     "successful removal must update the shared conversation snapshot before refresh",
 )
 

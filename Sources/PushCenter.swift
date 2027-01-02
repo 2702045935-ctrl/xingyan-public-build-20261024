@@ -75,6 +75,7 @@ enum HomeShortcutAction: String, CaseIterable {
     ) -> String {
         if Lang.code == "ru" { return ru }
         if Lang.code == "en" { return en }
+        if Lang.isJapanese { return Tr(zh) }
         return zh
     }
 }

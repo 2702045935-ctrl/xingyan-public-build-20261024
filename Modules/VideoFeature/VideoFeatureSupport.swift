@@ -499,7 +499,18 @@ func pfStyled(size: CGFloat,
     .system(size: max(9, size), weight: weight, design: design)
 }
 
-func Tr(_ value: String) -> String { value }
+func Tr(_ value: String) -> String {
+    let display = value.replacingOccurrences(of: "朋友圈", with: "生活圈")
+    let raw = UserDefaults.standard.string(forKey: "chris.lang")
+        ?? Locale.preferredLanguages.first?.lowercased()
+        ?? "zh"
+    if raw.lowercased().hasPrefix("ja") {
+        return VideoFeatureJapanese.dict[value]
+            ?? VideoFeatureJapanese.dict[display]
+            ?? display
+    }
+    return display
+}
 
 enum AppInfo {
     static var build: String {

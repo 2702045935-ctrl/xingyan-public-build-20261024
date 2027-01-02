@@ -870,7 +870,7 @@ struct GroupInfoView: View {
                     userInfo: ["clearPending": true]
                 )
                 await app.loadChats()
-                app.show(wasOwner ? "群已解散" : "已退出群聊")
+                app.show(Tr(wasOwner ? "群已解散" : "已退出群聊"))
             }
         }
     }
@@ -925,7 +925,9 @@ struct GroupInfoView: View {
                     chatId: chat.id,
                     userId: target.id
                 )
-                app.show("已把 \(target.name) 移出群聊")
+                app.show(Lang.isJapanese
+                         ? "\(target.name) をグループから削除しました"
+                         : "已把 \(target.name) 移出群聊")
                 if let r = try? await API.shared.chatMembers(chatId: chat.id) {
                     members = r.members
                     syncState.reduce(.members(r.members.count))

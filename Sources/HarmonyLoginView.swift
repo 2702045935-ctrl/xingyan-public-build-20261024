@@ -692,7 +692,7 @@ struct HarmonyLoginView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("同意用户协议和隐私政策"))
 
-            Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
+                            Text(.init(Tr("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)")))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .tint(seaBlue)

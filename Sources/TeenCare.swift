@@ -534,7 +534,7 @@ struct TeenSetupWizard: View {
 
         if !error.isEmpty {
             Section {
-                Text(error)
+                Text(UiLanguageText(error))
                     .font(pfStyled(size: 13))
                     .foregroundStyle(.red)
             }
@@ -569,7 +569,7 @@ struct TeenSetupWizard: View {
 
         if !error.isEmpty {
             Section {
-                Text(error)
+                Text(UiLanguageText(error))
                     .font(pfStyled(size: 13))
                     .foregroundStyle(.red)
             }

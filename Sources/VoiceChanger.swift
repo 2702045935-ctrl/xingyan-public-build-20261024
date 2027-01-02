@@ -181,7 +181,7 @@ struct VoiceChangerView: View {
             NavBar(title: Tr("语音变声"), back: { dismiss() })
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("发语音和打电话都会用这个声音。只做真人嗓（不做小孩音、电子音那种假声）：通话走实时变声，语音消息在你手机上处理完再发，原声不会上传。\n\n换嗓是把音高和共鸣腔一起调（等于换一个嗓门大小），所以听起来还是真人说话，只是像另一个人。")
+                    Text(Tr("发语音和打电话都会用这个声音。只做真人嗓（不做小孩音、电子音那种假声）：通话走实时变声，语音消息在你手机上处理完再发，原声不会上传。\n\n换嗓是把音高和共鸣腔一起调（等于换一个嗓门大小），所以听起来还是真人说话，只是像另一个人。"))
                         .font(pf(13))
                         .foregroundColor(C.subLabel)
                         .frame(maxWidth: .infinity, alignment: .leading)

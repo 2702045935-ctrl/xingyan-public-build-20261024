@@ -2026,7 +2026,7 @@ struct CardAdminSheet: View {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(c.title ?? "").font(pf(15.5)).foregroundColor(C.label)
                                             .lineLimit(1)
-                                        Text((c.kindName) + (c.used == true ? " · 已用" : "")
+                                        Text((c.kindName) + (c.used == true ? Tr(" · 已用") : "")
                                              + " · " + (c.code ?? ""))
                                             .font(pf(12)).foregroundColor(C.subLabel).lineLimit(1)
                                     }

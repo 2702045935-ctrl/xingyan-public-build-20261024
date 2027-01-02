@@ -222,7 +222,7 @@ struct WalletUpgradeView: View {
                     levelsCard
                     upgradeButton
                     if !tip.isEmpty {
-                        Text(tip)
+                        Text(UiLanguageText(tip))
                             .font(pf(13))
                             .foregroundColor(C.red)
                             .multilineTextAlignment(.center)
@@ -362,7 +362,7 @@ struct WalletUpgradeView: View {
                     .background(Capsule().fill(C.green))
             }
             Spacer(minLength: 6)
-            Text("单笔 " + money(lv.single) + " · 单日 " + money(lv.day))
+            Text(Tr("单笔 ") + money(lv.single) + Tr(" · 单日 ") + money(lv.day))
                 .font(pf(12.5)).foregroundColor(C.subLabel)
         }
         .padding(.horizontal, 16)

@@ -21,7 +21,7 @@ struct BalancePageView: View {
     var body: some View {
         VStack(spacing: 0) {
 
-            NavBar(title: cfg?.navTitle ?? "零钱明细", back: { dismiss() })
+            NavBar(title: cfg?.navTitle ?? Tr("零钱明细"), back: { dismiss() })
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
@@ -209,7 +209,9 @@ struct BalancePageView: View {
 
         case "faq": showFaqPage = true
         case "upgrade": showUpgrade = true
-        default: app.show("「\(label)」还没接后端，先把页面做出来")
+        default: app.show(Lang.isJapanese
+                          ? "「\(label)」はまだ接続されていません。先に画面を作成しています"
+                          : "「\(label)」还没接后端，先把页面做出来")
         }
     }
 

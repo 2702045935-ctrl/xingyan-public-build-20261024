@@ -538,7 +538,7 @@ struct VoiceLockSetupView: View {
                     .padding(.horizontal, -16)
                 } footer: {
                     if !error.isEmpty {
-                        Text(error)
+                        Text(UiLanguageText(error))
                             .foregroundColor(.red)
                     } else {
                         Text(Tr("请保持手机靠近，环境尽量安静。"))
@@ -655,7 +655,7 @@ struct VoiceUnlockView: View {
                         .offset(x: shake ? 6 : 0)
                 }
                 if !error.isEmpty {
-                    Text(error)
+                    Text(UiLanguageText(error))
                         .font(pf(13))
                         .foregroundColor(Color(hexString: "#FA5151"))
                         .multilineTextAlignment(.center)

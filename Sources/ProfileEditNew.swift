@@ -1421,7 +1421,7 @@ struct UsernameChangeSheet: View {
                             Text(nextChangeText).font(pf(12.5)).foregroundColor(C.subLabel)
                         }
                         if !err.isEmpty {
-                            Text(err).font(pf(12.5)).foregroundColor(C.red)
+                            Text(UiLanguageText(err)).font(pf(12.5)).foregroundColor(C.red)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -49,7 +49,7 @@ struct WalletView: View {
             )
         } else {
         VStack(spacing: 0) {
-            NavBar(title: cfg?.title ?? "钱包", back: { dismiss() }) {
+            NavBar(title: cfg?.title ?? Tr("钱包"), back: { dismiss() }) {
 
                 if UIConfig.num("billsShow", 1) > 0 {
                     Button {
@@ -245,7 +245,11 @@ struct WalletView: View {
             else if label.contains("零钱") { showCoin = true }
             else if label.contains("账单") { showBills = true }
             else if label.contains("银行卡") { showCards = true }
-            else { app.show("「\(label)」还没接后端，先把页面做出来") }
+            else {
+                app.show(Lang.isJapanese
+                         ? "「\(label)」はまだ接続されていません。先に画面を作成しています"
+                         : "「\(label)」还没接后端，先把页面做出来")
+            }
         }
     }
 

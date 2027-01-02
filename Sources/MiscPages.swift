@@ -490,7 +490,7 @@ struct FavoritesView: View {
                 await MainActor.run { app.show(ok ? Tr("已收藏这张图片") : Tr("收藏失败")) }
                 if ok { await load() }
             } catch {
-                await MainActor.run { app.show((error as? APIError)?.errorDescription ?? "上传失败") }
+                await MainActor.run { app.show((error as? APIError)?.errorDescription ?? Tr("上传失败")) }
             }
             savingImage = false
         }
@@ -736,9 +736,11 @@ struct StickerViewOld: View {
                                 Text(p.icon ?? "😀").font(pf(26))
                                     .frame(width: 40)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(p.name ?? "表情包").font(pf(16)).foregroundColor(C.label)
-                                    Text(Lang.isEnglish ? "\((p.stickers ?? []).count) stickers"
-                                                       : "\((p.stickers ?? []).count) 个表情")
+                                    Text(p.name ?? Tr("表情包")).font(pf(16)).foregroundColor(C.label)
+                                    Text(Lang.isJapanese
+                                         ? "\((p.stickers ?? []).count) 個のステッカー"
+                                         : (Lang.isEnglish ? "\((p.stickers ?? []).count) stickers"
+                                                           : "\((p.stickers ?? []).count) 个表情"))
                                         .font(pf(12.5)).foregroundColor(C.subLabel)
                                 }
                                 Spacer(minLength: 8)
@@ -817,7 +819,9 @@ struct StickerViewOld: View {
             Text(p.icon).font(pf(26)).frame(width: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.name).font(pf(16)).foregroundColor(C.label)
-                Text(Lang.isEnglish ? "\(p.stickers.count) stickers" : "\(p.stickers.count) 个表情")
+                Text(Lang.isJapanese
+                     ? "\(p.stickers.count) 個のステッカー"
+                     : (Lang.isEnglish ? "\(p.stickers.count) stickers" : "\(p.stickers.count) 个表情"))
                     .font(pf(12.5)).foregroundColor(C.subLabel)
             }
             Spacer(minLength: 8)
@@ -844,7 +848,10 @@ struct StickerViewOld: View {
             Text(icon).font(pf(24)).frame(width: 40)
             Text(name).font(pf(16)).foregroundColor(C.label)
             Spacer(minLength: 8)
-            Text(Lang.isEnglish ? "\(count) items" : "\(count) 个").font(pf(13)).foregroundColor(C.subLabel)
+            Text(Lang.isJapanese
+                 ? "\(count) 件"
+                 : (Lang.isEnglish ? "\(count) items" : "\(count) 个"))
+                .font(pf(13)).foregroundColor(C.subLabel)
             Chevron(size: 9, line: 1.6)
         }
         .padding(.horizontal, 16)
@@ -855,7 +862,7 @@ struct StickerViewOld: View {
 
     private func packDetail(_ p: StickerPack) -> some View {
         VStack(spacing: 0) {
-            NavBar(title: p.name ?? "表情包", back: { openPackId = nil })
+            NavBar(title: p.name ?? Tr("表情包"), back: { openPackId = nil })
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                     ForEach((p.stickers ?? []).indices, id: \.self) { i in
@@ -1316,8 +1323,10 @@ struct StatusDetailView: View {
                     .font(pf(14, .medium))
                     .foregroundColor(C.label)
                 Spacer(minLength: 0)
-                Text(Lang.isEnglish ? "\(info?.viewerCount ?? viewers.count) viewers"
-                                    : "\(info?.viewerCount ?? viewers.count) 人")
+                Text(Lang.isJapanese
+                     ? "\(info?.viewerCount ?? viewers.count) 人が閲覧"
+                     : (Lang.isEnglish ? "\(info?.viewerCount ?? viewers.count) viewers"
+                                       : "\(info?.viewerCount ?? viewers.count) 人"))
                     .font(pf(13))
                     .foregroundColor(C.subLabel)
             }
@@ -1344,7 +1353,7 @@ struct StatusDetailView: View {
     private func viewerRow(_ v: StatusViewer) -> some View {
         HStack(spacing: 10) {
             Avatar(path: v.avatar ?? "", size: 34, radius: 17, circle: true)
-            Text(v.name ?? "好友")
+            Text(v.name ?? Tr("好友"))
                 .font(pf(15))
                 .foregroundColor(C.label)
                 .lineLimit(1)

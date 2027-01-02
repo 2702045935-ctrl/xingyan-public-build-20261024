@@ -241,7 +241,9 @@ struct BillDetailView: View {
             KefuPage().environmentObject(app)
         }
 
-        .confirmationDialog("退还 ¥" + money(t.amount) + " 给" + who + "？",
+        .confirmationDialog(Lang.isJapanese
+                            ? "\(who) に ¥\(money(t.amount)) を返金しますか？"
+                            : "退还 ¥" + money(t.amount) + " 给" + who + "？",
                             isPresented: $askRefund, titleVisibility: .visible) {
             Button(Tr("退还"), role: .destructive) { doRefund() }
             Button(Tr("取消"), role: .cancel) { }

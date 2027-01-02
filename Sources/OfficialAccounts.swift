@@ -502,7 +502,7 @@ struct OfficialAccountPage: View {
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
                                     .fill(a.isService ? Color(hex: 0x2C7BE5) : C.hairline))
-                            Text("· \(a.count) 篇文章").font(pf(12)).foregroundColor(C.subLabel)
+                            Text("· \(a.count) " + Tr("篇文章")).font(pf(12)).foregroundColor(C.subLabel)
                         }
                     }
                 }
@@ -680,7 +680,7 @@ struct ArticleView: View {
                             .padding(.top, 10)
 
                         if a.readCount > 0 {
-                            Text("\(a.readCount) 阅读")
+                            Text("\(a.readCount) " + Tr("阅读"))
                                 .font(pf(12)).foregroundColor(C.time)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .padding(.top, 22)

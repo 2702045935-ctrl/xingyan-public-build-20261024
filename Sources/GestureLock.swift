@@ -208,7 +208,7 @@ struct GestureLockView: View {
                     .font(pf(19, .medium))
                     .foregroundColor(C.label)
                 if !error.isEmpty {
-                    Text(error).font(pf(13)).foregroundColor(C.red)
+                    Text(UiLanguageText(error)).font(pf(13)).foregroundColor(C.red)
                 } else {
                     Text(Tr("手势只存在这台手机上，不上传服务器"))
                         .font(pf(12.5)).foregroundColor(C.subLabel)
@@ -409,11 +409,11 @@ struct GestureSetupView: View {
             Section {
                 stepsBar
                     .frame(maxWidth: .infinity)
-                Text(tip)
+                Text(UiLanguageText(tip))
                     .font(pf(18, .semibold))
                     .frame(maxWidth: .infinity)
                 if !error.isEmpty {
-                    Text(error)
+                    Text(UiLanguageText(error))
                         .font(pf(13))
                         .foregroundColor(C.red)
                         .frame(maxWidth: .infinity)

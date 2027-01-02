@@ -150,12 +150,17 @@ struct GameDetailView: View {
     private var myScoreLine: String? {
         guard let my = rank?.myScore, my > 0 else { return nil }
         let r = rank?.myRank ?? 0
+        if Lang.isJapanese {
+            return "自己ベスト \(my)" + (r > 0 ? "・\(r) 位" : "")
+        }
         if Lang.isEnglish { return "My best \(my)" + (r > 0 ? " · #\(r)" : "") }
         return "我的最高分 \(my)" + (r > 0 ? " · 第 \(r) 名" : "")
     }
 
     private func playersText(_ n: Int) -> String {
-        Lang.isEnglish ? "\(n) players" : "共 \(n) 人在玩"
+        Lang.isJapanese
+            ? "\(n) 人がプレイ"
+            : (Lang.isEnglish ? "\(n) players" : "共 \(n) 人在玩")
     }
 
     private var bottomBar: some View {
@@ -229,7 +234,9 @@ struct GameRankBoardView: View {
                             HStack {
                                 Text(Tr("全部排行")).font(pf(14.5, .medium)).foregroundColor(ink)
                                 Spacer(minLength: 0)
-                                Text(Lang.isEnglish ? "\(rankedScored.count)" : "\(rankedScored.count) 款")
+                                Text(Lang.isJapanese
+                                     ? "\(rankedScored.count) 本"
+                                     : (Lang.isEnglish ? "\(rankedScored.count)" : "\(rankedScored.count) 款"))
                                     .font(pf(11)).foregroundColor(subInk)
                             }
                             .padding(.horizontal, 2)
@@ -342,8 +349,10 @@ struct GameRankBoardView: View {
                     Text(Tr("按好友真实最高分排列")).font(pf(11.5)).foregroundColor(.white.opacity(0.75))
                 }
                 Spacer(minLength: 0)
-                Text(Lang.isEnglish ? "\(rankedScored.count) scored"
-                                    : "\(rankedScored.count) 款有成绩")
+                Text(Lang.isJapanese
+                     ? "\(rankedScored.count) 本にスコア"
+                     : (Lang.isEnglish ? "\(rankedScored.count) scored"
+                                       : "\(rankedScored.count) 款有成绩"))
                     .font(pf(10.5))
                     .foregroundColor(.white.opacity(0.86))
                     .padding(.horizontal, 8)
@@ -418,7 +427,9 @@ struct GameRankBoardView: View {
                 .foregroundColor(rankColor(place))
                 .monospacedDigit()
 
-            Text(Lang.isEnglish ? "\(playersOf(g)) players" : "\(playersOf(g)) 人参与")
+            Text(Lang.isJapanese
+                 ? "\(playersOf(g)) 人参加"
+                 : (Lang.isEnglish ? "\(playersOf(g)) players" : "\(playersOf(g)) 人参与"))
                 .font(pf(10)).foregroundColor(.white.opacity(0.72))
         }
         .frame(maxWidth: .infinity)
@@ -438,8 +449,10 @@ struct GameRankBoardView: View {
             gameRankCircle(g, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(g.name).font(pf(14.5, .medium)).foregroundColor(ink).lineLimit(1)
-                Text(Lang.isEnglish ? "\(playersOf(g)) friends"
-                                    : "\(playersOf(g)) 位好友参与")
+                Text(Lang.isJapanese
+                     ? "友だち \(playersOf(g)) 人が参加"
+                     : (Lang.isEnglish ? "\(playersOf(g)) friends"
+                                       : "\(playersOf(g)) 位好友参与"))
                     .font(pf(10.5)).foregroundColor(subInk)
             }
             Spacer(minLength: 0)
@@ -510,7 +523,9 @@ struct GameRankBoardView: View {
             .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(g.name).font(pf(15.5, .medium)).foregroundColor(ink).lineLimit(1)
-                Text(players > 0 ? (Lang.isEnglish ? "\(players) players" : "\(players) 人在玩")
+                Text(players > 0 ? (Lang.isJapanese
+                                    ? "\(players) 人がプレイ"
+                                    : (Lang.isEnglish ? "\(players) players" : "\(players) 人在玩"))
                                  : Tr("还没有人玩过"))
                     .font(pf(12))
                     .foregroundColor(subInk)
@@ -598,6 +613,7 @@ struct GameRankBoardView: View {
     private func myScoreText(_ r: GameRank?) -> String {
         let mine = r?.myScore ?? 0
         guard mine > 0 else { return Tr("我还没玩过") }
+        if Lang.isJapanese { return "自己ベスト \(mine)" }
         return Lang.isEnglish ? "My best \(mine)" : "我的最高分 \(mine)"
     }
 }

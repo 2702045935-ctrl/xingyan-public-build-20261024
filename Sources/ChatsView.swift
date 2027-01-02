@@ -407,8 +407,12 @@ private func conversationGroupCountCopy(
     let ru = refined
         ? "\(count) участников"
         : "\(count) подключений Xingyan"
+    let ja = refined
+        ? "メンバー \(count) 人"
+        : "\(count) 人の星友が接続"
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
+    if Lang.isJapanese { return ja }
     return zh
 }
 
@@ -598,14 +602,16 @@ struct ChatRow: View, Equatable {
                 senderName,
                 limit: 24
             )
-            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
+            let alreadyPrefixed = [compactSender, "你", "You", "Вы", "あなた"]
                 .filter { !$0.isEmpty }
                 .contains {
                     previewText.hasPrefix($0 + "：")
                         || previewText.hasPrefix($0 + ":")
                 }
             if !compactSender.isEmpty, !alreadyPrefixed {
-                previewText = compactSender + "：" + previewText
+                previewText = compactSender
+                    + (Lang.isNonChinese ? ": " : "：")
+                    + previewText
             }
         }
         let body = previewInkText(
@@ -625,6 +631,7 @@ struct ChatRow: View, Equatable {
     fileprivate func sessionCopy(zh: String, en: String, ru: String) -> String {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
+        if Lang.isJapanese { return Tr(zh) }
         return zh
     }
 
@@ -669,7 +676,7 @@ struct ChatRow: View, Equatable {
             return (fallbackPreview(kind), mentioned)
         }
         let sanitized = sanitizedPreviewText(value, kind: kind)
-        guard Lang.isEnglish || Lang.isRussian else {
+        guard Lang.isNonChinese else {
             return (sanitized, mentioned)
         }
         return (localizedGeneratedPreview(sanitized), mentioned)
@@ -771,7 +778,8 @@ struct ChatRow: View, Equatable {
             )
             if cleanTitle == "聊天记录"
                 || cleanTitle.caseInsensitiveCompare("Chat history") == .orderedSame
-                || cleanTitle == "История чата" {
+                || cleanTitle == "История чата"
+                || cleanTitle == "チャット履歴" {
                 return fallbackPreview("chat_record")
             }
         }
@@ -944,10 +952,12 @@ struct ChatRow: View, Equatable {
         let redPrefixes = [
             "[草稿]", "草稿：", "草稿:", "[未发送]", "[失败]", "发送失败",
             "[Draft]", "Draft:", "[Not sent]", "[Failed]", "Failed to send",
-            "[Черновик]", "Черновик:", "[Не отправлено]", "[Ошибка]", "Не удалось отправить"
+            "[Черновик]", "Черновик:", "[Не отправлено]", "[Ошибка]", "Не удалось отправить",
+            "[下書き]", "下書き：", "下書き:", "[未送信]", "[失敗]", "送信できませんでした"
         ]
         let draftPrefixes = ["[草稿] ", "[Draft] ", "[Черновик] ",
-                             "草稿：", "草稿:", "Draft: ", "Черновик: "]
+                             "草稿：", "草稿:", "Draft: ", "Черновик: ",
+                             "下書き：", "下書き:", "下書き: "]
         if let prefix = draftPrefixes.first(where: { preview.hasPrefix($0) }) {
             let content = String(preview.dropFirst(prefix.count))
             return Text(prefix).foregroundColor(ChatListVisual.previewAccentInk)
@@ -958,7 +968,8 @@ struct ChatRow: View, Equatable {
         }
         if preview.contains("发送失败")
             || preview.localizedCaseInsensitiveContains("failed to send")
-            || preview.localizedCaseInsensitiveContains("не удалось отправить") {
+            || preview.localizedCaseInsensitiveContains("не удалось отправить")
+            || preview.contains("送信できませんでした") {
             return Text(preview).foregroundColor(ChatListVisual.previewAccentInk)
         }
         let color = ChatListVisual.conversationPreviewInk
@@ -979,7 +990,7 @@ struct ChatRow: View, Equatable {
                 || head.contains("\\")
                 || tail.isEmpty
             if !invalidHead {
-                let colon = (Lang.isEnglish || Lang.isRussian)
+                let colon = Lang.isNonChinese
                     ? ": "
                     : "："
                 body = head + colon + tail
@@ -1030,7 +1041,7 @@ struct ChatRow: View, Equatable {
     }
 
     private func patPreviewText(_ raw: String) -> String {
-        if Lang.isEnglish || Lang.isRussian {
+        if Lang.isNonChinese {
             return sessionCopy(zh: "拍了拍", en: "Poked", ru: "Подтолкнул")
         }
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2566,6 +2577,7 @@ struct ChatsView: View {
     private var chatTopTitle: String {
         if Lang.isEnglish { return "Messages" }
         if Lang.isRussian { return "Сообщения" }
+        if Lang.isJapanese { return "メッセージ" }
         return "信息"
     }
 
@@ -4909,14 +4921,16 @@ struct ChatsView: View {
                 senderName,
                 limit: 24
             )
-            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
-                .filter { !$0.isEmpty }
+            let alreadyPrefixed = [compactSender, "你", "You", "Вы", "あなた"]
+            .filter { !$0.isEmpty }
                 .contains {
                     preview.hasPrefix($0 + "：")
                         || preview.hasPrefix($0 + ":")
                 }
             if !compactSender.isEmpty, !alreadyPrefixed {
-                preview = compactSender + "：" + preview
+                preview = compactSender
+                    + (Lang.isNonChinese ? ": " : "：")
+                    + preview
             }
         }
         let showsGroupSenderPrefix = isGroup
@@ -5027,12 +5041,20 @@ struct ChatsView: View {
             return base
         }
         let count = OfficialNoticeCenterView.activeNoticeCount
-        return count > 0 ? "\(base)（\(count)条）" : base
+        guard count > 0 else { return base }
+        if Lang.isJapanese {
+            return "\(base)（\(count)件）"
+        }
+        if Lang.isEnglish {
+            return "\(base) (\(count))"
+        }
+        return "\(base)（\(count)条）"
     }
 
     private func sessionCopy(zh: String, en: String, ru: String) -> String {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
+        if Lang.isJapanese { return Tr(zh) }
         return zh
     }
 
@@ -5076,6 +5098,10 @@ struct ChatsView: View {
             body = isGroup
                 ? "\(person.isEmpty ? Tr("Кто-то") : person) слушает «\(title)»"
                 : "Слушает «\(title)»"
+        } else if Lang.isJapanese {
+            body = isGroup
+                ? "\(person.isEmpty ? "誰か" : person)が「\(title)」を再生中"
+                : "「\(title)」を再生中"
         } else {
             body = isGroup
                 ? "\(person.isEmpty ? "有人" : person)正在听《\(title)》"
@@ -5131,7 +5157,7 @@ struct ChatsView: View {
                 )
                 : row.fallbackPreview(kind)
         }
-        guard Lang.isEnglish || Lang.isRussian else { return value }
+        guard Lang.isNonChinese else { return value }
         return row.localizedGeneratedPreview(value)
     }
 

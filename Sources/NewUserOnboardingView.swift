@@ -245,7 +245,7 @@ struct NewUserOnboardingView: View {
                 .padding(.top, 15)
 
                 if !error.isEmpty {
-                    Text(error)
+                    Text(UiLanguageText(error))
                         .font(pfStyled(size: 13))
                         .foregroundColor(C.red)
                         .multilineTextAlignment(.center)
@@ -375,7 +375,7 @@ struct NewUserOnboardingView: View {
     private var bottomAction: some View {
         VStack(spacing: 13) {
             if !error.isEmpty && phase.step == 1 {
-                Text(error)
+                Text(UiLanguageText(error))
                     .font(pfStyled(size: 13))
                     .foregroundColor(C.red)
             }

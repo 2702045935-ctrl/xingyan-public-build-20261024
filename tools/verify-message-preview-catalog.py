@@ -23,6 +23,7 @@ EN = (
     )
 )
 RU = (ROOT / "Sources" / "L10nRussian.swift").read_text(encoding="utf-8")
+JA = (ROOT / "Sources" / "L10nJapanese.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -97,8 +98,13 @@ require(
     "the server preview formatter must match the complete client catalog",
 )
 require(
-    all(f'"{tag}":' in EN and f'"{tag}":' in RU for tag in TAGS),
-    "every bracketed preview label must be localized in English and Russian",
+    all(
+        f'"{tag}":' in EN
+        and f'"{tag}":' in RU
+        and f'"{tag}":' in JA
+        for tag in TAGS
+    ),
+    "every bracketed preview label must be localized in English, Russian and Japanese",
 )
 require(
     "python3 tools/verify-message-preview-catalog.py" in WORKFLOW,

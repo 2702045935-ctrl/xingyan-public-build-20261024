@@ -508,7 +508,7 @@ struct GroupToolScreen: View {
                         Image(systemName: "exclamationmark.circle.fill")
                             .font(.system(size: 30, weight: .semibold))
                             .foregroundStyle(AppSemanticColor.danger)
-                        Text(message)
+                        Text(UiLanguageText(message))
                             .font(.body.weight(.medium))
                             .foregroundStyle(C.label)
                             .multilineTextAlignment(.center)

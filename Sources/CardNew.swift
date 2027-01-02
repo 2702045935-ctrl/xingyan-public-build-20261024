@@ -57,7 +57,7 @@ struct ContactCardNew: View {
                                             .frame(width: 44, height: 44)
                                             .overlay(Image(systemName: "photo.on.rectangle.angled")
                                                 .font(.system(size: 18)).foregroundColor(hBlue))
-                        Text(momentCount > 0 ? "看 TA 的生活圈" : momentEmptyText)
+                        Text(momentCount > 0 ? Tr("看 TA 的生活圈") : momentEmptyText)
                             .font(pf(16)).foregroundColor(momentCount > 0 ? hInk : hInk3)
                                         Spacer()
                                         Image(systemName: "chevron.right")

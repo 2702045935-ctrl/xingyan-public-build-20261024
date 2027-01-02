@@ -53,6 +53,10 @@ public enum NearbyGeoCore {
             if km < 1 { return "До \(max(100, Int(ceil(km * 10)) * 100)) м" }
             return String(format: "До %.1f км", km)
         }
+        if language == "ja" {
+            if km < 1 { return "\(max(100, Int(ceil(km * 10)) * 100))m以内" }
+            return String(format: "%.1fkm以内", km)
+        }
         if km < 1 { return "\(max(100, Int(ceil(km * 10)) * 100))米以内" }
         return String(format: "%.1f公里以内", km)
     }

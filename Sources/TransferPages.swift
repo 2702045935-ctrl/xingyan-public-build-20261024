@@ -34,13 +34,13 @@ struct TransferHomeView: View {
                 Spacer(minLength: 20)
 
                 VStack(spacing: 12) {
-                    TextField("收款人姓名", text: $receiverName)
+                    TextField(Tr("收款人姓名"), text: $receiverName)
                         .font(pfStyled(16))
                         .padding(16)
                         .background(Color(.systemGray6))
                         .cornerRadius(12)
 
-                    TextField("收款账号/手机号", text: $receiverAccount)
+                    TextField(Tr("收款账号/手机号"), text: $receiverAccount)
                         .font(pfStyled(16))
                         .padding(16)
                         .background(Color(.systemGray6))
@@ -66,14 +66,14 @@ struct TransferHomeView: View {
                     .cornerRadius(12)
                 }
 
-                TextField("备注（选填）", text: $remark)
+                TextField(Tr("备注（选填）"), text: $remark)
                     .font(pfStyled(16))
                     .padding(16)
                     .background(Color(.systemGray6))
                     .cornerRadius(12)
 
                 if let e = resolveError {
-                    Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
+                    Text(UiLanguageText(e)).font(pfStyled(size: 13)).foregroundColor(C.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
@@ -127,7 +127,9 @@ struct TransferHomeView: View {
         Task {
             do {
                 guard let u = try await API.shared.findUserByAccount(acc) else {
-                    resolveError = Lang.isEnglish ? "Account not found: \(acc)" : "没找到这个账号：\(acc)"
+                    resolveError = Lang.isJapanese
+                        ? "アカウントが見つかりません：\(acc)"
+                        : (Lang.isEnglish ? "Account not found: \(acc)" : "没找到这个账号：\(acc)")
                     return
                 }
                 let c = try await API.shared.directChat(userId: u.id)
@@ -249,7 +251,9 @@ struct TransferPasswordView: View {
             Spacer(minLength: 30)
             Text(Tr("请输入支付密码"))
                 .font(pfStyled(size: 18, weight: .semibold))
-            Text(Lang.isEnglish ? "Amount ¥\(amount)" : "转账金额 ¥\(amount)")
+            Text(Lang.isJapanese
+                 ? "送金額 ¥\(amount)"
+                 : (Lang.isEnglish ? "Amount ¥\(amount)" : "转账金额 ¥\(amount)"))
                 .font(pfMoney(14))
                 .foregroundColor(.secondary)
 
@@ -280,7 +284,7 @@ struct TransferPasswordView: View {
 
             if busy { ProgressView().padding(.top, 4) }
             if let e = error {
-                Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
+                Text(UiLanguageText(e)).font(pfStyled(size: 13)).foregroundColor(C.red)
             }
 
             Spacer()

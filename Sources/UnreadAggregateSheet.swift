@@ -8,6 +8,7 @@ private func aggregateCopy(
 ) -> String {
     if Lang.isEnglish { return en }
     if Lang.isRussian { return ru }
+    if Lang.isJapanese { return Tr(zh) }
     return zh
 }
 

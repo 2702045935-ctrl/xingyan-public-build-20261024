@@ -553,7 +553,7 @@ struct ChatSearchView: View {
             Text(selectedCategoryTitle)
                 .font(pf(12.5, .medium))
                 .foregroundColor(C.green)
-            Text("· \(total) 条")
+            Text("· \(total) " + Tr("条"))
                 .font(pf(12.5, .medium))
                 .foregroundColor(C.subLabel)
             if !filter.isEmpty || !memberId.isEmpty || dateFrom != nil {
@@ -978,7 +978,7 @@ struct BankCardsView: View {
                     if loading {
                         ProgressView().padding(.top, 40)
                     } else if cards.isEmpty {
-                        Text("还没有绑定银行卡\n点右上角「绑定」加一张")
+                        Text(Tr("还没有绑定银行卡\n点右上角「绑定」加一张"))
                             .font(pf(13.5))
                             .foregroundColor(C.subLabel)
                             .multilineTextAlignment(.center)
@@ -994,10 +994,10 @@ struct BankCardsView: View {
                                         .frame(width: 34, height: 34)
                                         .background(RoundedRectangle(cornerRadius: 7).fill(C.searchBg))
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(c.bank ?? "银行卡")
+                                        Text(c.bank ?? Tr("银行卡"))
                                             .font(pf(16))
                                             .foregroundColor(C.label)
-                                        Text(((c.type ?? "储蓄卡") + " · 尾号 \(c.tail ?? "****")") + ((c.holder ?? "").isEmpty ? "" : " · \(c.holder!)"))
+                                        Text(((c.type ?? Tr("储蓄卡")) + " · " + Tr("尾号") + " \(c.tail ?? "****")") + ((c.holder ?? "").isEmpty ? "" : " · \(c.holder!)"))
                                             .font(pf(12.5))
                                             .foregroundColor(C.subLabel)
                                     }
@@ -1076,18 +1076,18 @@ struct BankCardsView: View {
                     .padding(.vertical, 12)
                     HairLine(color: C.navLine)
                     HairLine(color: C.navLine)
-                    field("卡号") {
-                        TextField("16~19 位卡号", text: $number)
+                    field(Tr("卡号")) {
+                        TextField(Tr("16~19 位卡号"), text: $number)
                             .keyboardType(.numberPad)
                     }
                     HairLine(color: C.navLine)
-                    field("持卡人") {
-                        TextField("姓名", text: $holder)
+                    field(Tr("持卡人")) {
+                        TextField(Tr("姓名"), text: $holder)
                     }
                     Button {
                         add()
                     } label: {
-                        Text(busy ? "绑定中…" : "确认绑定")
+                        Text(busy ? Tr("绑定中…") : Tr("确认绑定"))
                             .font(pf(16, .medium))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity, minHeight: 50)
@@ -1199,7 +1199,9 @@ struct AboutView: View {
                             HStack {
                                 Text(Tr("版本更新")).font(pf(16)).foregroundColor(C.label)
                                 Spacer()
-                                Text(checking ? "检查中…" : (latest.isEmpty ? "检查更新" : latest))
+                                Text(checking
+                                     ? Tr("检查中…")
+                                     : (latest.isEmpty ? Tr("检查更新") : latest))
                                     .font(pf(14))
                                     .foregroundColor(C.subLabel)
                                 Chevron(size: 9, line: 1.6).padding(.trailing, 3)
@@ -1585,11 +1587,11 @@ struct ResetPasswordSheet: View {
             ScrollView {
                 VStack(spacing: 0) {
                     field {
-                        TextField("手机号", text: $phone).keyboardType(.numberPad)
+                        TextField(Tr("手机号"), text: $phone).keyboardType(.numberPad)
                     }
                     HairLine(color: C.navLine)
                     field {
-                        TextField("验证码", text: $code).keyboardType(.numberPad)
+                        TextField(Tr("验证码"), text: $code).keyboardType(.numberPad)
                         Button(codePhase == .sending ? Tr("发送中…") : Tr("获取验证码")) { sendCode() }
                             .font(pfStyled(14))
                             .foregroundColor(C.loginGreen)
@@ -1597,17 +1599,17 @@ struct ResetPasswordSheet: View {
                     }
                     HairLine(color: C.navLine)
                     field {
-                        SecureField("新密码（至少 6 位）", text: $newPassword)
+                        SecureField(Tr("新密码（至少 6 位）"), text: $newPassword)
                     }
 
                     if let e = error {
-                        Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
+                        Text(UiLanguageText(e)).font(pfStyled(size: 13)).foregroundColor(C.red)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 12)
                     }
 
                     Button { submit() } label: {
-                        Text(codePhase == .verifying ? "正在确认…" : "重置密码并登录")
+                        Text(codePhase == .verifying ? Tr("正在确认…") : Tr("重置密码并登录"))
                             .font(pfStyled(size: 16, weight: .medium))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity, minHeight: 52)
@@ -1651,7 +1653,7 @@ struct ResetPasswordSheet: View {
             do {
                 if let dev = try await API.shared.phoneCode(phone: p) {
                     code = dev
-                    app.show("验证码：\(dev)")
+                    app.show(Lang.isJapanese ? "認証コード：\(dev)" : "验证码：\(dev)")
                 } else { app.show(Tr("验证码已发送")) }
                 codePhase = .sent
             } catch {

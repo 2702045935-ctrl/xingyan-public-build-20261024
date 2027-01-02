@@ -2863,6 +2863,15 @@ final class NativeMomentRowCell: UITableViewCell {
     private func likeSummary(_ likes: [MomentLike], moment: Moment) -> String {
         let names = likes.compactMap(\.nickname).filter { !$0.isEmpty }
         let count = likes.count
+        if Lang.isJapanese {
+            if names.isEmpty {
+                return "\(count) 人が「いいね」しました"
+            }
+            let joined = names.joined(separator: "、")
+            return names.count < count
+                ? "\(joined) ほか \(count - names.count) 人"
+                : joined
+        }
         if Lang.isEnglish {
             if names.isEmpty {
                 return count == 1 ? "1 person likes this" : "\(count) people like this"

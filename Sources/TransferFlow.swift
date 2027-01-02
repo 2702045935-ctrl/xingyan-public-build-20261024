@@ -275,15 +275,19 @@ struct TransferView: View {
                         Circle().stroke(transferBorder, lineWidth: 0.8)
                     }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(Lang.isEnglish
-                         ? "Transfer to \(peerTitle)"
-                         : "转账给 \(peerTitle)")
+                    Text(Lang.isJapanese
+                         ? "\(peerTitle) へ送金"
+                         : (Lang.isEnglish
+                            ? "Transfer to \(peerTitle)"
+                            : "转账给 \(peerTitle)"))
                         .font(pf(15.5, .semibold))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
-                    Text(Lang.isEnglish
-                         ? "Account: \(chat.name)"
-                         : "账号：\(chat.name)")
+                    Text(Lang.isJapanese
+                         ? "アカウント：\(chat.name)"
+                         : (Lang.isEnglish
+                            ? "Account: \(chat.name)"
+                            : "账号：\(chat.name)"))
                         .font(pf(11.5))
                         .foregroundStyle(PayVisual.secondaryInk)
                         .lineLimit(1)
@@ -534,7 +538,9 @@ struct TransferView: View {
                     Circle().stroke(C.hairline.opacity(0.72), lineWidth: 0.8)
                 }
 
-            Text(Lang.isEnglish ? "Pay \(peerTitle)" : "付款给 \(peerTitle)")
+            Text(Lang.isJapanese
+                 ? "\(peerTitle) に支払う"
+                 : (Lang.isEnglish ? "Pay \(peerTitle)" : "付款给 \(peerTitle)"))
                 .font(pf(14, .medium))
                 .foregroundStyle(PayVisual.secondaryInk)
                 .lineLimit(1)
@@ -763,7 +769,9 @@ struct TransferView: View {
                     Button {
                         recharge()
                     } label: {
-                        Text("余额只剩 ¥\(money(balance))，点这里去充值")
+                        Text(Lang.isJapanese
+                             ? "残高は ¥\(money(balance)) です。タップしてチャージ"
+                             : "余额只剩 ¥\(money(balance))，点这里去充值")
                             .font(pfMoney(13.5))
                             .foregroundStyle(C.link)
                     }
@@ -975,7 +983,9 @@ struct TransferView: View {
         Task {
             if let b = try? await API.shared.recharge(500) {
                 app.me = try? await API.shared.me()
-                app.show("充值成功，余额 ¥\(money(b))")
+                app.show(Lang.isJapanese
+                         ? "チャージ完了。残高 ¥\(money(b))"
+                         : "充值成功，余额 ¥\(money(b))")
             }
         }
     }

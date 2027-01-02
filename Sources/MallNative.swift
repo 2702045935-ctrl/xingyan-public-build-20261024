@@ -6864,7 +6864,9 @@ struct DDDeliveryList: View {
                             .foregroundColor(on ? DDColor.red : DDColor.sub.opacity(0.45))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.name).font(pf(14.5)).foregroundColor(DDColor.ink)
-                            Text((m.note ?? "") + (m.freeMin > 0 ? ("　满 ¥" + moneyFmt(m.freeMin) + " 免运费") : ""))
+                            Text((m.note ?? "") + (m.freeMin > 0
+                                                    ? ("　" + Tr("满 ¥") + moneyFmt(m.freeMin) + Tr(" 免运费"))
+                                                    : ""))
                                 .font(pf(11.5)).foregroundColor(DDColor.sub).lineLimit(1)
                         }
                         Spacer(minLength: 0)

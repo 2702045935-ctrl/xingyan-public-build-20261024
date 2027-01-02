@@ -962,6 +962,7 @@ private struct DeliveryFailureCopy {
         func copy(_ zh: String, _ en: String, _ ru: String) -> String {
             if Lang.isRussian { return ru }
             if Lang.isEnglish { return en }
+            if Lang.isJapanese { return Tr(zh) }
             return zh
         }
 
@@ -3676,6 +3677,9 @@ struct ChatDetailView: View {
     private func groupMemberCountCopy(_ count: Int) -> String {
         if Lang.isEnglish {
             return count == 1 ? "1 member" : "\(count) members"
+        }
+        if Lang.isJapanese {
+            return "\(count) 人のメンバー"
         }
         if Lang.isRussian {
             let mod10 = count % 10
@@ -10818,7 +10822,7 @@ struct ChatDetailView: View {
                     app.show(Tr("已发送朋友验证"))
                 }
             } catch {
-                app.show((error as? APIError)?.errorDescription ?? "发送失败")
+                app.show((error as? APIError)?.errorDescription ?? Tr("发送失败"))
             }
         }
     }
@@ -12212,7 +12216,10 @@ struct ChatDetailView: View {
             panel = .none
             showPickMusic = true
         default:
-            app.show("\(chatEntryLabel(item.label, action: item.action))排在下一批")
+            let title = chatEntryLabel(item.label, action: item.action)
+            app.show(Lang.isJapanese
+                     ? "\(title)は次のバッチで送信されます"
+                     : "\(title)排在下一批")
         }
     }
 
@@ -14032,7 +14039,7 @@ struct ChatDetailView: View {
                         content: json
                     )
                     appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("实况")))
-                } catch { app.show((error as? APIError)?.errorDescription ?? "实况发送失败") }
+                } catch { app.show((error as? APIError)?.errorDescription ?? Tr("实况发送失败")) }
                 uploading = false
                 sendingMedia = ""
                 sendingPreview = nil
@@ -14106,7 +14113,7 @@ struct ChatDetailView: View {
                     + " 发送=\(Int(tSend.timeIntervalSince(tUp) * 1000))ms"
                     + " 原始=\(Int(image.size.width))x\(Int(image.size.height))") }
             } catch {
-                app.show((error as? APIError)?.errorDescription ?? "图片发送失败")
+                app.show((error as? APIError)?.errorDescription ?? Tr("图片发送失败"))
             }
             uploading = false
             sendingMedia = ""
@@ -14624,9 +14631,11 @@ struct ChatDetailView: View {
                                               method: method, password: password)
                 await load(initial: true)
                 await app.loadChats()
-                app.show("已转账 ¥\(moneyFmt(amount))")
+                app.show(Lang.isJapanese
+                         ? "¥\(moneyFmt(amount)) を送金しました"
+                         : "已转账 ¥\(moneyFmt(amount))")
             } catch {
-                app.show((error as? APIError)?.errorDescription ?? "转账失败")
+                app.show((error as? APIError)?.errorDescription ?? Tr("转账失败"))
             }
         }
     }
@@ -16828,7 +16837,7 @@ struct MessageRow: View {
     @ViewBuilder
     private var content: some View {
         if message.isRecalled {
-            Text(mine ? "你撤回了一条消息" : "对方撤回了一条消息")
+            Text(mine ? Tr("你撤回了一条消息") : Tr("对方撤回了一条消息"))
                 .font(pf(12.5, .regular))
                 .foregroundColor(systemPrimaryInk.opacity(0.92))
                 .padding(.horizontal, 12)

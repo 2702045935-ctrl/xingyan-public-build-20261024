@@ -1258,13 +1258,14 @@ final class AppState: ObservableObject {
         guard force || !Self.suppressesContentAcknowledgement(trimmed) else {
             return
         }
-        let notice = AppToastNotice(text: trimmed, tone: tone)
+        let visible = UiLanguageText(trimmed)
+        let notice = AppToastNotice(text: visible, tone: tone)
         // Commit the visual state immediately. The task only removes the toast
         // after it has been readable; it never delays first presentation.
         toast = notice
         toastTask?.cancel()
         toastTask = Task { @MainActor [weak self] in
-            UIAccessibility.post(notification: .announcement, argument: trimmed)
+            UIAccessibility.post(notification: .announcement, argument: visible)
             try? await Task.sleep(
                 nanoseconds: UInt64(notice.duration * 1_000_000_000)
             )
@@ -1278,6 +1279,7 @@ final class AppState: ObservableObject {
         guard !containsConsequentialNotice(value) else { return false }
         if value.contains("成功")
             || value.contains("完成")
+            || value.contains("完了")
             || value.localizedCaseInsensitiveContains("success")
             || value.localizedCaseInsensitiveContains("completed")
             || value.localizedCaseInsensitiveContains("done")
@@ -1305,7 +1307,14 @@ final class AppState: ObservableObject {
             "Скопирован", "Сохранён", "Удалён", "Удалены", "Очищен",
             "Очищено", "Добавлен", "Отправлен", "Опубликован",
             "Обновлён", "Закреплён", "Откреплён", "Включён", "Отключён",
-            "Заблокировано", "Разблокировано"
+            "Заблокировано", "Разблокировано",
+            "コピーしました", "保存しました", "削除しました", "クリアしました",
+            "送信しました", "転送しました", "投稿しました", "更新しました",
+            "ピン留めしました", "固定を解除しました", "有効にしました",
+            "無効にしました", "追加しました", "保存しました", "参加しました",
+            "退出しました", "フォローしました", "フォローを解除しました",
+            "購読しました", "購読を解除しました", "キャンセルしました",
+            "コピー中", "保存中", "削除中", "追加中", "投稿中", "更新中"
         ]
         if routinePrefixes.contains(where: {
             value.hasPrefix($0)
@@ -1316,7 +1325,10 @@ final class AppState: ObservableObject {
             "已复制", "已保存", "已收藏", "已删除", "已清空", "已移除",
             "已添加", "已发送", "已转发", "已发布", "已更新", "已修改",
             "已置顶", "已取消", "已开启", "已关闭", "已下载", "已上传",
-            "已加入", "已退出", "已订阅", "已关注", "已屏蔽"
+            "已加入", "已退出", "已订阅", "已关注", "已屏蔽",
+            "コピーしました", "保存しました", "削除しました", "クリアしました",
+            "送信しました", "更新しました", "キャンセルしました",
+            "有効にしました", "無効にしました"
         ].contains {
             value.contains($0)
         }
@@ -1333,7 +1345,11 @@ final class AppState: ObservableObject {
             "failed", "error", "cannot", "unable", "try again", "permission",
             "payment", "transfer", "refund", "verification", "security",
             "ошиб", "не удалось", "невозможно", "разреш", "платеж",
-            "перевод", "возврат", "провер", "безопас"
+            "перевод", "возврат", "провер", "безопас",
+            "失敗", "エラー", "できません", "再試行", "ネットワーク",
+            "権限", "支払", "送金", "入金", "残高", "注文", "認証",
+            "本人確認", "凍結", "解除", "ログアウト", "リスク", "異常",
+            "セキュリティ", "銀行", "未成年", "ブロック", "友だちを削除"
         ].contains {
             value.localizedCaseInsensitiveContains($0)
         }
@@ -5145,7 +5161,7 @@ struct LoginViewOld: View {
                     VStack(spacing: 0) {
                         panel
                         if let error = error {
-                            Text(error)
+                            Text(UiLanguageText(error))
                                 .font(pf(13.5))
                                 .foregroundColor(LoginTheme.pageBg == nil ? C.red : Color(hex: 0xFF8E8E))
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -5179,7 +5195,11 @@ struct LoginViewOld: View {
                 API.shared.setServer(server)
                 server = API.shared.server
                 showServer = false
-                app.show(Lang.isEnglish ? "Server changed to \(server)" : "服务器已改成 \(server)")
+                if Lang.isJapanese {
+                    app.show("サーバーを \(server) に変更しました")
+                } else {
+                    app.show(Lang.isEnglish ? "Server changed to \(server)" : "服务器已改成 \(server)")
+                }
             }
         }
     }
@@ -5209,7 +5229,7 @@ struct LoginViewOld: View {
 
     private var nav: some View {
         ZStack {
-            Text(usePassword ? "账号密码登录" : "手机号登录")
+            Text(usePassword ? Tr("账号密码登录") : Tr("手机号登录"))
                 .font(pf(18, .semibold))
                 .foregroundColor(LoginTheme.onBg(scheme))
             HStack {
@@ -5230,13 +5250,13 @@ struct LoginViewOld: View {
     private var panel: some View {
         VStack(spacing: 0) {
             if !usePassword {
-                loginRow(label: "国家/地区") {
+                loginRow(label: Tr("国家/地区")) {
                     Spacer()
                     Text(country).font(pf(16)).foregroundColor(LoginTheme.inkSub(scheme))
                     Chevron(size: 9, line: 1.6, color: LoginTheme.inkSub(scheme))
                 }
                 HairLine(color: LoginTheme.ink(scheme).opacity(0.09))
-                loginRow(label: "手机号") {
+                loginRow(label: Tr("手机号")) {
                     Text("+86").font(pf(17)).foregroundColor(LoginTheme.ink(scheme))
                     TextField("", text: $phone)
                         .focused($focus, equals: .phone)
@@ -5247,7 +5267,7 @@ struct LoginViewOld: View {
                         .frame(height: 46)
                 }
                 HairLine(color: LoginTheme.ink(scheme).opacity(0.09))
-                loginRow(label: "验证码") {
+                loginRow(label: Tr("验证码")) {
                     TextField("", text: $code)
                         .focused($focus, equals: .code)
                         .keyboardType(.numberPad)
@@ -5259,14 +5279,14 @@ struct LoginViewOld: View {
                     Button {
                         sendCode()
                     } label: {
-                        Text(codeSent ? "已发送" : "获取验证码")
+                        Text(codeSent ? Tr("已发送") : Tr("获取验证码"))
                             .font(pf(15, .medium))
                             .foregroundColor(codeSent ? LoginTheme.inkSub(scheme) : LoginTheme.accent)
                             .padding(.vertical, 6)
                     }
                 }
             } else {
-                loginRow(label: "账号") {
+                loginRow(label: Tr("账号")) {
                     TextField("", text: $username)
                         .focused($focus, equals: .user)
                         .textInputAutocapitalization(.never)
@@ -5276,7 +5296,7 @@ struct LoginViewOld: View {
                         .frame(height: 46)
                 }
                 HairLine(color: LoginTheme.ink(scheme).opacity(0.09))
-                loginRow(label: "密码") {
+                loginRow(label: Tr("密码")) {
                     SecureField("", text: $password)
                         .focused($focus, equals: .pass)
 
@@ -5349,8 +5369,10 @@ struct LoginViewOld: View {
             Button {
                 showServer = true
             } label: {
-                Text(Lang.isEnglish ? "Server \(server) · Long-press to edit"
-                                    : "服务器 \(server)（长按可改）")
+                Text(Lang.isJapanese
+                     ? "サーバー \(server)・長押しで変更"
+                     : (Lang.isEnglish ? "Server \(server) · Long-press to edit"
+                                       : "服务器 \(server)（长按可改）"))
                     .font(pf(11))
                     .foregroundColor(LoginTheme.onBgSub(scheme).opacity(0.7))
             }
@@ -5369,7 +5391,12 @@ struct LoginViewOld: View {
             do {
                 let dev = try await API.shared.phoneCode(phone: p)
                 codeSent = true
-                if let c = dev { code = c; app.show("验证码：\(c)") } else { app.show(Tr("验证码已发送")) }
+                if let c = dev {
+                    code = c
+                    app.show(Lang.isJapanese ? "認証コード：\(c)" : "验证码：\(c)")
+                } else {
+                    app.show(Tr("验证码已发送"))
+                }
             } catch {
                 self.error = (error as? APIError)?.errorDescription ?? "发送失败"
             }
@@ -5562,7 +5589,7 @@ struct LoginView: View {
                         .padding(.top, 24)
 
                     if let e = error {
-                        Text(e)
+                        Text(UiLanguageText(e))
                             .font(pfStyled(size: 13))
                             .foregroundColor(C.red)
                             .multilineTextAlignment(.leading)
@@ -5817,7 +5844,7 @@ struct LoginView: View {
             }
             .buttonStyle(.plain)
 
-            Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
+            Text(.init(Tr("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)")))
                 .font(pfStyled(size: 12.5))
                 .foregroundColor(LoginTheme.inkSub(colorScheme))
                 .tint(Color(hex: 0xFF3B30))
@@ -5971,7 +5998,7 @@ struct LoginView: View {
                         .font(pfStyled(size: 11))
                         .foregroundColor(LoginTheme.sub ?? .secondary)
                 } else {
-                    Text(quickBusy ? "正在登录…" : "点一下头像，快捷登录")
+                    Text(quickBusy ? Tr("正在登录…") : Tr("点一下头像，快捷登录"))
                         .font(pfStyled(size: 12))
                         .foregroundColor(LoginTheme.accent)
                 }
@@ -6144,7 +6171,7 @@ struct AccountLoginSheet: View {
                                 if showPassword {
                                     TextField(Tr("密码"), text: $password)
                                 } else {
-                                    SecureField("密码", text: $password)
+                                    SecureField(Tr("密码"), text: $password)
                                 }
                             }
                             .focused($focus, equals: .pass)
@@ -6170,7 +6197,7 @@ struct AccountLoginSheet: View {
                         }
                     }
                     if let e = error {
-                        Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
+                        Text(UiLanguageText(e)).font(pfStyled(size: 13)).foregroundColor(C.red)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 12)
                     }
@@ -6235,7 +6262,7 @@ struct AccountLoginSheet: View {
                 .padding(.top, 24)
             }
             .background(C.pageBg.ignoresSafeArea())
-            .navigationTitle(mode == .phone ? "手机号登录" : "账号密码登录")
+            .navigationTitle(mode == .phone ? Tr("手机号登录") : Tr("账号密码登录"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button(Tr("取消")) { dismiss() } }
@@ -6279,7 +6306,8 @@ struct AccountLoginSheet: View {
         Task {
             do {
                 if let dev = try await API.shared.phoneCode(phone: p) {
-                    code = dev; app.show("验证码：\(dev)")
+                    code = dev
+                    app.show(Lang.isJapanese ? "認証コード：\(dev)" : "验证码：\(dev)")
                 } else { app.show(Tr("验证码已发送")) }
             } catch { self.error = (error as? APIError)?.errorDescription ?? "发送失败" }
         }
@@ -6345,7 +6373,7 @@ struct UnbanSheet: View {
                     field { TextField(Tr("被封的账号（用户名 / 手机号）"), text: $username)
                         .textInputAutocapitalization(.never).autocorrectionDisabled(true) }
                     HairLine(color: C.navLine)
-                    field { SecureField("该账号的密码", text: $password)
+                    field { SecureField(Tr("该账号的密码"), text: $password)
                         .autocorrectionDisabled(true)
                         .textInputAutocapitalization(.never)
                         .privacySensitive() }
@@ -6354,7 +6382,7 @@ struct UnbanSheet: View {
                         .textInputAutocapitalization(.characters).autocorrectionDisabled(true) }
 
                     if let e = error {
-                        Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
+                        Text(UiLanguageText(e)).font(pfStyled(size: 13)).foregroundColor(C.red)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
                     }
 
@@ -6502,7 +6530,7 @@ struct RegisterSheet: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
 
                     if let error {
-                        Text(error)
+                        Text(UiLanguageText(error))
                             .font(pfStyled(size: 13))
                             .foregroundColor(C.red)
                             .fixedSize(horizontal: false, vertical: true)
@@ -7039,7 +7067,7 @@ struct PairSheet: View {
                         .font(pfStyled(size: 15, weight: .semibold)).foregroundColor(C.loginGreen)
                 } else {
                     ProgressView()
-                    Text(status).font(pfStyled(size: 12)).foregroundColor(.secondary)
+                    Text(UiLanguageText(status)).font(pfStyled(size: 12)).foregroundColor(.secondary)
                 }
                 Spacer()
             }
@@ -7100,11 +7128,11 @@ struct TermsSheet: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text(document.title)
+                    Text(UiLanguageText(document.title))
                         .font(.system(size: 29, weight: .bold))
                         .tracking(-0.5)
 
-                    Text("更新日期：" + document.updatedAt + " · 生效版本 V1.0")
+                    Text(Tr("更新日期：") + document.updatedAt + Tr(" · 生效版本 V1.0"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
 
@@ -7115,9 +7143,9 @@ struct TermsSheet: View {
                     ForEach(Array(document.sections.enumerated()),
                             id: \.offset) { _, section in
                         VStack(alignment: .leading, spacing: 9) {
-                            Text(section.title)
+                            Text(UiLanguageText(section.title))
                                 .font(.system(size: 17, weight: .semibold))
-                            Text(section.body)
+                            Text(UiLanguageText(section.body))
                                 .font(.system(size: 15))
                                 .lineSpacing(8)
                                 .foregroundStyle(Color.primary.opacity(0.88))
@@ -7131,7 +7159,7 @@ struct TermsSheet: View {
                 .padding(.bottom, max(48, L.safeBottom + 28))
             }
             .background(C.pageBg.ignoresSafeArea())
-            .navigationTitle(document.title)
+            .navigationTitle(UiLanguageText(document.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -7613,7 +7641,7 @@ struct PhoneLoginView: View {
                             .buttonStyle(.plain)
                             .padding(.top, 1)
 
-                            Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
+                            Text(.init(Tr("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)")))
                                 .font(.system(size: 12))
                                 .foregroundStyle(C.subLabel)
                                 .tint(LoginTheme.accent2)
@@ -7795,7 +7823,7 @@ struct PhoneLoginView: View {
                 sliderTicket = ""
                 if let dev {
                     code = dev
-                    app.show("验证码：\(dev)")
+                    app.show(Lang.isJapanese ? "認証コード：\(dev)" : "验证码：\(dev)")
                 } else {
                     app.show(Tr("验证码已发送"))
                 }

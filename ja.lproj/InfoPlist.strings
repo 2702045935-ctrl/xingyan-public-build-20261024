@@ -1,0 +1,11 @@
+"NSCarPlayAudioUsageDescription" = "星言は、CarPlayで音声コンテンツや通話を再生するために使用します";
+"NSFaceIDUsageDescription" = "星言は、Face IDでサインインするために使用します";
+"NSMicrophoneUsageDescription" = "星言は、音声チャットや通話にマイクを使用します";
+"NSCameraUsageDescription" = "星言は、写真撮影、3Dアバター作成、ビデオ通話にカメラを使用します";
+"NSSpeechRecognitionUsageDescription" = "星言は、小星アシスタントとの会話、音声の文字起こし、声紋ロックに音声認識を使用します";
+"NSPhotoLibraryUsageDescription" = "星言は、写真の送信や3Dアバター作成のために写真ライブラリを使用します";
+"NSPhotoLibraryAddUsageDescription" = "星言は、写真や映像を写真ライブラリに保存します";
+"NSContactsUsageDescription" = "星言は、あなたが連絡先へのアクセスを許可した場合にのみ連絡先を読み込み、表示と登録済みの友だちの検索に使用します。氏名、メモ、元の電話番号はアップロードしません。";
+"NSLocalNetworkUsageDescription" = "星言は、近くのデバイスへのチャット履歴の移行や、写真・ビデオ・ファイルの受信にローカルネットワークを使用します";
+"NSLocationWhenInUseUsageDescription" = "星言は、「近くの人」の表示と、星軌マップのナビゲーションで位置情報、ルート、案内を提供するために位置情報を使用します";
+"NSMotionUsageDescription" = "星言は、「シェイク」機能（端末を振って人を見つける機能）にモーションデータを使用します。運動データは記録しません";

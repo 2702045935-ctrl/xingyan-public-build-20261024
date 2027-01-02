@@ -357,7 +357,7 @@ struct CallView: View {
             if call.phase == .outgoing {
 
                 if let err = call.errorText, !err.isEmpty {
-                    Text(err)
+                    Text(UiLanguageText(err))
                         .font(pfExact(15, .medium))
                         .foregroundColor(.white.opacity(0.9))
                         .multilineTextAlignment(.center)
@@ -1622,7 +1622,7 @@ struct CallView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Avatar(path: u.avatar ?? "", size: 36, radius: 6)
-                                Text(u.nickname ?? u.username ?? "好友")
+                                Text(u.nickname ?? u.username ?? Tr("好友"))
                                     .nicknameStyle(.contact)
                                     .foregroundColor(C.label)
                                 Spacer()

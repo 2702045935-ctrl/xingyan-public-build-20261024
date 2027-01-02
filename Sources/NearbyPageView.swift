@@ -535,8 +535,10 @@ struct NearbyPageView: View {
             Button(Tr("发送")) { sendHello() }
             Button(Tr("取消"), role: .cancel) { helloFor = nil }
         } message: {
-            Text(Lang.isEnglish ? "Send a message to \(helloFor?.name ?? "")"
-                                : "给 \(helloFor?.name ?? "") 发一条消息")
+            Text(Lang.isJapanese
+                 ? "\(helloFor?.name ?? "") にメッセージを送信"
+                 : (Lang.isEnglish ? "Send a message to \(helloFor?.name ?? "")"
+                                   : "给 \(helloFor?.name ?? "") 发一条消息"))
         }
         .task { await enterNearby() }
         .onChange(of: loc.lat) { _ in
@@ -692,12 +694,14 @@ struct NearbyPageView: View {
             get: { helloFor != nil },
             set: { if !$0 { helloFor = nil } }
         )) {
-            TextField("说点什么…", text: $helloText)
+            TextField(Tr("说点什么…"), text: $helloText)
             Button(Tr("发送")) { sendHello() }
             Button(Tr("取消"), role: .cancel) { helloFor = nil }
         } message: {
-            Text(Lang.isEnglish ? "Send a message to \(helloFor?.name ?? "")"
-                                : "给 \(helloFor?.name ?? "") 发一条消息")
+            Text(Lang.isJapanese
+                 ? "\(helloFor?.name ?? "") にメッセージを送信"
+                 : (Lang.isEnglish ? "Send a message to \(helloFor?.name ?? "")"
+                                   : "给 \(helloFor?.name ?? "") 发一条消息"))
         }
         .task {
             loc.start()
@@ -1049,7 +1053,7 @@ struct NearbyPageView: View {
                 app.show(Tr("已打招呼"))
                 await app.loadChats()
             } catch {
-                app.show((error as? APIError)?.errorDescription ?? "发送失败")
+                app.show((error as? APIError)?.errorDescription ?? Tr("发送失败"))
             }
         }
     }

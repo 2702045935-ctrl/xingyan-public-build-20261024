@@ -129,7 +129,9 @@ struct LiveListView: View {
                     }
                     Spacer(minLength: 0)
                     if r.isLive {
-                        Text(Lang.isEnglish ? "\(r.watching ?? 0) watching" : "\(r.watching ?? 0) 人在看")
+                        Text(Lang.isJapanese
+                             ? "\(r.watching ?? 0) 人が視聴中"
+                             : (Lang.isEnglish ? "\(r.watching ?? 0) watching" : "\(r.watching ?? 0) 人在看"))
                             .font(pf(11)).foregroundColor(.white.opacity(0.9))
                     }
                 }
@@ -284,7 +286,11 @@ struct LiveRoomView: View {
             Avatar(path: room.hostAvatar, size: 30, radius: 15, circle: true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(room.hostName).font(pf(14, .medium)).foregroundColor(.white)
-                Text(room.isLive ? "\(watching) 人在看" : "未开播")
+                Text(room.isLive
+                     ? (Lang.isJapanese
+                        ? "\(watching) 人が視聴中"
+                        : "\(watching) 人在看")
+                     : Tr("未开播"))
                     .font(pf(11.5)).foregroundColor(.white.opacity(0.7))
             }
             Spacer(minLength: 0)
@@ -302,7 +308,7 @@ struct LiveRoomView: View {
                         }
                     }
                 } label: {
-                    Text(live.publishing ? "结束直播" : "开始直播")
+                    Text(live.publishing ? Tr("结束直播") : Tr("开始直播"))
                         .font(pf(13, .medium))
                         .foregroundColor(.white)
                         .padding(.horizontal, 12).padding(.vertical, 6)
@@ -377,7 +383,7 @@ struct LiveRoomView: View {
         draft = ""
         Task {
             do { try await API.shared.liveDanmaku(room.id, text: text) }
-            catch { app.show((error as? APIError)?.errorDescription ?? "发不出去") }
+            catch { app.show((error as? APIError)?.errorDescription ?? Tr("发不出去")) }
         }
     }
 

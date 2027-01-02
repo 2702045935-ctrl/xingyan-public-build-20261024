@@ -185,7 +185,7 @@ private func contactIsHidden(_ user: User) -> Bool {
 }
 
 private func contactDetailLine(_ label: String, _ value: String) -> String {
-    if Lang.isRussian || Lang.isEnglish {
+    if Lang.isNonChinese {
         return "\(Tr(label)): \(value)"
     }
     return "\(Tr(label))：\(value)"
@@ -489,6 +489,7 @@ private var funcs: [(String, String, Color, String)] {
     private func contactDetailLine(_ label: String, _ value: String) -> String {
         if Lang.isRussian { return "\(Tr(label)): \(value)" }
         if Lang.isEnglish { return "\(Tr(label)): \(value)" }
+        if Lang.isJapanese { return "\(Tr(label)): \(value)" }
         return "\(Tr(label))：\(value)"
     }
 
@@ -943,6 +944,7 @@ private var funcs: [(String, String, Color, String)] {
             switch Lang.code {
             case "en": return "Starred"
             case "ru": return "Избранные"
+            case "ja": return "お気に入り"
             default: return "星标朋友"
             }
         }
@@ -952,6 +954,7 @@ private var funcs: [(String, String, Color, String)] {
         switch Lang.code {
         case "en": return "\(section.count) contacts"
         case "ru": return "\(section.count) чел."
+        case "ja": return "\(section.count) 人"
         default: return "\(section.count) 位"
         }
     }

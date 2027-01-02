@@ -339,6 +339,9 @@ struct DiscoverView: View {
         if Lang.isEnglish {
             return "\(count) new \(count == 1 ? "post" : "posts")"
         }
+        if Lang.isJapanese {
+            return "\(count) 件の新着投稿"
+        }
         return "\(count) 条新动态"
     }
 
@@ -351,6 +354,9 @@ struct DiscoverView: View {
         }
         if Lang.isEnglish {
             return "\(momentCountText) · Happening now"
+        }
+        if Lang.isJapanese {
+            return "\(momentCountText)・現在"
         }
         return "\(momentCountText) · 此刻正在发生"
     }
@@ -2435,7 +2441,7 @@ private struct MomentDateJumpSheet: View {
             .datePickerStyle(.wheel)
             .labelsHidden()
             .tint(accent)
-            .environment(\.locale, Locale(identifier: "zh_CN"))
+            .environment(\.locale, LangStore.shared.locale)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
@@ -4156,18 +4162,6 @@ struct MomentsView: View {
     private static let momentPageSize = 70
     private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
     private static let stressMomentPageSize = 20
-    private static let monthDayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
-        return formatter
-    }()
-    private static let yearMonthDayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日"
-        return formatter
-    }()
     private static let timeCompassKeyFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -6243,13 +6237,13 @@ struct MomentsView: View {
                                       to: cal.startOfDay(for: Date())).day ?? 99
         if days == 2 { return Tr("前天") }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
-            ? Self.monthDayFormatter.string(from: d)
-            : Self.yearMonthDayFormatter.string(from: d)
+            ? TimeFmt.monthDay(d)
+            : TimeFmt.yearMonthDay(d)
     }
 
     private func fullDateLabel(_ s: String?) -> String {
         guard let d = TimeFmt.date(s) else { return "" }
-        return Self.yearMonthDayFormatter.string(from: d)
+        return TimeFmt.yearMonthDay(d)
     }
 
     private struct FoldRow: Identifiable {
@@ -7573,7 +7567,11 @@ struct MomentsView: View {
                     switch r {
                     case .images(let imgs):
                         let room = 9 - picked.count
-                        if imgs.count > room { app.show("最多 9 张图，还能再加 \(room) 张") }
+                        if imgs.count > room {
+                            app.show(Lang.isJapanese
+                                     ? "画像は最大9枚です。あと\(room)枚追加できます"
+                                     : "最多 9 张图，还能再加 \(room) 张")
+                        }
                         picked.append(contentsOf: imgs.prefix(max(0, room)))
                     case .video(let url):
                         Task { await prepareVideo(url) }
@@ -8580,8 +8578,11 @@ struct MomentsView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .navigationTitle(pickMode == "at" ? "提醒谁看"
-                             : (pickMode == "partial" ? "选择可见的好友" : "选择不看的好友"))
+            .navigationTitle(pickMode == "at"
+                             ? Tr("提醒谁看")
+                             : (pickMode == "partial"
+                                ? Tr("选择可见的好友")
+                                : Tr("选择不看的好友")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(Tr("好了")) { showPick = false } } }
         }
@@ -10321,10 +10322,7 @@ struct MomentGroupPage: View {
 
     private func fullDateLabel(_ s: String?) -> String {
         guard let d = TimeFmt.date(s) else { return "" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日"
-        return formatter.string(from: d)
+        return TimeFmt.yearMonthDay(d)
     }
 
 }

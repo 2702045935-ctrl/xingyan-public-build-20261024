@@ -200,10 +200,10 @@ struct MemberPaySheet: View {
                     Image(systemName: "lock.shield.fill")
                         .font(.system(size: 22))
                         .foregroundColor(C.green)
-                    Text("还没设置支付密码")
+                    Text(Tr("还没设置支付密码"))
                         .font(pf(16, .medium))
                         .foregroundColor(C.label)
-                    Text("为了安全，付款前要先设一个 6 位支付密码\n（我 → 设置 → 账号与安全 → 支付密码）")
+                    Text(Tr("为了安全，付款前要先设一个 6 位支付密码\n（我 → 设置 → 账号与安全 → 支付密码）"))
                         .font(pf(13.5))
                         .foregroundColor(C.subLabel)
                         .multilineTextAlignment(.center)
@@ -213,7 +213,7 @@ struct MemberPaySheet: View {
             }
 
             if !tip.isEmpty {
-                Text(tip)
+                Text(UiLanguageText(tip))
                     .font(pf(13))
                     .foregroundColor(C.red)
                     .multilineTextAlignment(.center)

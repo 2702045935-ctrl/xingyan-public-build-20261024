@@ -289,7 +289,7 @@ struct PanelConfirmDialog: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if let message, !message.isEmpty {
-                        Text(message)
+                        Text(UiLanguageText(message))
                             .font(pf(13.5))
                             .foregroundColor(C.subLabel)
                             .multilineTextAlignment(.center)

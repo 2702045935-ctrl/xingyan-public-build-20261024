@@ -459,7 +459,7 @@ struct MyLevelView: View {
                 }
             }
             .frame(height: 6)
-            Text(tip).font(pf(12)).foregroundColor(C.subLabel)
+            Text(UiLanguageText(tip)).font(pf(12)).foregroundColor(C.subLabel)
         }
         .padding(14)
         .background { CardGlassBox(radius: 12) }

@@ -1861,7 +1861,7 @@ struct SettingsView: View {
                             busy = false
                         }
                     } label: {
-                        Text(busy ? "退出中…" : "退出登录")
+                        Text(busy ? Tr("退出中…") : Tr("退出登录"))
                             .font(pf(17))
                             .foregroundColor(C.red)
                             .frame(maxWidth: .infinity)

@@ -394,7 +394,7 @@ struct ShopPaySheet: View {
             PayDotField(count: password.count, shake: shake, busy: busy)
                 .padding(.top, 16)
             if !tip.isEmpty {
-                Text(tip).font(pf(13)).foregroundColor(C.red)
+                Text(UiLanguageText(tip)).font(pf(13)).foregroundColor(C.red)
                     .multilineTextAlignment(.center).padding(.horizontal, 20).padding(.top, 10)
             }
             PayKeypadView(busy: busy) { tap($0) }

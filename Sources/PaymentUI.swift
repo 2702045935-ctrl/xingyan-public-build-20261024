@@ -2086,6 +2086,8 @@ struct PayOfficialView: View {
             reason = "Authenticate to view your Balance"
         } else if Lang.isRussian {
             reason = "Подтвердите личность, чтобы увидеть баланс"
+        } else if Lang.isJapanese {
+            reason = "残高を表示するには認証してください"
         } else {
             reason = "验证身份，查看零钱余额"
         }
@@ -2351,8 +2353,12 @@ struct PayOfficialView: View {
         parser.dateFormat = "yyyy-MM-dd"
         guard let date = parser.date(from: day) else { return day }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: Lang.isEnglish ? "en_US" : (Lang.isRussian ? "ru_RU" : "zh_CN"))
-        formatter.dateFormat = Lang.isEnglish ? "MMM d" : (Lang.isRussian ? "d MMM" : "M月d日")
+        formatter.locale = LangStore.shared.locale
+        switch Lang.code {
+        case "en": formatter.dateFormat = "MMM d"
+        case "ru": formatter.dateFormat = "d MMM"
+        default: formatter.dateFormat = "M月d日"
+        }
         return formatter.string(from: date)
     }
 

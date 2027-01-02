@@ -763,12 +763,14 @@ struct NearbyPerson: Decodable, Identifiable, Hashable {
             switch Lang.code {
             case "en": return "Nearby city"
             case "ru": return "Рядом с вами"
+            case "ja": return "近くの都市"
             default: return "附近城市"
             }
         }
         switch Lang.code {
         case "en": return "Near \(place)"
         case "ru": return "Рядом: \(place)"
+        case "ja": return "\(place)の近く"
         default: return place + "附近"
         }
     }

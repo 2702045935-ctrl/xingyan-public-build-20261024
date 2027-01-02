@@ -385,7 +385,9 @@ struct LookView: View {
             }
             HStack(spacing: 14) {
                 Text("♡ \(post.likeCount ?? 0)")
-                Text("评论 \(post.commentCount ?? 0)")
+                Text(Lang.isJapanese
+                     ? "\(post.commentCount ?? 0) 件のコメント"
+                     : "评论 \(post.commentCount ?? 0)")
             }
             .font(pf(12.5))
             .foregroundColor(C.subLabel)
@@ -540,7 +542,9 @@ private struct LookArticleCard: View {
                         if article.reason == "friend",
                            (article.friendsCount ?? 0) > 0 {
                             Text("·")
-                            Text("\((article.friendsCount ?? 0)) 位朋友在看")
+                            Text(Lang.isJapanese
+                                 ? "友だち \((article.friendsCount ?? 0)) 人が視聴中"
+                                 : "\((article.friendsCount ?? 0)) 位朋友在看")
                                 .foregroundStyle(C.green)
                         } else if article.reason == "interest" {
                             Text("·")

@@ -766,7 +766,7 @@ final class NativeChatRowCell: UITableViewCell {
                 ) != nil
                 || head.allSatisfy { $0.isNumber || $0.isWhitespace }
             if !invalidHead, !tail.isEmpty {
-                let limit = (Lang.isEnglish || Lang.isRussian) ? 20 : 14
+                let limit = Lang.isNonChinese ? 20 : 14
                 let compactHead: String
                 if head.count > limit {
                     compactHead = String(head.prefix(limit - 1))
@@ -774,7 +774,7 @@ final class NativeChatRowCell: UITableViewCell {
                 } else {
                     compactHead = head
                 }
-                let separator = (Lang.isEnglish || Lang.isRussian)
+                let separator = Lang.isNonChinese
                     ? ": "
                     : "："
                 body = compactHead + separator + tail
@@ -1349,6 +1349,7 @@ final class NativeChatRowCell: UITableViewCell {
     private func localized(_ zh: String, _ en: String, _ ru: String) -> String {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
+        if Lang.isJapanese { return Tr(zh) }
         return zh
     }
 

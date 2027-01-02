@@ -574,7 +574,7 @@ struct StarAvatarPhotoStudioView: View {
             }
 
             if let error {
-                Text(error)
+                Text(UiLanguageText(error))
                     .font(pfStyled(size: 12.5, weight: .medium))
                     .foregroundStyle(Color(hex: 0xE16F68))
                     .frame(maxWidth: .infinity, alignment: .leading)

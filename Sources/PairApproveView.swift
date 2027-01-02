@@ -131,7 +131,7 @@ struct PairApproveView: View {
                         .padding(.top, 14)
 
                     HStack(spacing: 10) {
-                        TextField("6 位数字", text: $code)
+                        TextField(Tr("6 位数字"), text: $code)
                             .font(pfStyled(size: 26, weight: .bold, design: .monospaced))
                             .keyboardType(.numberPad)
                             .tracking(6)
@@ -146,7 +146,7 @@ struct PairApproveView: View {
                     .padding(.top, 18)
 
                     if let e = error {
-                        Text(e).font(pf(13)).foregroundColor(C.red)
+                        Text(UiLanguageText(e)).font(pf(13)).foregroundColor(C.red)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 18)
                             .padding(.top, 10)

@@ -6,6 +6,7 @@ enum NativeSpeech {
         switch Lang.code {
         case "en": return "en-US"
         case "ru": return "ru-RU"
+        case "ja": return "ja-JP"
         default: return "zh-CN"
         }
     }

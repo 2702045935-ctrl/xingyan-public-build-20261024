@@ -59,7 +59,7 @@ enum AlbumScan {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.usesLanguageCorrection = true
-        req.recognitionLanguages = ["zh-Hans", "en-US"]
+        req.recognitionLanguages = ["zh-Hans", "en-US", "ja-JP"]
         let handler = VNImageRequestHandler(cgImage: cg,
                                             orientation: cgOrientation(image.imageOrientation),
                                             options: [:])

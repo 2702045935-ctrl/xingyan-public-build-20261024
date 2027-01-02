@@ -162,11 +162,11 @@ struct PayPasswordView: View {
                 try await API.shared.setPayPassword(code, current: oldPwd)
                 NotificationCenter.default.post(name: .chrisUIPrefsChanged, object: nil)
                 busy = false
-                app.show(hasPwd ? "支付密码改好了" : "支付密码设好了")
+                app.show(hasPwd ? Tr("支付密码改好了") : Tr("支付密码设好了"))
                 dismiss()
             } catch {
                 busy = false
-                fail((error as? APIError)?.errorDescription ?? "设置失败，再试一次")
+                fail((error as? APIError)?.errorDescription ?? Tr("设置失败，再试一次"))
             }
         }
     }

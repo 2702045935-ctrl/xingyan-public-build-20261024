@@ -22,7 +22,7 @@ struct SliderSheet: View {
                 })
                 .id(freshKey)
                 if !err.isEmpty {
-                    Text(err).font(pfStyled(size: 13)).foregroundColor(C.red)
+                    Text(UiLanguageText(err)).font(pfStyled(size: 13)).foregroundColor(C.red)
                 }
                 Spacer(minLength: 0)
             }

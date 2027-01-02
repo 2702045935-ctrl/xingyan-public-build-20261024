@@ -130,12 +130,21 @@ def main() -> None:
         "import Foundation",
         "",
         "enum L10nRussian {",
-        "    static let dict: [String: String] = [",
+        "    private static let baseDict: [String: String] = [",
     ]
     for source, english in entries:
         translated = translations.get(source, english)
         lines.append(f"        {encode_swift_string(source)}: {encode_swift_string(translated)},")
-    lines.extend(["    ]", "}", ""])
+    lines.extend([
+        "    ]",
+        "",
+        "    static let dict: [String: String] = baseDict.merging(",
+        "        L10nRussianGap.dict,",
+        "        uniquingKeysWith: { _, gap in gap }",
+        "    )",
+        "}",
+        "",
+    ])
     OUTPUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {len(entries)} Russian entries to {OUTPUT}")
 

@@ -83,9 +83,11 @@ struct MomentLikesSheet: View {
                 .padding(.top, 8)
 
             HStack(spacing: 10) {
-                Text(Lang.isEnglish
-                     ? "\(uniqueLikes.count) likes"
-                     : "\(uniqueLikes.count) 人觉得不错")
+                Text(Lang.isJapanese
+                     ? "\(uniqueLikes.count) 件の「いいね」"
+                     : (Lang.isEnglish
+                        ? "\(uniqueLikes.count) likes"
+                        : "\(uniqueLikes.count) 人觉得不错"))
                     .font(systemTextFont(18, .semibold, relativeTo: .headline))
                     .foregroundColor(primaryInk)
                 Spacer(minLength: 0)
@@ -115,7 +117,9 @@ struct MomentLikesSheet: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundColor(secondaryInk)
-                    TextField(Lang.isEnglish ? "Search people" : "搜索点赞的人",
+                    TextField(Lang.isJapanese
+                              ? "「いいね」した人を検索"
+                              : (Lang.isEnglish ? "Search people" : "搜索点赞的人"),
                               text: $query)
                         .font(systemTextFont(14.5, .regular, relativeTo: .body))
                         .textInputAutocapitalization(.never)
@@ -161,7 +165,9 @@ struct MomentLikesSheet: View {
                         Image(systemName: "person.crop.circle.badge.questionmark")
                             .font(.system(size: 28, weight: .light))
                             .foregroundColor(secondaryInk)
-                        Text(Lang.isEnglish ? "No matching people" : "没有找到这个人")
+                        Text(Lang.isJapanese
+                             ? "該当する人が見つかりません"
+                             : (Lang.isEnglish ? "No matching people" : "没有找到这个人"))
                             .font(systemTextFont(14, .regular, relativeTo: .body))
                             .foregroundColor(secondaryInk)
                     }
@@ -202,26 +208,34 @@ struct MomentLikesSheet: View {
         if !friends.isEmpty {
             rows.append(MomentLikeNativeItem(
                 id: "friends-header",
-                kind: .header(Lang.isEnglish ? "Friends" : "好友", friends.count),
+                kind: .header(Lang.isJapanese
+                              ? "友だち"
+                              : (Lang.isEnglish ? "Friends" : "好友"), friends.count),
                 signature: "friends-header-\(friends.count)"
             ))
             for like in friends {
                 rows.append(personItem(
                     like,
-                    relationship: Lang.isEnglish ? "Friend" : "好友"
+                    relationship: Lang.isJapanese
+                        ? "友だち"
+                        : (Lang.isEnglish ? "Friend" : "好友")
                 ))
             }
         }
         if !others.isEmpty {
             rows.append(MomentLikeNativeItem(
                 id: "others-header",
-                kind: .header(Lang.isEnglish ? "Star friends" : "星友", others.count),
+                kind: .header(Lang.isJapanese
+                              ? "星友"
+                              : (Lang.isEnglish ? "Star friends" : "星友"), others.count),
                 signature: "others-header-\(others.count)"
             ))
             for like in others {
                 rows.append(personItem(
                     like,
-                    relationship: Lang.isEnglish ? "Star friend" : "星友"
+                    relationship: Lang.isJapanese
+                        ? "星友"
+                        : (Lang.isEnglish ? "Star friend" : "星友")
                 ))
             }
         }

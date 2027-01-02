@@ -586,6 +586,9 @@ jobs:
           rm -rf Payload
           mkdir -p "$APP"
           cp Info.plist "$APP/Info.plist"
+          for loc in en ru ja; do
+            cp -R "$loc.lproj" "$APP/"
+          done
           cp Sources/xingyan_message.wav "$APP/"
           cp Sources/xingyan_message_sent.wav "$APP/"
           cp AppIcon60x60@2x.png "$APP/"

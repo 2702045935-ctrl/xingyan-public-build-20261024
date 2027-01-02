@@ -160,6 +160,11 @@ func Tr(_ zh: String) -> String {
     let raw = UserDefaults.standard.string(forKey: "chris.lang")
         ?? Locale.preferredLanguages.first?.lowercased()
         ?? "zh"
+    if raw.lowercased().hasPrefix("ja") {
+        return XingyanAssistantJapanese.dict[zh]
+            ?? XingyanAssistantJapanese.dict[display]
+            ?? display
+    }
     if raw.lowercased().hasPrefix("en") {
         return xaEnglish[zh] ?? xaEnglish[display] ?? display
     }

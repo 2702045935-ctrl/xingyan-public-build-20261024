@@ -152,7 +152,7 @@ private struct VoiceOrbSurface: View {
         .onAppear { updateBands(level) }
         .onChange(of: level) { value in updateBands(value) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("语音")
+        .accessibilityLabel(Tr("语音"))
         .accessibilityValue(mode.accessibilityValue)
     }
 
@@ -267,9 +267,11 @@ struct VoiceHUD: View {
                         .foregroundColor(.white.opacity(0.92))
                 }
                 if nearlyDone {
-                    Text(Lang.isEnglish
-                         ? "\(max(0, maxSeconds - seconds)) sec left"
-                         : "还可以说 \(max(0, maxSeconds - seconds)) 秒")
+                    Text(Lang.isJapanese
+                         ? "残り \(max(0, maxSeconds - seconds)) 秒"
+                         : (Lang.isEnglish
+                            ? "\(max(0, maxSeconds - seconds)) sec left"
+                            : "还可以说 \(max(0, maxSeconds - seconds)) 秒"))
                         .font(pf(11.5))
                         .foregroundColor(C.green)
                 }

@@ -240,7 +240,9 @@ struct BillSearchView: View {
     }
 
     private var countText: String {
-        Lang.isEnglish ? "\(filtered.count) results" : "找到 \(filtered.count) 笔"
+        Lang.isJapanese
+            ? "\(filtered.count) 件"
+            : (Lang.isEnglish ? "\(filtered.count) results" : "找到 \(filtered.count) 笔")
     }
 
     private func monthLabel(_ m: String, _ rows: [BillRecord]) -> some View {

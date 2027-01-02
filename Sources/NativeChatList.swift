@@ -420,6 +420,7 @@ private enum NativeChatParticleAssets {
 func nativeChatMenuText(_ zh: String, _ en: String, _ ru: String) -> String {
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
+    if Lang.isJapanese { return Tr(zh) }
     return zh
 }
 

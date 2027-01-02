@@ -348,7 +348,7 @@ struct RemoteFilePreviewSheet: View {
             }
 
             if case .failed(let message) = model.phase {
-                Text(message)
+                Text(UiLanguageText(message))
                     .font(pf(12.5))
                     .foregroundStyle(C.red)
                     .lineLimit(3)
