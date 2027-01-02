@@ -826,6 +826,25 @@ where Item.ID: Hashable {
                 refreshVisibleRows(ids: Set(reload))
                 return
             }
+            let previousOffset = table.contentOffset
+            let minimumYBeforeApply = -table.adjustedContentInset.top
+            let keepsTopAnchor = previousOffset.y <= minimumYBeforeApply + 2
+            let isPurePermutation = nextOrder.count == order.count
+                && Set(nextOrder) == Set(order)
+            /* WeChat keeps the row under the reader's eye completely rigid.
+               A pure activity reorder is only a permutation of the current
+               rows, so applying it away from the top cannot add information
+               the user needs immediately. Keep the existing list order,
+               refresh the same visible cells in place, and commit the new
+               order atomically after the reader returns to the top. Structural
+               changes such as delete, pin or filter replacement still take
+               the anchored snapshot path below. */
+            if isPurePermutation, !keepsTopAnchor {
+                pendingItems = next
+                lookup = nextLookup
+                refreshVisibleRows(ids: Set(reload))
+                return
+            }
             var commonPrefix = 0
             while commonPrefix < order.count,
                   commonPrefix < nextOrder.count,
@@ -855,9 +874,6 @@ where Item.ID: Hashable {
             for id in reload {
                 heightCache.removeValue(forKey: id)
             }
-            let previousOffset = table.contentOffset
-            let minimumYBeforeApply = -table.adjustedContentInset.top
-            let keepsTopAnchor = previousOffset.y <= minimumYBeforeApply + 2
             let visibleAnchor = visibleOrderAnchor(
                 in: table,
                 dataSource: dataSource,
@@ -1399,7 +1415,6 @@ where Item.ID: Hashable {
             // permanently at an arbitrary loaded boundary.
             endRequestInFlight = false
             startRequestInFlight = false
-            applyGeneration += 1
         }
 
         func scrollViewDidEndDragging(_ scrollView: UIScrollView,
@@ -1418,6 +1433,12 @@ where Item.ID: Hashable {
             scrollIndicator?.fadeOut()
             endRequestInFlight = false
             startRequestInFlight = false
+            DispatchQueue.main.async { [weak self] in
+                self?.flushPendingItems()
+            }
+        }
+
+        func scrollViewDidScrollToTop(_ scrollView: UIScrollView) {
             DispatchQueue.main.async { [weak self] in
                 self?.flushPendingItems()
             }

@@ -107,6 +107,20 @@ require(
     "the viewport inside the same frame",
 )
 require(
+    "let isPurePermutation = nextOrder.count == order.count\n"
+        "                && Set(nextOrder) == Set(order)" in LIST
+    and "if isPurePermutation, !keepsTopAnchor {" in LIST
+    and "pendingItems = next\n"
+        "                lookup = nextLookup\n"
+        "                refreshVisibleRows(ids: Set(reload))" in LIST
+    and "func scrollViewDidScrollToTop(_ scrollView: UIScrollView)" in LIST
+    and "applyGeneration += 1\n        }\n\n        func scrollViewDidEndDragging"
+        not in LIST,
+    "activity-only reorders must be frozen away from the top while visible "
+    "rows refresh in place; the committed order applies atomically at the top, "
+    "and starting a drag must never cancel an in-flight viewport restoration",
+)
+require(
     "python3 tools/verify-chat-row-stability.py" in WORKFLOW,
     "chat row stability must run in the iOS gate",
 )

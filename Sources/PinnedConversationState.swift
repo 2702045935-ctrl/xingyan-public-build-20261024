@@ -29,10 +29,26 @@ final class PinnedConversationState {
         pending.removeAll()
         latestRevision.removeAll()
         latestServerPinned.removeAll()
+        let defaults = UserDefaults.standard
+        let rankKey = "chris.pinnedOrder." + nextUserId
+        let revisionKey = "chris.pinnedRevisions." + nextUserId
+        let serverPinKey = "chris.pinnedServerState." + nextUserId
+        if let data = defaults.data(forKey: revisionKey),
+           let decoded = try? JSONDecoder().decode(
+                [String: Int].self,
+                from: data
+           ) {
+            latestRevision = decoded
+        }
+        if let data = defaults.data(forKey: serverPinKey),
+           let decoded = try? JSONDecoder().decode(
+                [String: Bool].self,
+                from: data
+           ) {
+            latestServerPinned = decoded
+        }
         guard !nextUserId.isEmpty,
-              let data = UserDefaults.standard.data(
-                forKey: "chris.pinnedOrder." + nextUserId
-              ),
+              let data = defaults.data(forKey: rankKey),
               let decoded = try? JSONDecoder().decode(
                 [String: Int].self,
                 from: data
@@ -97,6 +113,7 @@ final class PinnedConversationState {
         guard !rows.isEmpty else { return rows }
         var resolved = rows
         var changed = false
+        var metadataChanged = false
         for index in resolved.indices {
             let chatId = resolved[index].id
             if let operation = pending[chatId] {
@@ -110,23 +127,32 @@ final class PinnedConversationState {
             let knownRevision = latestRevision[chatId] ?? -1
             if incomingRevision <= knownRevision,
                let stable = latestServerPinned[chatId] {
-                if resolved[index].pinned != stable {
-                    resolved[index].pinned = stable
-                    changed = true
+                // Revision 0 means a legacy/forced pin that predates the
+                // monotonic pin counter. Never let an equal-release stale
+                // shard erase a pin we have already seen, but still allow a
+                // later positive snapshot to correct an initially stale
+                // unpinned response. Non-zero revisions are monotonic.
+                let shouldProtect = knownRevision > 0 || stable
+                if shouldProtect {
+                    if resolved[index].pinned != stable {
+                        resolved[index].pinned = stable
+                        changed = true
+                    }
+                    if stable {
+                        setRank(
+                            chatId: chatId,
+                            pinned: true,
+                            preserveExisting: true
+                        )
+                    }
+                    continue
                 }
-                if stable {
-                    setRank(
-                        chatId: chatId,
-                        pinned: true,
-                        preserveExisting: true
-                    )
-                }
-                continue
             }
             latestRevision[chatId] = incomingRevision
             latestServerPinned[chatId] = resolved[index].pinned == true
+            metadataChanged = true
         }
-        if changed { persist() }
+        if changed || metadataChanged { persist() }
         return resolved
     }
 
@@ -169,11 +195,25 @@ final class PinnedConversationState {
     }
 
     private func persist() {
-        guard !userId.isEmpty,
-              let data = try? JSONEncoder().encode(ranks) else { return }
-        UserDefaults.standard.set(
-            data,
-            forKey: "chris.pinnedOrder." + userId
-        )
+        guard !userId.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        if let data = try? JSONEncoder().encode(ranks) {
+            defaults.set(
+                data,
+                forKey: "chris.pinnedOrder." + userId
+            )
+        }
+        if let data = try? JSONEncoder().encode(latestRevision) {
+            defaults.set(
+                data,
+                forKey: "chris.pinnedRevisions." + userId
+            )
+        }
+        if let data = try? JSONEncoder().encode(latestServerPinned) {
+            defaults.set(
+                data,
+                forKey: "chris.pinnedServerState." + userId
+            )
+        }
     }
 }
