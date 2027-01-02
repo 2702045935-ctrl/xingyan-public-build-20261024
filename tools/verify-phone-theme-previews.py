@@ -49,12 +49,29 @@ require(
     "hourlyForecast" in WEATHER and "dailyForecast" in WEATHER,
     "the bundled weather system must include hourly and daily forecasts",
 )
+OFFICIAL = WEATHER[
+    WEATHER.index("struct WeatherOfficialView"):
+    WEATHER.index("private struct WeatherTemperatureRangeBar")
+]
 require(
-    "RoundedRectangle(cornerRadius: 18, style: .continuous)" in WEATHER
-    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in WEATHER
-    and ".fill(C.floatingSurface)" in WEATHER
-    and ".fill(C.controlSurface)" in WEATHER,
-    "weather must use the previous lightweight flat card surfaces",
+    "private func weatherTopBar(" in OFFICIAL
+    and "private func temperatureHero(" in OFFICIAL
+    and "private func metricRow(" in OFFICIAL
+    and "private func weatherCardBackground(" in OFFICIAL
+    and "RoundedRectangle(\n"
+        "            cornerRadius: 26,\n"
+        "            style: .continuous\n"
+        "        )" in OFFICIAL
+    and ".fill(.ultraThinMaterial)" in OFFICIAL
+    and "WeatherTemperatureRangeBar(" in OFFICIAL
+    and "forecast_days=10" in OFFICIAL
+    and OFFICIAL.count("MallSkyBackground(") == 1
+    and "TimelineView(" not in OFFICIAL
+    and "accountHeader(" not in OFFICIAL
+    and "C.floatingSurface" not in OFFICIAL,
+    "the iOS 27 Weather page must use one immersive sky renderer, a "
+    "glass top bar, oversized temperature hero, material modules, ten-day "
+    "temperature range bars and no per-card animated or flat legacy surfaces",
 )
 require(
     "minimumInterval: lightweight ? 1.0 / 8.0 : 1.0 / 12.0" in MALL_SKY

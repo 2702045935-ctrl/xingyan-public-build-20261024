@@ -749,7 +749,6 @@ private struct WeatherScreenRainGlassOverlay: View {
 
 struct WeatherOfficialView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var weather = MallWeather.shared
     @ObservedObject private var city = DDCity.shared
@@ -808,22 +807,10 @@ struct WeatherOfficialView: View {
             nativeWeatherBackdrop(current)
 
             VStack(spacing: 0) {
-                NavBar(title: Tr("天气账号"), back: { dismiss() }) {
-                    Button {
-                        showCityPicker = true
-                    } label: {
-                        Image(systemName: "location")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 38, height: 38)
-                            .background(C.controlSurface, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                }
+                weatherTopBar(current)
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
-                        accountHeader(current)
+                    VStack(spacing: 18) {
                         temperatureHero(current)
                         metricRow(current)
                         if let forecast {
@@ -839,7 +826,7 @@ struct WeatherOfficialView: View {
                         Color.clear.frame(height: 24)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 9)
                     .animation(.easeOut(duration: 0.42), value: appeared)
@@ -852,6 +839,10 @@ struct WeatherOfficialView: View {
             }
 
         }
+        .environment(
+            \.colorScheme,
+            current.darkInk ? .light : .dark
+        )
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .onAppear {
@@ -874,9 +865,9 @@ struct WeatherOfficialView: View {
         let tint: Color
         switch current.phase {
         case .dawn: tint = Color(hex: 0xFF8A5C)
-        case .day: tint = Color(hex: 0x4FA8F5)
-        case .dusk: tint = Color(hex: 0xFF9B5C)
-        case .night: tint = Color(hex: 0x41548F)
+        case .day: tint = Color(hex: 0x55AAFF)
+        case .dusk: tint = Color(hex: 0xFF9258)
+        case .night: tint = Color(hex: 0x344B91)
         }
         return ZStack {
             MallSkyBackground(
@@ -885,10 +876,10 @@ struct WeatherOfficialView: View {
             )
             LinearGradient(
                 stops: [
-                    .init(color: tint.opacity(scheme == .dark ? 0.24 : 0.14), location: 0),
-                    .init(color: .clear, location: 0.24),
-                    .init(color: .clear, location: 0.68),
-                    .init(color: Color.black.opacity(scheme == .dark ? 0.22 : 0.07),
+                    .init(color: tint.opacity(current.darkInk ? 0.10 : 0.18), location: 0),
+                    .init(color: .clear, location: 0.30),
+                    .init(color: .clear, location: 0.64),
+                    .init(color: Color.black.opacity(current.darkInk ? 0.05 : 0.26),
                           location: 1)
                 ],
                 startPoint: .top,
@@ -899,142 +890,238 @@ struct WeatherOfficialView: View {
         .animation(.easeInOut(duration: 0.9), value: current.cond)
     }
 
-    private func accountHeader(_ current: MallWeatherLook) -> some View {
-        HStack(spacing: 12) {
-            if avatar.isEmpty {
-                Image(systemName: "cloud.sun.fill")
-                    .font(.system(size: 24, weight: .semibold))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color(hex: 0xFFD35C))
-                    .frame(width: 50, height: 50)
-                    .background(
-                        LinearGradient(colors: [Color(hex: 0x4C9DFF), Color(hex: 0x1558B8)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle()
-                    )
-            } else {
-                Avatar(path: avatar, size: 50, radius: 25, circle: true)
+    private func weatherTopBar(_ current: MallWeatherLook) -> some View {
+        HStack(spacing: 10) {
+            weatherGlassIconButton(
+                symbol: "chevron.left",
+                label: Tr("返回")
+            ) {
+                dismiss()
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Text(name)
-                        .font(.headline)
-                }
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
             Spacer(minLength: 0)
+
+            Button {
+                showCityPicker = true
+            } label: {
+                VStack(spacing: 1) {
+                    Text(name.isEmpty ? Tr("星言天气") : name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(current.inkSoft)
+                        .lineLimit(1)
+                    HStack(spacing: 4) {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(city.display)
+                            .font(systemTextFont(
+                                15.5,
+                                .semibold,
+                                relativeTo: .subheadline
+                            ))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(current.ink)
+                }
+                .padding(.horizontal, 17)
+                .frame(minWidth: 132, minHeight: 48)
+                .background(
+                    .ultraThinMaterial,
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            Color.white.opacity(current.darkInk ? 0.28 : 0.14),
+                            lineWidth: 0.7
+                        )
+                }
+                .contentShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.95))
+            .accessibilityLabel(Tr("切换天气城市"))
+
+            Spacer(minLength: 0)
+
+            weatherGlassIconButton(
+                symbol: "location",
+                label: Tr("重新定位")
+            ) {
+                city.locateIfNeeded()
+                MallWeather.shared.refresh(force: true)
+            }
         }
-        .foregroundStyle(.primary)
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+    }
+
+    private func weatherGlassIconButton(
+        symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15.5, weight: .semibold))
+                .foregroundStyle(look.ink)
+                .frame(width: 44, height: 44)
+                .background(
+                    .ultraThinMaterial,
+                    in: Circle()
+                )
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            Color.white.opacity(look.darkInk ? 0.28 : 0.14),
+                            lineWidth: 0.7
+                        )
+                }
         }
+        .buttonStyle(XDesignPressStyle(scale: 0.92))
+        .accessibilityLabel(label)
     }
 
     private func temperatureHero(_ current: MallWeatherLook) -> some View {
-        VStack(spacing: 4) {
+        let today = forecast.flatMap { dailyItems($0).first }
+        return VStack(spacing: 0) {
             Button {
                 withAnimation(.easeOut(duration: 0.18)) { fahrenheit.toggle() }
             } label: {
                 Text(displayTemp)
-                    .font(.system(size: 94, weight: .ultraLight, design: .rounded))
+                    .font(.system(
+                        size: 108,
+                        weight: .ultraLight,
+                        design: .rounded
+                    ))
                     .monospacedDigit()
                     .foregroundStyle(current.ink)
                     .shadow(
                         color: current.darkInk
-                            ? Color.white.opacity(0.24)
-                            : Color.black.opacity(0.24),
-                        radius: 2.2,
+                            ? Color.black.opacity(0.16)
+                            : Color.white.opacity(0.18),
+                        radius: 2.4,
                         x: 0,
                         y: 1
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.62)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(fahrenheit ? Tr("华氏温度") : Tr("摄氏温度"))
 
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 WeatherMotionIcon(symbol: current.icon,
                                   tint: current.accent,
-                                  size: 21,
-                                  halo: 28)
+                                  size: 26,
+                                  halo: 34)
                 Text(weather.failed ? Tr("天气暂时拿不到") : current.conditionName)
-                Text("·")
-                Text(city.display)
             }
-            .font(.headline)
+            .font(systemTextFont(
+                20,
+                .semibold,
+                relativeTo: .title3
+            ))
             .foregroundStyle(current.ink)
 
-            Text(Date.now, format: .dateTime.month(.wide).day().weekday(.wide))
-                .font(.subheadline)
-                .foregroundStyle(current.inkSoft)
+            if let today {
+                Text(
+                    Tr("最高")
+                        + " \(forecastTemp(today.high))  "
+                        + Tr("最低")
+                        + " \(forecastTemp(today.low))"
+                )
+                .font(systemTextFont(
+                    15.5,
+                    .semibold,
+                    relativeTo: .subheadline
+                ))
+                .monospacedDigit()
+                .foregroundStyle(current.ink)
+                .padding(.top, 4)
+            }
 
-            Text(weather.failed ? Tr("下拉刷新") : current.dayPartName + " · " + Tr("实时天气"))
-                .font(.subheadline)
+            Text(Date.now, format: .dateTime.month(.wide).day().weekday(.wide))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(current.inkSoft)
+                .padding(.top, 3)
         }
-        .padding(.vertical, 12)
+        .padding(.top, 2)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
     }
 
     private func metricRow(_ current: MallWeatherLook) -> some View {
-        HStack(spacing: 10) {
-            metric("cloud.fill", Tr("云量"), "\(weather.cloud)%", current)
-            metric("wind", Tr("风速"), String(format: "%.1f km/h", weather.wind), current)
-            metric("clock.fill", Tr("更新"),
-                   weather.updatedAt.map { timeText($0) } ?? "—", current)
+        HStack(spacing: 0) {
+            metric(
+                "wind",
+                Tr("风速"),
+                String(format: "%.1f", weather.wind) + " km/h"
+            )
+            metricDivider
+            metric(
+                "cloud.fill",
+                Tr("云量"),
+                "\(weather.cloud)%"
+            )
+            metricDivider
+            metric(
+                "clock.fill",
+                Tr("更新"),
+                weather.updatedAt.map { timeText($0) } ?? "—"
+            )
         }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 7)
+        .background(weatherCardBackground(current))
     }
 
-    private func metric(_ symbol: String, _ title: String,
-                        _ value: String, _ current: MallWeatherLook) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol)
-                .foregroundStyle(current.accent)
+    private var metricDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.12))
+            .frame(width: 0.7, height: 48)
+    }
+
+    private func metric(
+        _ symbol: String,
+        _ title: String,
+        _ value: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(title)
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(.system(
+                    size: 16,
+                    weight: .semibold,
+                    design: .rounded
+                ))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.72)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .minimumScaleFactor(0.64)
+                .foregroundStyle(.primary)
         }
-        .foregroundStyle(.primary)
-        .padding(12)
+        .padding(.horizontal, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(C.controlSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.6)
-        }
     }
 
     private func adviceCard(_ current: MallWeatherLook) -> some View {
         let info = advice
-        return HStack(spacing: 13) {
+        return HStack(spacing: 14) {
             Image(systemName: info.symbol)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 21, weight: .semibold))
                 .foregroundStyle(current.accent)
-                .frame(width: 44, height: 44)
+                .frame(width: 46, height: 46)
                 .background(
-                    C.controlSurface,
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    current.accent.opacity(0.14),
+                    in: Circle()
                 )
             VStack(alignment: .leading, spacing: 4) {
                 Text(info.title)
-                    .font(.headline)
+                    .font(.headline.weight(.semibold))
                 Text(info.text)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -1043,107 +1130,127 @@ struct WeatherOfficialView: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(.primary)
-        .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
-        }
+        .padding(17)
+        .background(weatherCardBackground(current))
     }
 
     private func hourlyForecast(_ data: WeatherForecastResponse,
                                 _ current: MallWeatherLook) -> some View {
         let items = hourlyItems(data)
         return VStack(alignment: .leading, spacing: 12) {
-            Label(Tr("逐小时预报"), systemImage: "clock")
-                .font(.headline)
+            Label(Tr("逐小时预报"), systemImage: "clock.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 18) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                        VStack(spacing: 9) {
-                            Text(item.time)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        VStack(spacing: 8) {
+                            Text(index == 0 ? Tr("现在") : item.time)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(index == 0 ? .primary : .secondary)
                             Image(systemName: weatherIcon(item.code, isDay: true))
-                                .font(.system(size: 22, weight: .medium))
+                                .font(.system(size: 23, weight: .medium))
                                 .symbolRenderingMode(.hierarchical)
                                 .foregroundStyle(.primary)
+                                .frame(height: 26)
                             Text(forecastTemp(item.temp))
-                                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                .font(.system(
+                                    size: 17,
+                                    weight: .semibold,
+                                    design: .rounded
+                                ))
                                 .monospacedDigit()
                                 .foregroundStyle(.primary)
                             if item.precip > 0 {
                                 Text("\(item.precip)%")
                                     .font(.caption2)
-                                    .foregroundStyle(Color(hex: 0x3A8DFF))
+                                    .foregroundStyle(Color(hex: 0x63B9FF))
+                            } else {
+                                Color.clear.frame(height: 12)
                             }
                         }
-                        .frame(width: 48)
+                        .frame(width: 54)
                     }
                 }
+                .padding(.horizontal, 2)
             }
         }
-        .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
-        }
+        .padding(17)
+        .background(weatherCardBackground(current))
         .foregroundStyle(.primary)
     }
 
     private func dailyForecast(_ data: WeatherForecastResponse,
                                _ current: MallWeatherLook) -> some View {
         let items = dailyItems(data)
+        let globalLow = items.map(\.low).min() ?? 0
+        let globalHigh = items.map(\.high).max() ?? 1
         return VStack(alignment: .leading, spacing: 0) {
-            Label(Tr("未来 7 天"), systemImage: "calendar")
-                .font(.headline)
-                .padding(.bottom, 10)
+            Label(Tr("未来 10 天"), systemImage: "calendar")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 8)
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 if index > 0 {
                     Divider().opacity(0.55)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Text(item.day)
-                        .font(.body.weight(index == 0 ? .semibold : .regular))
-                        .frame(width: 66, alignment: .leading)
+                        .font(.subheadline.weight(index == 0 ? .semibold : .medium))
+                        .frame(width: 58, alignment: .leading)
                     Image(systemName: weatherIcon(item.code, isDay: true))
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 19, weight: .medium))
                         .symbolRenderingMode(.hierarchical)
-                        .frame(width: 30)
+                        .frame(width: 27)
                     if item.precip > 0 {
                         Text("\(item.precip)%")
-                            .font(.caption)
-                            .foregroundStyle(Color(hex: 0x3A8DFF))
-                            .frame(width: 38, alignment: .leading)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Color(hex: 0x63B9FF))
+                            .frame(width: 34, alignment: .leading)
                     } else {
-                        Color.clear.frame(width: 38, height: 1)
+                        Color.clear.frame(width: 34, height: 1)
                     }
-                    Spacer(minLength: 4)
                     Text(forecastTemp(item.low))
                         .foregroundStyle(.secondary)
+                        .frame(width: 34, alignment: .trailing)
+                    WeatherTemperatureRangeBar(
+                        low: item.low,
+                        high: item.high,
+                        globalLow: globalLow,
+                        globalHigh: globalHigh
+                    )
+                    .frame(height: 6)
                     Text(forecastTemp(item.high))
                         .fontWeight(.semibold)
+                        .frame(width: 34, alignment: .trailing)
                 }
-                .frame(height: 43)
+                .font(.subheadline.monospacedDigit())
+                .frame(height: 45)
             }
         }
-        .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
-        }
+        .padding(17)
+        .background(weatherCardBackground(current))
         .foregroundStyle(.primary)
+    }
+
+    private func weatherCardBackground(
+        _ current: MallWeatherLook
+    ) -> some View {
+        RoundedRectangle(
+            cornerRadius: 26,
+            style: .continuous
+        )
+        .fill(.ultraThinMaterial)
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 26,
+                style: .continuous
+            )
+            .strokeBorder(
+                Color.white.opacity(current.darkInk ? 0.26 : 0.13),
+                lineWidth: 0.7
+            )
+        }
     }
 
     private func loadForecast() async {
@@ -1154,7 +1261,7 @@ struct WeatherOfficialView: View {
             "https://api.open-meteo.com/v1/forecast?latitude=\(city.lat)&longitude=\(city.lon)" +
             "&hourly=temperature_2m,weather_code,precipitation_probability" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-            "&timezone=auto&forecast_days=7") else { return }
+            "&timezone=auto&forecast_days=10") else { return }
         var request = URLRequest(url: url)
         request.timeoutInterval = 12
         guard let (data, response) = try? await URLSession.shared.data(for: request),
@@ -1233,6 +1340,48 @@ struct WeatherOfficialView: View {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
         return f.string(from: date)
+    }
+}
+
+private struct WeatherTemperatureRangeBar: View {
+    let low: Double
+    let high: Double
+    let globalLow: Double
+    let globalHigh: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let span = max(1, globalHigh - globalLow)
+            let start = max(0, min(1, (low - globalLow) / span))
+            let end = max(start, min(1, (high - globalLow) / span))
+            let width = max(8, proxy.size.width * (end - start))
+            let offset = min(
+                max(0, proxy.size.width - width),
+                proxy.size.width * start
+            )
+            ZStack(alignment: .leading) {
+                Capsule(style: .continuous)
+                    .fill(Color.primary.opacity(0.12))
+                Capsule(style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: 0x5AB9FF),
+                                Color(hex: 0x56D4B4),
+                                Color(hex: 0xF2D467),
+                                Color(hex: 0xFF9B57)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: width)
+                    .offset(x: offset)
+            }
+            .clipShape(Capsule(style: .continuous))
+            .frame(maxHeight: .infinity)
+        }
+        .accessibilityHidden(true)
     }
 }
 

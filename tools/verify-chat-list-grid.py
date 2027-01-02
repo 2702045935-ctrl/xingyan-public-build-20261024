@@ -135,13 +135,28 @@ require(
     and "private struct ChatListDisclosureChevron" not in CHATS
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
-    and CHATS.count("ChatListTextColumn {") >= 4
+    and CHATS.count("ChatListTextColumn {") >= 3
     and ".lineLimit(NativeChatRowMetrics.previewLineCount)" not in CHATS
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
     and ".offset(x: 2, y: -2)" in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,
     "native and SwiftUI rows must share one centered title, preview and "
     "time-baseline grid without hiding row metadata",
+)
+weather_row = CHATS[
+    CHATS.index("private var weatherConversationRow"):
+    CHATS.index("private func nativeChatEntries")
+]
+require(
+    "Text(weatherRowName)" in weather_row
+    and "Text(weatherRowLiveSubtitle)" in weather_row
+    and "Text(weatherRowTemperature)" in weather_row
+    and 'Text(officialRowTime("weather"))' in weather_row
+    and "frame(height: ChatListVisual.rowHeight)" in weather_row
+    and "MallSkyBackground(" not in weather_row,
+    "the Apple Weather conversation card must keep its title, live "
+    "condition, temperature and time inside the fixed row height using a "
+    "static lightweight gradient instead of per-row sky rendering",
 )
 require(
     "private func chatListMetaSlot" in CHATS

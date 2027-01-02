@@ -1580,6 +1580,7 @@ struct ChatsView: View {
 
     @ObservedObject private var mallWeather = MallWeather.shared
     @ObservedObject private var floorCity = DDCity.shared
+    @AppStorage("weatherFahrenheit") private var weatherFahrenheit = false
 
     @State private var showFloorCity = false
 
@@ -3604,6 +3605,75 @@ struct ChatsView: View {
         return custom.isEmpty ? fallback : custom
     }
 
+    private var weatherRowLook: MallWeatherLook {
+        MallWeatherLook.current(mallWeather)
+    }
+
+    private var weatherRowLiveSubtitle: String {
+        let custom = UIConfig.text(
+            "weatherRowSubtitle",
+            ""
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !custom.isEmpty { return custom }
+        if mallWeather.failed { return Tr("天气暂时拿不到") }
+        return weatherRowLook.conditionName
+            + " · "
+            + floorCity.display
+    }
+
+    private var weatherRowTemperature: String {
+        guard !mallWeather.failed else { return "—" }
+        let value = weatherFahrenheit
+            ? mallWeather.temp * 9 / 5 + 32
+            : mallWeather.temp
+        return "\(Int(value.rounded()))°"
+    }
+
+    private func weatherRowGradient(
+        _ look: MallWeatherLook
+    ) -> LinearGradient {
+        let colors: [Color]
+        if look.isThunder || look.isRain || look.isDrizzle {
+            colors = [
+                Color(hex: 0x607A9F),
+                Color(hex: 0x2C466E)
+            ]
+        } else if look.isSnow {
+            colors = [
+                Color(hex: 0x8FC7E8),
+                Color(hex: 0x4B79A5)
+            ]
+        } else if look.isFog || look.isOvercast || look.isCloudy {
+            colors = [
+                Color(hex: 0x86A3C3),
+                Color(hex: 0x45678E)
+            ]
+        } else {
+            switch look.phase {
+            case .night:
+                colors = [
+                    Color(hex: 0x314987),
+                    Color(hex: 0x14214B)
+                ]
+            case .dawn, .dusk:
+                colors = [
+                    Color(hex: 0xF18A62),
+                    Color(hex: 0x8759A8)
+                ]
+            case .day:
+                colors = [
+                    Color(hex: 0x55B2FF),
+                    Color(hex: 0x1769D8)
+                ]
+            }
+        }
+        return LinearGradient(
+            colors: colors,
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     private var weatherRowAvatar: String {
         if !localWeatherRowAvatar.isEmpty { return localWeatherRowAvatar }
         return UIConfig.text("weatherRowAvatar", "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -3779,6 +3849,7 @@ struct ChatsView: View {
     }
 
     private var weatherConversationRow: some View {
+        let look = weatherRowLook
         ZStack(alignment: .trailing) {
             Button {
                 markOfficialRowTime("weather")
@@ -3789,58 +3860,126 @@ struct ChatsView: View {
                     activityAt: officialRowStamp("weather")
                 ))
             } label: {
-                HStack(spacing: ChatListVisual.avatarGap) {
+                HStack(spacing: 12) {
                     if weatherRowAvatar.isEmpty {
                         ZStack {
                             Circle()
-                                .fill(OfficialRowVisual.weatherAvatar)
-                            Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [Color.white.opacity(0.15), .clear],
-                                        center: .topLeading,
-                                        startRadius: 0,
-                                        endRadius: ChatListVisual.avatarSize * 0.68
-                                    )
-                                )
-                            Image(systemName: "cloud.sun.fill")
-                                .font(.system(size: ChatListVisual.avatarSize * 0.40,
-                                              weight: .semibold))
+                                .fill(Color.white.opacity(0.16))
+                            Image(systemName: look.icon)
+                                .font(.system(
+                                    size: 22,
+                                    weight: .semibold
+                                ))
                                 .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white.opacity(0.96),
-                                                 OfficialRowVisual.weatherSun)
+                                .foregroundStyle(
+                                    Color.white.opacity(0.98),
+                                    OfficialRowVisual.weatherSun
+                                )
                             Circle()
-                                .strokeBorder(OfficialRowVisual.avatarRim, lineWidth: 0.7)
+                                .strokeBorder(
+                                    Color.white.opacity(0.24),
+                                    lineWidth: 0.7
+                                )
                         }
-                        .frame(width: ChatListVisual.avatarSize,
-                               height: ChatListVisual.avatarSize)
-                        .shadow(color: Color(hex: 0x2E9BEC).opacity(0.18),
-                                radius: 3.5, y: 1.5)
+                        .frame(width: 46, height: 46)
                     } else {
-                        Avatar(path: weatherRowAvatar, size: ChatListVisual.avatarSize,
-                               radius: 14, circle: true)
+                        Avatar(
+                            path: weatherRowAvatar,
+                            size: 46,
+                            radius: 23,
+                            circle: true
+                        )
                     }
 
-                    ChatListTextColumn {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(weatherRowName)
-                            .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                            .foregroundStyle(ChatListVisual.ink)
+                            .font(systemTextFont(
+                                16.5,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(.white)
                             .lineLimit(1)
-                    } subtitle: {
-                        Text(weatherRowSubtitle)
-                            .font(systemTextFont(ChatListVisual.previewFontSize,
-                                                 .regular,
-                                                 relativeTo: .subheadline))
-                            .foregroundStyle(ChatListVisual.conversationPreviewInk)
+                        Text(weatherRowLiveSubtitle)
+                            .font(systemTextFont(
+                                13.5,
+                                .medium,
+                                relativeTo: .subheadline
+                            ))
+                            .foregroundStyle(.white.opacity(0.82))
                             .lineLimit(1)
-                    } meta: {
-                        chatListMetaSlot {
-                            Text(officialRowTime("weather"))
-                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(weatherRowTemperature)
+                            .font(.system(
+                                size: 27,
+                                weight: .light,
+                                design: .rounded
+                            ))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                        Text(officialRowTime("weather"))
+                            .font(.system(
+                                size: 10.5,
+                                weight: .semibold
+                            ))
+                            .foregroundStyle(.white.opacity(0.72))
+                            .lineLimit(1)
+                    }
+                    .padding(.trailing, app.me?.ops == true ? 46 : 0)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 62)
+                .background {
+                    RoundedRectangle(
+                        cornerRadius: 20,
+                        style: .continuous
+                    )
+                    .fill(weatherRowGradient(look))
+                    .overlay {
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.16),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        )
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 20,
+                                style: .continuous
+                            )
+                        )
+                    }
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 20,
+                            style: .continuous
+                        )
+                        .strokeBorder(
+                            Color.white.opacity(0.18),
+                            lineWidth: 0.7
+                        )
                     }
                 }
-                .padding(.leading, ChatListVisual.rowLeading)
-                .padding(.trailing, ChatListVisual.trailing)
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 20,
+                        style: .continuous
+                    )
+                )
+                .shadow(
+                    color: Color.black.opacity(
+                        chatsIsDark ? 0.24 : 0.12
+                    ),
+                    radius: 7,
+                    y: 3
+                )
+                .padding(.horizontal, 12)
                 .frame(height: ChatListVisual.rowHeight)
                 .background(festivalChatsRowFill)
                 .contentShape(Rectangle())
@@ -3848,7 +3987,10 @@ struct ChatsView: View {
                     Rectangle()
                         .fill(festivalChatsRule)
                         .frame(height: 0.5)
-                        .padding(.leading, ChatListVisual.dividerLeading)
+                        .padding(
+                            .leading,
+                            ChatListVisual.dividerLeading
+                        )
                 }
             }
             .buttonStyle(XDesignPressStyle())
