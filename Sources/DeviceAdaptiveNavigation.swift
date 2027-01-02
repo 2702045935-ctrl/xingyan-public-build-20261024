@@ -175,11 +175,19 @@ struct DeviceNavigationRail: View {
     let contactsDot: Bool
     let worldDot: Bool
     let avatarPath: String
+    var onVideoPreview: ((Bool) -> Void)? = nil
+    var onUnreadLongPress: (() -> Void)? = nil
     let onSelect: (Int) -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var returnCenter =
         DeviceLandscapeReturnCenter.shared
+    @State private var pressedIndex: Int?
+    @State private var slideTarget: Int?
+    @State private var longPressIndex: Int?
+    @State private var longPressTask: Task<Void, Never>?
+    @State private var lastLongPressAt = Date.distantPast
 
     private struct Item {
         let symbol: String
@@ -233,9 +241,7 @@ struct DeviceNavigationRail: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                railButton(index: index, item: item)
-            }
+            railItems
 
             if returnCenter.tab == selection,
                let back = returnCenter.action {
@@ -309,6 +315,122 @@ struct DeviceNavigationRail: View {
             alignment: .leading
         )
         .accessibilityElement(children: .contain)
+        .onDisappear {
+            longPressTask?.cancel()
+            longPressTask = nil
+            if longPressIndex == 2 {
+                onVideoPreview?(false)
+            }
+            longPressIndex = nil
+            pressedIndex = nil
+            slideTarget = nil
+        }
+    }
+
+    private var activeSelection: Int {
+        slideTarget ?? selection
+    }
+
+    private var railItems: some View {
+        VStack(spacing: 3) {
+            ForEach(Array(items.enumerated()), id: \.offset) {
+                index, item in
+                railButton(
+                    index: index,
+                    item: item,
+                    selected: activeSelection == index,
+                    pressed: pressedIndex == index && !reduceMotion
+                )
+            }
+        }
+        .contentShape(Rectangle())
+        .overlay {
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(railDragGesture)
+        }
+    }
+
+    private var railDragGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                let index = dockIndex(atY: value.location.y)
+                if pressedIndex == nil {
+                    lastLongPressAt = .distantPast
+                    withAnimation(.easeOut(duration: 0.065)) {
+                        pressedIndex = index
+                    }
+                    scheduleLongPress(index)
+                }
+                if longPressIndex == nil,
+                   abs(value.translation.height) >= 10,
+                   slideTarget != index {
+                    longPressTask?.cancel()
+                    withAnimation(.easeOut(duration: 0.10)) {
+                        pressedIndex = index
+                        slideTarget = index
+                    }
+                }
+            }
+            .onEnded { value in
+                longPressTask?.cancel()
+                longPressTask = nil
+                let target = slideTarget ?? dockIndex(atY: value.location.y)
+                let heldIndex = longPressIndex
+                if heldIndex == 2 {
+                    onVideoPreview?(false)
+                }
+                longPressIndex = nil
+                let blockSelection =
+                    Date().timeIntervalSince(lastLongPressAt) <= 0.35
+                if !blockSelection, heldIndex == nil {
+                    SystemHaptics.selection()
+                    onSelect(target)
+                }
+                if reduceMotion {
+                    pressedIndex = nil
+                    slideTarget = nil
+                } else {
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.42,
+                            dampingFraction: 0.47,
+                            blendDuration: 0.02
+                        )
+                    ) {
+                        pressedIndex = nil
+                        slideTarget = nil
+                    }
+                }
+            }
+    }
+
+    private func scheduleLongPress(_ index: Int) {
+        longPressTask?.cancel()
+        let candidate = index
+        longPressTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 420_000_000)
+            guard !Task.isCancelled,
+                  pressedIndex == candidate,
+                  slideTarget == nil else { return }
+            lastLongPressAt = Date()
+            longPressIndex = candidate
+            if candidate == 0 {
+                SystemHaptics.light()
+                onUnreadLongPress?()
+            } else if candidate == 2 {
+                SystemHaptics.selection()
+                onVideoPreview?(true)
+            }
+        }
+    }
+
+    private func dockIndex(atY y: CGFloat) -> Int {
+        let pitch: CGFloat = 59
+        return min(
+            max(0, Int(y / pitch)),
+            max(0, items.count - 1)
+        )
     }
 
     private func railBackButton(
@@ -372,9 +494,16 @@ struct DeviceNavigationRail: View {
         .accessibilityLabel(Tr("返回"))
     }
 
-    private func railButton(index: Int, item: Item) -> some View {
-        let selected = selection == index
+    private func railButton(
+        index: Int,
+        item: Item,
+        selected: Bool,
+        pressed: Bool
+    ) -> some View {
         return Button {
+            guard Date().timeIntervalSince(lastLongPressAt) > 0.35 else {
+                return
+            }
             SystemHaptics.selection()
             onSelect(index)
         } label: {
@@ -530,8 +659,15 @@ struct DeviceNavigationRail: View {
             .contentShape(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
+            .scaleEffect(
+                x: pressed ? 0.92 : 1,
+                y: pressed ? 0.86 : 1,
+                anchor: .center
+            )
+            .offset(y: pressed ? 1.5 : 0)
+            .opacity(pressed ? 0.78 : 1)
         }
-        .buttonStyle(DeviceNavigationRailPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(

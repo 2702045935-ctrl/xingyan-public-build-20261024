@@ -246,6 +246,10 @@ struct MainTabView: View {
                         auto: app.momentsUnread > 0
                     ),
                     avatarPath: tabAvatarPath,
+                    onVideoPreview: handleVideoDockPreview,
+                    onUnreadLongPress: {
+                        showUnreadAggregate = true
+                    },
                     onSelect: { selectTab($0) }
                 )
                 .padding(.leading, max(0, L.safeLeft))

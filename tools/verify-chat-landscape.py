@@ -150,6 +150,23 @@ require(
 )
 
 require(
+    "onVideoPreview: handleVideoDockPreview" in MAIN
+    and "onUnreadLongPress: {" in MAIN
+    and "onVideoPreview: ((Bool) -> Void)? = nil" in DEVICE_NAV
+    and "onUnreadLongPress: (() -> Void)? = nil" in DEVICE_NAV
+    and "private var railDragGesture: some Gesture" in DEVICE_NAV
+    and "private func scheduleLongPress(" in DEVICE_NAV
+    and "onVideoPreview?(true)" in DEVICE_NAV
+    and "onVideoPreview?(false)" in DEVICE_NAV
+    and "onUnreadLongPress?()" in DEVICE_NAV
+    and "slideTarget" in DEVICE_NAV
+    and "dampingFraction: 0.47" in DEVICE_NAV,
+    "the landscape rail must be a real vertical URBar: tap and drag across "
+    "tabs, spring squish on press, long-press unread aggregate on Chats, "
+    "long-press video preview on Video and matching root-dock haptics",
+)
+
+require(
     "GeometryReader { viewport in\n"
     "            NavigationStack(path: $path)" in CONTACTS
     and "width: viewport.size.width," in CONTACTS
