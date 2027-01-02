@@ -6846,6 +6846,24 @@ struct DDDeliveryList: View {
     let goods: Double
     @ObservedObject private var store = DDStore.shared
 
+    private func deliverySubtitle(_ mode: DDDeliveryMode) -> String {
+        let note = mode.note ?? ""
+        guard mode.freeMin > 0 else { return note }
+        return note
+            + "　"
+            + Tr("满 ¥")
+            + moneyFmt(mode.freeMin)
+            + Tr(" 免运费")
+    }
+
+    private func deliveryIsFree(_ mode: DDDeliveryMode) -> Bool {
+        mode.freeMin > 0 && goods >= mode.freeMin
+    }
+
+    private func deliveryFeeText(_ mode: DDDeliveryMode) -> String {
+        deliveryIsFree(mode) ? Tr("免运费") : ("¥" + moneyFmt(mode.fee))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
@@ -6864,16 +6882,13 @@ struct DDDeliveryList: View {
                             .foregroundColor(on ? DDColor.red : DDColor.sub.opacity(0.45))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.name).font(pf(14.5)).foregroundColor(DDColor.ink)
-                            Text((m.note ?? "") + (m.freeMin > 0
-                                                    ? ("　" + Tr("满 ¥") + moneyFmt(m.freeMin) + Tr(" 免运费"))
-                                                    : ""))
+                            Text(deliverySubtitle(m))
                                 .font(pf(11.5)).foregroundColor(DDColor.sub).lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        let fee = (m.freeMin > 0 && goods >= m.freeMin) ? 0 : m.fee
-                        Text(fee <= 0 ? Tr("免运费") : ("¥" + moneyFmt(fee)))
+                        Text(deliveryFeeText(m))
                             .font(pf(13.5, .medium))
-                            .foregroundColor(fee <= 0 ? C.green : DDColor.red)
+                            .foregroundColor(deliveryIsFree(m) ? C.green : DDColor.red)
                     }
                     .padding(.horizontal, 14).frame(height: 54)
                     .contentShape(Rectangle())

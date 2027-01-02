@@ -958,6 +958,21 @@ struct BankCardsView: View {
         return String(name.prefix(1))
     }
 
+    private func cardName(_ card: BankCard) -> String {
+        card.bank ?? Tr("银行卡")
+    }
+
+    private func cardSubtitle(_ card: BankCard) -> String {
+        var parts = [
+            card.type ?? Tr("储蓄卡"),
+            Tr("尾号") + " " + (card.tail ?? "****")
+        ]
+        if let holder = card.holder, !holder.isEmpty {
+            parts.append(holder)
+        }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("银行卡"), back: { dismiss() }) {
@@ -994,10 +1009,10 @@ struct BankCardsView: View {
                                         .frame(width: 34, height: 34)
                                         .background(RoundedRectangle(cornerRadius: 7).fill(C.searchBg))
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(c.bank ?? Tr("银行卡"))
+                                        Text(cardName(c))
                                             .font(pf(16))
                                             .foregroundColor(C.label)
-                                        Text(((c.type ?? Tr("储蓄卡")) + " · " + Tr("尾号") + " \(c.tail ?? "****")") + ((c.holder ?? "").isEmpty ? "" : " · \(c.holder!)"))
+                                        Text(cardSubtitle(c))
                                             .font(pf(12.5))
                                             .foregroundColor(C.subLabel)
                                     }
