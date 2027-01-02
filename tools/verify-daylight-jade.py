@@ -122,11 +122,18 @@ require(
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
+    not in CHATS
+    and "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
     in CHATS
+    and "private var chatsExpandedSearchBar: some View" in CHATS
+    and "private var chatsPinnedSearchOverlay: some View" in CHATS
+    and "chatsPinnedSearchOverlay" in CHATS
+    and "chatSearchPinned" in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
     and "chatsSearchBar\n                    if chatFilterVisible" not in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "search must stay in the list so it enters the mask only while scrolling",
+    "the compact search must stay in the list at rest and promote to the "
+    "expanded bar below the mask only while scrolling",
 )
 require(
     "python3 tools/verify-daylight-jade.py" in WORKFLOW,

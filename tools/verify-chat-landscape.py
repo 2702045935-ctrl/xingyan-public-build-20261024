@@ -373,10 +373,9 @@ require(
     and "if showsLandscapeSearch {" in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
     and "IOS27ConversationSearchControl(" in LANDSCAPE_SEARCH
-    and "prominent: true" in LANDSCAPE_SEARCH
+    and "presentation: .prominent" in LANDSCAPE_SEARCH
     and "private struct IOS27ConversationSearchControl" in CHATS
-    and "height: prominent\n"
-        "                    ? IOS27SearchControlMetrics.prominentHeight" in CHATS
+    and "height: presentation.height" in CHATS
     and "NativeMediaGlassSurface(" in CHATS[
         CHATS.index("private struct IOS27ConversationSearchControl"):
         CHATS.index("private enum StressChatWindow")

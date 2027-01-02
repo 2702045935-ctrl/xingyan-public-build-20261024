@@ -1195,7 +1195,7 @@ private struct IOS27ConversationSearchControl: View {
     let ink: Color
     let tint: Color?
     let width: CGFloat?
-    let prominent: Bool
+    let presentation: IOS27SearchPresentation
     let action: () -> Void
 
     var body: some View {
@@ -1206,26 +1206,24 @@ private struct IOS27ConversationSearchControl: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(
-                        size: prominent ? 17 : 16.5,
+                        size: presentation.iconSize,
                         weight: .semibold
                     ))
                     .foregroundStyle(ink)
 
                 Text(title)
                     .font(pfStyled(
-                        size: prominent ? 16.5 : 15.5,
-                        weight: .regular
+                        size: presentation.textSize,
+                        weight: presentation.textWeight
                     ))
                     .foregroundStyle(ink)
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, prominent ? 16 : 15)
+            .padding(.horizontal, presentation.horizontalPadding)
             .frame(
                 width: width,
-                height: prominent
-                    ? IOS27SearchControlMetrics.prominentHeight
-                    : IOS27SearchControlMetrics.compactHeight,
+                height: presentation.height,
                 alignment: .leading
             )
             .background {
@@ -1235,7 +1233,7 @@ private struct IOS27ConversationSearchControl: View {
                     ),
                     interactive: true,
                     showsEdge: true,
-                    clear: true,
+                    clear: presentation.usesClearGlass,
                     tint: tint,
                     liquid: true
                 )
@@ -1568,6 +1566,7 @@ struct ChatsView: View {
     }
 
     @State private var chatTopScrolled: CGFloat = 0
+    @State private var chatSearchPinned = false
     @State private var filterHidden = false
     @State private var refreshingChats = false
     @State private var chatsJustUpdated = false
@@ -2870,13 +2869,62 @@ struct ChatsView: View {
             ink: festivalChatsSearchInk,
             tint: chatsSearchGlassTint,
             width: compactWidth,
-            prominent: false
+            presentation: .compact
         ) {
             showSearch = true
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
+    }
+
+    private var chatsExpandedSearchBar: some View {
+        let expandedWidth = min(
+            chatsContentMaxWidth,
+            max(
+                IOS27SearchControlMetrics.expandedMinWidth,
+                L.width - 32
+            )
+        )
+        return IOS27ConversationSearchControl(
+            title: Tr("搜索会话、联系人与消息"),
+            ink: festivalChatsSearchInk,
+            tint: chatsSearchGlassTint,
+            width: expandedWidth,
+            presentation: .expanded
+        ) {
+            showSearch = true
+        }
+        .frame(maxWidth: chatsContentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .frame(height: chatsSearchH)
+    }
+
+    private var chatsPinnedSearchOverlay: some View {
+        ZStack {
+            if chatSearchPinned {
+                chatsExpandedSearchBar
+                    .transition(
+                        .asymmetric(
+                            insertion: .move(edge: .top)
+                                .combined(with: .opacity),
+                            removal: .opacity
+                        )
+                    )
+            }
+        }
+        .frame(height: chatsSearchH)
+        .allowsHitTesting(chatSearchPinned)
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.36,
+                    dampingFraction: 0.84,
+                    blendDuration: 0.04
+                ),
+            value: chatSearchPinned
+        )
     }
 
     private var chatsHeaderBackdrop: some View {
@@ -5273,6 +5321,10 @@ struct ChatsView: View {
                     onOffsetChange: { y in
                         let next: CGFloat = y > 8 ? 1 : 0
                         if chatTopScrolled != next { chatTopScrolled = next }
+                        let pinned = y > CGFloat(chatsSearchH * 0.88)
+                        if chatSearchPinned != pinned {
+                            chatSearchPinned = pinned
+                        }
                     },
                     onZoneChange: { zone in
                         handleScrollZone(zone)
@@ -5390,8 +5442,15 @@ struct ChatsView: View {
 
                 VStack(spacing: 0) {
                     Color.clear
-                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)
+                        .frame(height: L.safeTop + chatsHeaderH)
                         .allowsHitTesting(false)
+                    if landscape {
+                        Color.clear
+                            .frame(height: chatsSearchH)
+                            .allowsHitTesting(false)
+                    } else {
+                        chatsPinnedSearchOverlay
+                    }
                     if chatFilterVisible {
                         chatFilterBar(unreadCounts: snapshot.unreadCounts)
                             .frame(maxWidth: .infinity)
@@ -5836,11 +5895,11 @@ struct ChatsView: View {
         width: CGFloat
     ) -> some View {
         IOS27ConversationSearchControl(
-            title: Tr("搜索"),
+            title: Tr("搜索会话、联系人与消息"),
             ink: festivalChatsSearchInk,
             tint: chatsSearchGlassTint,
             width: max(120, width - 24),
-            prominent: true
+            presentation: .prominent
         ) {
             showSearch = true
         }

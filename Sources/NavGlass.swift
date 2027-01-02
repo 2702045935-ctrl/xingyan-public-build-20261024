@@ -333,9 +333,60 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
 
 enum IOS27SearchControlMetrics {
     static let compactHeight: CGFloat = 44
+    static let expandedHeight: CGFloat = 48
     static let compactMinWidth: CGFloat = 184
     static let compactMaxWidth: CGFloat = 264
+    static let expandedMinWidth: CGFloat = 280
     static let prominentHeight: CGFloat = 50
+}
+
+enum IOS27SearchPresentation {
+    case compact
+    case expanded
+    case prominent
+
+    var height: CGFloat {
+        switch self {
+        case .compact: return IOS27SearchControlMetrics.compactHeight
+        case .expanded: return IOS27SearchControlMetrics.expandedHeight
+        case .prominent: return IOS27SearchControlMetrics.prominentHeight
+        }
+    }
+
+    var iconSize: CGFloat {
+        switch self {
+        case .compact: return 16.5
+        case .expanded: return 17.5
+        case .prominent: return 18
+        }
+    }
+
+    var textSize: CGFloat {
+        switch self {
+        case .compact: return 15.5
+        case .expanded: return 16.5
+        case .prominent: return 17
+        }
+    }
+
+    var textWeight: Font.Weight {
+        switch self {
+        case .compact: return .regular
+        case .expanded, .prominent: return .medium
+        }
+    }
+
+    var horizontalPadding: CGFloat {
+        switch self {
+        case .compact: return 15
+        case .expanded: return 17
+        case .prominent: return 16
+        }
+    }
+
+    var usesClearGlass: Bool {
+        self == .compact
+    }
 }
 
 struct NativeMediaGlassSurface: View {

@@ -1159,14 +1159,20 @@ struct SearchPage: View {
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(
+                        size: IOS27SearchPresentation.prominent.iconSize,
+                        weight: .semibold
+                    ))
                     .foregroundStyle(C.subLabel)
 
                 TextField(
                     Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具"),
                     text: $q
                 )
-                    .font(pfStyled(size: 16.5, weight: .regular))
+                    .font(pfStyled(
+                        size: IOS27SearchPresentation.prominent.textSize,
+                        weight: .regular
+                    ))
                     .foregroundStyle(C.label)
                     .focused($focused)
                     .submitLabel(.search)
@@ -1185,9 +1191,12 @@ struct SearchPage: View {
                     .accessibilityLabel(Tr("清除"))
                 }
             }
-            .padding(.horizontal, 15)
+            .padding(
+                .horizontal,
+                IOS27SearchPresentation.prominent.horizontalPadding
+            )
             .frame(
-                height: IOS27SearchControlMetrics.prominentHeight
+                height: IOS27SearchPresentation.prominent.height
             )
             .background {
                 NativeMediaGlassSurface(

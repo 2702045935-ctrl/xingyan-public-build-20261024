@@ -108,8 +108,10 @@ require(
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
-    and "IOS27SearchControlMetrics.compactHeight" in CHATS
-    and "IOS27SearchControlMetrics.prominentHeight" in CHATS
+    and "IOS27SearchPresentation" in CHATS
+    and "presentation: .compact" in CHATS
+    and "presentation: .expanded" in CHATS
+    and "presentation: .prominent" in CHATS
     and "RoundedRectangle(cornerRadius: 9, style: .continuous)" not in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
     and "private struct IOS27ConversationSearchControl" in CHATS

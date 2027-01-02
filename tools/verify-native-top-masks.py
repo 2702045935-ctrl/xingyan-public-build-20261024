@@ -160,7 +160,13 @@ require(
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
+    not in CHATS
+    and "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH)"
     in CHATS
+    and "private var chatsExpandedSearchBar: some View" in CHATS
+    and "private var chatsPinnedSearchOverlay: some View" in CHATS
+    and "chatsPinnedSearchOverlay" in CHATS
+    and "chatSearchPinned" in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
     and "chatsSearchBar: some View" in CHATS
     and ".frame(height: chatsSearchH)" in CHATS
@@ -169,8 +175,8 @@ require(
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "the iOS 27 search capsule must sit naturally below the large title "
-    "while the non-deforming blur mask stays mounted",
+    "the compact search must sit below the large title while scrolling "
+    "pins the expanded search below the non-deforming blur mask",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS

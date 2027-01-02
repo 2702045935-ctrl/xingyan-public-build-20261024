@@ -36,33 +36,48 @@ require(
     "IOS27SearchControlMetrics.compactMaxWidth" in search_block
     and "IOS27SearchControlMetrics.compactMinWidth" in search_block
     and "IOS27ConversationSearchControl(" in search_block
-    and "prominent: false" in search_block
+    and "presentation: .compact" in search_block
+    and "private var chatsExpandedSearchBar" in search_block
+    and "presentation: .expanded" in search_block
+    and "private var chatsPinnedSearchOverlay" in search_block
+    and "chatSearchPinned" in search_block
     and "RoundedRectangle(cornerRadius: 9" not in search_block
     and "frame(height: chatsSearchH)" in search_block
     and "IOS27ConversationSearchControl(" in landscape_search
-    and "prominent: true" in landscape_search
+    and "presentation: .prominent" in landscape_search
+    and "presentation: IOS27SearchPresentation" in search_control
     and "NativeMediaGlassSurface(" in search_control
     and "Capsule(style: .continuous)" in search_control
     and "liquid: true" in search_control
-    and "IOS27SearchControlMetrics.prominentHeight" in search_control
-    and "IOS27SearchControlMetrics.compactHeight" in search_control
-    and "size: prominent ? 17 : 16.5" in search_control
-    and "size: prominent ? 16.5 : 15.5" in search_control
+    and "size: presentation.iconSize" in search_control
+    and "size: presentation.textSize" in search_control
+    and "weight: presentation.textWeight" in search_control
+    and "height: presentation.height" in search_control
+    and "clear: presentation.usesClearGlass" in search_control
     and "ChatSearchPressStyle()" in search_control
     and "static let compactHeight: CGFloat = 44" in GLASS
+    and "static let expandedHeight: CGFloat = 48" in GLASS
     and "static let compactMinWidth: CGFloat = 184" in GLASS
     and "static let compactMaxWidth: CGFloat = 264" in GLASS
+    and "static let expandedMinWidth: CGFloat = 280" in GLASS
+    and "enum IOS27SearchPresentation" in GLASS
+    and "case compact" in GLASS
+    and "case expanded" in GLASS
+    and "case prominent" in GLASS
     and "static let prominentHeight: CGFloat = 50" in GLASS,
-    "portrait compact and landscape prominent search must instantiate the "
-    "same iOS 27 liquid-glass control with one capsule, material, tint, "
-    "icon and typography hierarchy",
+    "conversation search must expose three distinct iOS 27 shapes: compact "
+    "header pill, expanded pinned bar after scrolling, and focused/landscape "
+    "prominent glass field",
 )
 search_header = SEARCH[
     SEARCH.index("private var xhsSearchHeader"):
     SEARCH.index("private var searchVoiceDock", SEARCH.index("private var xhsSearchHeader"))
 ]
 require(
-    "IOS27SearchControlMetrics.prominentHeight" in search_header
+    "IOS27SearchPresentation.prominent.iconSize" in search_header
+    and "IOS27SearchPresentation.prominent.textSize" in search_header
+    and "IOS27SearchPresentation.prominent.horizontalPadding" in search_header
+    and "IOS27SearchPresentation.prominent.height" in search_header
     and "NativeMediaGlassSurface(" in search_header
     and "Capsule(style: .continuous)" in search_header
     and "clear: true" in search_header
