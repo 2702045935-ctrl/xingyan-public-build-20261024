@@ -123,7 +123,7 @@ require(
     and "interactive: interactive" in PANELS
     and "adaptiveLight: true" in PANELS
     and "NativeTopBlurMask(" in CHAT
-    and "progress: CGFloat(chatHeaderBlurProgress)" in CHAT
+    and "? 1\n                            : CGFloat(chatHeaderBlurProgress)" in CHAT
     and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "ChatHeaderGlassGroup" not in CHAT

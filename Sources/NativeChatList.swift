@@ -1457,15 +1457,19 @@ where Item.ID: Hashable {
                 cell.contentView.alpha = 1
                 cell.layer.removeAllAnimations()
                 cell.contentView.layer.removeAllAnimations()
+                (cell as? NativeChatRowCell)?.resetRowPresentation()
             }
         }
 
         func tableView(_ tableView: UITableView,
                        didEndDisplaying cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
-            cell.contentView.alpha = 1
-            cell.layer.removeAllAnimations()
-            cell.contentView.layer.removeAllAnimations()
+            UIView.performWithoutAnimation {
+                cell.contentView.alpha = 1
+                cell.layer.removeAllAnimations()
+                cell.contentView.layer.removeAllAnimations()
+                (cell as? NativeChatRowCell)?.resetRowPresentation()
+            }
         }
 
         private func isReorderable(_ id: Item.ID) -> Bool {

@@ -180,7 +180,8 @@ require(
     and "photo.frame = layer.frame" in BUBBLE
     and "backing.layer.shadowPath = UIBezierPath(" in BUBBLE
     and "selectionView.image = selectionImage(" in BUBBLE
-    and "selectionGlowView.layer.shadowOpacity = 0.34" in BUBBLE
+    and "selectionGlowView.layer.shadowOpacity = 0.08" in BUBBLE
+    and "selectionGlowView.frame = contentView.bounds.insetBy(" in BUBBLE
     and "applySelectionVisual(" in BUBBLE
     and "statusLabel.text = model.failed" in BUBBLE
     and "model.deliveryText = mine" in CHAT

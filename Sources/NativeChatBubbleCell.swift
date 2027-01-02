@@ -171,85 +171,33 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             size: CGSize(width: side, height: side),
             format: format
         ).image { context in
-            let rect = CGRect(x: 2, y: 2, width: 22, height: 22)
-            let circle = UIBezierPath(ovalIn: rect)
-            if selected {
-                context.cgContext.saveGState()
-                context.cgContext.setShadow(
-                    offset: CGSize(width: 0, height: 1.6),
-                    blur: 3.2,
-                    color: UIColor(hex: 0x0066E6)
-                        .withAlphaComponent(0.38).cgColor
-                )
-                circle.addClip()
-                let gradient = CGGradient(
-                    colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                    colors: [
-                        UIColor(hex: 0x63D4FF).cgColor,
-                        UIColor(hex: 0x0A84FF).cgColor,
-                        UIColor(hex: 0x0059D8).cgColor
-                    ] as CFArray,
-                    locations: [0, 0.48, 1]
-                )
-                if let gradient {
-                    context.cgContext.drawLinearGradient(
-                        gradient,
-                        start: CGPoint(x: 6, y: 3),
-                        end: CGPoint(x: 20, y: 24),
-                        options: []
+            let configuration = UIImage.SymbolConfiguration(
+                pointSize: 24,
+                weight: .semibold
+            )
+            let symbol = UIImage(
+                systemName: selected
+                    ? "checkmark.circle.fill"
+                    : "circle",
+                withConfiguration: configuration
+            )?.withTintColor(
+                selected
+                    ? .systemBlue
+                    : (dark
+                        ? UIColor.white.withAlphaComponent(0.66)
+                        : UIColor.black.withAlphaComponent(0.28)),
+                renderingMode: .alwaysOriginal
+            )
+            if let symbol {
+                let size = symbol.size
+                symbol.draw(
+                    in: CGRect(
+                        x: (side - size.width) / 2,
+                        y: (side - size.height) / 2,
+                        width: size.width,
+                        height: size.height
                     )
-                }
-                context.cgContext.restoreGState()
-                UIColor.black.withAlphaComponent(0.10).setStroke()
-                circle.lineWidth = 1
-                circle.stroke()
-                let rim = UIBezierPath(
-                    ovalIn: rect.insetBy(dx: 1.7, dy: 1.7)
                 )
-                UIColor.white.withAlphaComponent(0.34).setStroke()
-                rim.lineWidth = 0.8
-                rim.stroke()
-
-                let check = UIBezierPath()
-                check.move(to: CGPoint(x: 8.0, y: 13.4))
-                check.addLine(to: CGPoint(x: 11.4, y: 16.7))
-                check.addLine(to: CGPoint(x: 18.2, y: 9.7))
-                check.lineWidth = 2.5
-                check.lineCapStyle = .round
-                check.lineJoinStyle = .round
-                context.cgContext.saveGState()
-                context.cgContext.setShadow(
-                    offset: CGSize(width: 0, height: 1),
-                    blur: 1.8,
-                    color: UIColor.black.withAlphaComponent(0.24).cgColor
-                )
-                UIColor.white.setStroke()
-                check.stroke()
-                context.cgContext.restoreGState()
-            } else {
-                (dark
-                    ? UIColor.white.withAlphaComponent(0.10)
-                    : UIColor.white.withAlphaComponent(0.72)
-                ).setFill()
-                circle.fill()
-                (dark
-                    ? UIColor.white.withAlphaComponent(0.46)
-                    : UIColor.black.withAlphaComponent(0.24)
-                ).setStroke()
-                circle.lineWidth = 1.35
-                circle.stroke()
-                let rim = UIBezierPath(
-                    arcCenter: CGPoint(x: 13, y: 13),
-                    radius: 9.2,
-                    startAngle: -.pi * 0.84,
-                    endAngle: -.pi * 0.18,
-                    clockwise: true
-                )
-                UIColor.white.withAlphaComponent(dark ? 0.30 : 0.72)
-                    .setStroke()
-                rim.lineWidth = 1.0
-                rim.lineCapStyle = .round
-                rim.stroke()
             }
         }
     }
@@ -302,6 +250,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let selectionGlowView = UIView()
     private let selectionView = UIImageView()
     private let selectionHitView = UIView()
+    private var selectionAnimator: UIViewPropertyAnimator?
     private let replyHint = UIImageView()
     private let reactionBack = UIView()
     private let reactionLobeOuter = CAShapeLayer()
@@ -508,15 +457,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionGlowView.backgroundColor = .clear
         selectionGlowView.alpha = 0
         selectionGlowView.layer.cornerCurve = .continuous
-        selectionGlowView.layer.borderWidth = 1.5
-        selectionGlowView.layer.borderColor = UIColor(
-            hex: 0x0A84FF
-        ).withAlphaComponent(0.78).cgColor
-        selectionGlowView.layer.shadowColor = UIColor(
-            hex: 0x0A84FF
-        ).cgColor
-        selectionGlowView.layer.shadowOpacity = 0.34
-        selectionGlowView.layer.shadowRadius = 11
+        selectionGlowView.layer.borderWidth = 0.5
+        selectionGlowView.layer.borderColor = UIColor.systemBlue
+            .withAlphaComponent(0.20).cgColor
+        selectionGlowView.layer.shadowColor = UIColor.systemBlue.cgColor
+        selectionGlowView.layer.shadowOpacity = 0.08
+        selectionGlowView.layer.shadowRadius = 8
         selectionGlowView.layer.shadowOffset = .zero
         selectionHitView.backgroundColor = .clear
         selectionHitView.isHidden = true
@@ -1529,11 +1475,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionView.image = selectionImage(selected: model.selected)
         selectionView.transform = .identity
         selectionGlowView.transform = .identity
+        selectionGlowView.backgroundColor = dark
+            ? UIColor.systemBlue.withAlphaComponent(0.18)
+            : UIColor.systemBlue.withAlphaComponent(0.10)
+        selectionGlowView.layer.borderColor = dark
+            ? UIColor.white.withAlphaComponent(0.10).cgColor
+            : UIColor.systemBlue.withAlphaComponent(0.18).cgColor
+        selectionGlowView.layer.shadowOpacity = dark ? 0.16 : 0.08
         selectionGlowView.alpha = model.selectionMode && model.selected
             ? 1
             : 0
         let selectionDim: CGFloat = model.selectionMode && !model.selected
-            ? 0.76
+            ? 0.84
             : 1
         bubbleView.alpha = selectionDim
         avatarView.alpha = selectionDim
@@ -2268,25 +2221,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.frame = layout.systemFrame
         bubbleView.frame = layout.bubbleFrame
         selectionView.frame = layout.selectionFrame.insetBy(dx: -1, dy: -1)
-        let selectionFocus = layout.bubbleFrame.width > 1
-            ? layout.bubbleFrame
-            : layout.systemFrame
-        if selectionFocus.width > 1, selectionFocus.height > 1 {
-            selectionGlowView.frame = selectionFocus.insetBy(
-                dx: -3,
-                dy: -3
-            )
-            selectionGlowView.layer.cornerRadius = min(
-                28,
-                selectionGlowView.bounds.height / 2
-            )
-            selectionGlowView.layer.shadowPath = UIBezierPath(
-                roundedRect: selectionGlowView.bounds,
-                cornerRadius: selectionGlowView.layer.cornerRadius
-            ).cgPath
-        } else {
-            selectionGlowView.frame = .zero
-        }
+        selectionGlowView.frame = contentView.bounds.insetBy(
+            dx: 6,
+            dy: 4
+        )
+        selectionGlowView.layer.cornerRadius = 18
+        selectionGlowView.layer.shadowPath = UIBezierPath(
+            roundedRect: selectionGlowView.bounds,
+            cornerRadius: selectionGlowView.layer.cornerRadius
+        ).cgPath
         selectionHitView.frame = contentView.bounds
         let hintSide: CGFloat = 22
         replyHint.frame = CGRect(
@@ -4386,8 +4329,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         animated: Bool
     ) {
         let inSelectionMode = model?.selectionMode == true
-        let dimmed: CGFloat = inSelectionMode && !selected ? 0.76 : 1
+        let dimmed: CGFloat = inSelectionMode && !selected ? 0.84 : 1
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        selectionAnimator?.stopAnimation(true)
+        selectionAnimator = nil
         selectionView.layer.removeAllAnimations()
         selectionGlowView.layer.removeAllAnimations()
         let apply = {
@@ -4414,21 +4359,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             scaleX: selected ? 0.74 : 0.88,
             y: selected ? 0.74 : 0.88
         )
-        selectionGlowView.transform = CGAffineTransform(
-            scaleX: selected ? 0.94 : 1,
-            y: selected ? 0.94 : 1
+        let timing = UISpringTimingParameters(
+            dampingRatio: selected ? 0.74 : 0.86,
+            initialVelocity: CGVector(
+                dx: 0,
+                dy: selected ? 0.28 : 0.12
+            )
         )
-        UIView.animate(
-            withDuration: 0.34,
-            delay: 0,
-            usingSpringWithDamping: 0.62,
-            initialSpringVelocity: 0.46,
-            options: [
-                .allowUserInteraction,
-                .beginFromCurrentState
-            ],
-            animations: apply
+        let animator = UIViewPropertyAnimator(
+            duration: selected ? 0.36 : 0.28,
+            timingParameters: timing
         )
+        animator.addAnimations(apply)
+        animator.addCompletion { [weak self] _ in
+            self?.selectionAnimator = nil
+        }
+        selectionAnimator = animator
+        animator.startAnimation()
     }
 
     @objc private func handleTap() {

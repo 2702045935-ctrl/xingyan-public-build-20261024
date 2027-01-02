@@ -481,14 +481,12 @@ require(
     "if L.width > L.height {\n"
         "            return AnyView(landscapeMessagesChatHeader)" in CHAT
     and "private var landscapeMessagesChatHeader: some View" in CHAT
-    and "NativeGlassActionButton(" in CHAT[
+    and "messagesBackUnreadControl(action: back)" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
-    and "NativeMediaGlassSurface(" in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
+    and "NativeMediaGlassSurface(" in CHAT
+    and "InteractiveNativeGlassBackUnread" not in CHAT
     and "interactive: true" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
@@ -513,8 +511,11 @@ require(
     ]
     and "if L.width <= L.height {\n"
         "                    NativeTopBlurMask(\n"
-        "                        active: chatHeaderBlurProgress > 0.001,\n"
-        "                        progress: CGFloat(chatHeaderBlurProgress),\n"
+        "                        active: selectMode\n"
+        "                            || chatHeaderBlurProgress > 0.001,\n"
+        "                        progress: selectMode\n"
+        "                            ? 1\n"
+        "                            : CGFloat(chatHeaderBlurProgress),\n"
         "                        sameBaseVeil: false\n"
         "                    )" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "

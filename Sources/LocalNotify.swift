@@ -76,6 +76,8 @@ enum LocalNotify {
                          count: Int = 1,
                          isGroup: Bool = false,
                          sender: String = "",
+                         notificationIdentifier: String = "",
+                         notificationKind: String = "",
                          systemNotification: Bool = true) -> Bool {
         guard settings.on else { return false }
         guard !mutedNow() else { return false }
@@ -110,8 +112,16 @@ enum LocalNotify {
         c.summaryArgument = sender.isEmpty ? title : sender
         c.summaryArgumentCount = mergedCount
 
+        var userInfo: [AnyHashable: Any] = [:]
         if !chatId.isEmpty {
-            c.userInfo = ["chatId": chatId, "messageId": msgId]
+            userInfo["chatId"] = chatId
+            userInfo["messageId"] = msgId
+        }
+        if !notificationKind.isEmpty {
+            userInfo["kind"] = notificationKind
+        }
+        if !userInfo.isEmpty {
+            c.userInfo = userInfo
         }
 
         if !chatId.isEmpty { c.threadIdentifier = chatId }
@@ -120,7 +130,8 @@ enum LocalNotify {
         // The sound still plays, but repeated messages stop presenting a
         // banner. Keep the thread grouped by chat while every message gets its
         // own request identity.
-        if !msgId.isEmpty { id = "msg-" + msgId }
+        if !notificationIdentifier.isEmpty { id = notificationIdentifier }
+        else if !msgId.isEmpty { id = "msg-" + msgId }
         else { id = "msg-" + UUID().uuidString }
         let req = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
@@ -141,26 +152,62 @@ enum LocalNotify {
     }
 
     private static var lastNotified: [String: String] = [:]
+    private static var lastNotifiedAt: [String: String] = [:]
     private static var lastNotifiedLoaded = false
+    private static let notifyLock = NSLock()
 
-    private static func loadLastNotified() {
+    private static func loadLastNotifiedLocked() {
         guard !lastNotifiedLoaded else { return }
         lastNotifiedLoaded = true
         if let d = UserDefaults.standard.dictionary(forKey: "chris.lastNotified") as? [String: String] {
             lastNotified = d
         }
+        if let d = UserDefaults.standard.dictionary(forKey: "chris.lastNotifiedAt") as? [String: String] {
+            lastNotifiedAt = d
+        }
     }
 
-    private static func saveLastNotified() {
+    private static func saveLastNotifiedLocked() {
         UserDefaults.standard.set(lastNotified, forKey: "chris.lastNotified")
+        UserDefaults.standard.set(lastNotifiedAt, forKey: "chris.lastNotifiedAt")
     }
 
     static func shouldNotify(chatId: String, msgId: String, at: String?) -> Bool {
-        loadLastNotified()
-        guard !chatId.isEmpty else { return true }
-        if !msgId.isEmpty, lastNotified[chatId] == msgId { return false }
+        shouldNotify(streamKey: chatId, eventId: msgId, at: at)
+    }
+
+    static func shouldNotifyMoment(noticeId: String, at: String?) -> Bool {
+        guard !noticeId.isEmpty else { return false }
+        return shouldNotify(
+            streamKey: "moment:" + noticeId,
+            eventId: noticeId,
+            at: at
+        )
+    }
+
+    private static func shouldNotify(streamKey: String,
+                                     eventId: String,
+                                     at: String?) -> Bool {
+        guard !streamKey.isEmpty else { return true }
+        notifyLock.lock()
+        defer { notifyLock.unlock() }
+        loadLastNotifiedLocked()
+        if !eventId.isEmpty, lastNotified[streamKey] == eventId { return false }
         if let d = TimeFmt.date(at), Date().timeIntervalSince(d) > 120 { return false }
-        if !msgId.isEmpty { lastNotified[chatId] = msgId; saveLastNotified() }
+        if let at, !at.isEmpty,
+           let incoming = TimeFmt.date(at),
+           let previousRaw = lastNotifiedAt[streamKey],
+           let previous = TimeFmt.date(previousRaw),
+           incoming < previous {
+            return false
+        }
+        if !eventId.isEmpty {
+            lastNotified[streamKey] = eventId
+            if let at, !at.isEmpty {
+                lastNotifiedAt[streamKey] = at
+            }
+            saveLastNotifiedLocked()
+        }
         return true
     }
 
@@ -173,8 +220,24 @@ enum LocalNotify {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
             }
         }
-        loadLastNotified()
+        notifyLock.lock()
+        defer { notifyLock.unlock() }
+        loadLastNotifiedLocked()
         lastNotified[chatId] = nil
-        saveLastNotified()
+        lastNotifiedAt[chatId] = nil
+        saveLastNotifiedLocked()
+    }
+
+    static func clearMomentNotices() {
+        UNUserNotificationCenter.current().getDeliveredNotifications { list in
+            let ids = list.filter {
+                ($0.request.content.userInfo["kind"] as? String) == "moment"
+                    || $0.request.identifier.hasPrefix("moment-")
+            }.map(\.request.identifier)
+            if !ids.isEmpty {
+                UNUserNotificationCenter.current()
+                    .removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        }
     }
 }

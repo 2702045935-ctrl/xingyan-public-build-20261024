@@ -229,8 +229,11 @@ require(
 )
 require(
     "NativeTopBlurMask(\n"
-    "                        active: chatHeaderBlurProgress > 0.001,\n"
-    "                        progress: CGFloat(chatHeaderBlurProgress),\n"
+    "                        active: selectMode\n"
+    "                            || chatHeaderBlurProgress > 0.001,\n"
+    "                        progress: selectMode\n"
+    "                            ? 1\n"
+    "                            : CGFloat(chatHeaderBlurProgress),\n"
     "                        sameBaseVeil: false\n"
     "                    )" in CHAT
     and "tintView.alpha = nextProgress" in NAV

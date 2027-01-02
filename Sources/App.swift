@@ -63,6 +63,7 @@ final class AppState: ObservableObject {
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
     private var chatSnapshotGeneration = 0
+    private var dotRefreshGeneration: UInt64 = 0
     private var relationshipEdges: [String: RelationshipEdge] = [:]
     private var relationshipStateOwner = ""
     private var relationshipSyncTask: Task<Void, Never>?
@@ -721,6 +722,8 @@ final class AppState: ObservableObject {
     private func beginAccountTransition() {
         accountEpoch += 1
         MusicPlayer.shared.resetForAccountChange()
+        dotRefreshGeneration &+= 1
+        NotificationRouteQueue.shared.clear()
         chatHydrationDeadlineTask?.cancel()
         chatHydrationDeadlineTask = nil
         chatHydrationPhase = .idle
@@ -970,7 +973,13 @@ final class AppState: ObservableObject {
                 snapshot: ev.momentNoticeItems,
                 unread: ev.momentNoticeUnread
             )
-            if let nt = ev.momentNotice {
+            if let nt = ev.momentNotice,
+               nt.deleted != true,
+               (nt.state == "unread" || nt.state == nil),
+               LocalNotify.shouldNotifyMoment(
+                   noticeId: nt.id,
+                   at: nt.at
+               ) {
                 let who = nt.name ?? "有人"
                 let what: String
                 switch nt.kind ?? "" {
@@ -978,7 +987,13 @@ final class AppState: ObservableObject {
                 case "reply": what = "回复了你"
                 default: what = "评论了你的朋友圈"
                 }
-                LocalNotify.incoming(title: Tr("生活圈"), body: who + what, badge: unreadForIcon)
+                LocalNotify.incoming(
+                    title: Tr("生活圈"),
+                    body: who + what,
+                    badge: unreadForIcon,
+                    notificationIdentifier: "moment-" + nt.id,
+                    notificationKind: "moment"
+                )
             }
         case "relationship":
             if let edge = ev.relationshipEdge, applyRelationshipEdge(edge) {
@@ -1785,8 +1800,11 @@ final class AppState: ObservableObject {
     }
     func refreshDotCounts() async {
         let epoch = accountEpoch
+        dotRefreshGeneration &+= 1
+        let generation = dotRefreshGeneration
         guard isCurrentAccount(epoch), let d = await API.shared.badgeCounts() else { return }
-        guard isCurrentAccount(epoch) else { return }
+        guard isCurrentAccount(epoch),
+              generation == dotRefreshGeneration else { return }
         let previousById = Dictionary(
             chats.map { ($0.id, $0) },
             uniquingKeysWith: { _, latest in latest }
@@ -1836,6 +1854,8 @@ final class AppState: ObservableObject {
             if !AppState.sameChats(chats, merged) {
                 chats = merged
             }
+            authoritativeUnreadTotal = d.unreadTotal
+            syncIconBadge()
             for row in merged where serverRows[row.id] != nil {
                 reconcileIncomingNotification(
                     previous: previousById[row.id],
@@ -1843,6 +1863,7 @@ final class AppState: ObservableObject {
                     allowNewChat: true
                 )
             }
+            return
         }
         authoritativeUnreadTotal = d.unreadTotal
         syncIconBadge()
@@ -2696,6 +2717,7 @@ final class AppState: ObservableObject {
 
     func markChatReadLocally(_ chatId: String) {
         invalidateChatSnapshots()
+        LocalNotify.clearChat(chatId)
         optimisticChats[chatId] = nil
         optimisticAt[chatId] = nil
         locallyReadAt[chatId] = Date()
@@ -4363,6 +4385,7 @@ final class AppState: ObservableObject {
     func clearMomentNoticeUnread() {
         momentNoticeRevision &+= 1
         momentNoticeUnread = 0
+        LocalNotify.clearMomentNotices()
         momentNoticeLocallySeenIds.formUnion(
             momentNotices.map(\.id)
         )

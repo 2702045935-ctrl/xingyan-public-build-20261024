@@ -150,6 +150,49 @@ final class HomeShortcutCenter {
     }
 }
 
+/// Keeps notification taps alive until the root navigation shell is mounted.
+/// NotificationCenter delivery is synchronous, so a cold-launch response can
+/// otherwise arrive before MainTabView begins observing it and be dropped.
+final class NotificationRouteQueue {
+    static let shared = NotificationRouteQueue()
+
+    private let lock = NSLock()
+    private var pendingChatId: String?
+    private var queuedAt = Date.distantPast
+
+    private init() {}
+
+    func enqueueChat(_ chatId: String) {
+        let clean = chatId.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !clean.isEmpty else { return }
+        lock.lock()
+        pendingChatId = clean
+        queuedAt = Date()
+        lock.unlock()
+    }
+
+    func takeChat() -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let pendingChatId else { return nil }
+        if Date().timeIntervalSince(queuedAt) > 300 {
+            self.pendingChatId = nil
+            return nil
+        }
+        self.pendingChatId = nil
+        return pendingChatId
+    }
+
+    func clear() {
+        lock.lock()
+        pendingChatId = nil
+        queuedAt = .distantPast
+        lock.unlock()
+    }
+}
+
 final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let shared = PushCenter()
 
@@ -449,6 +492,7 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
             NotificationCenter.default.post(name: .chrisOpenPair, object: nil, userInfo: ["code": code])
         }
         if let chatId = info["chatId"] as? String, !chatId.isEmpty {
+            NotificationRouteQueue.shared.enqueueChat(chatId)
             NotificationCenter.default.post(name: .chrisOpenChat, object: nil, userInfo: ["chatId": chatId])
         }
         completionHandler()

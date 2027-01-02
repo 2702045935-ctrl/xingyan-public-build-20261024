@@ -65,8 +65,11 @@ require(
     and ".background {\n"
         "                if L.width <= L.height {\n"
         "                    NativeTopBlurMask(\n"
-        "                        active: chatHeaderBlurProgress > 0.001,\n"
-        "                        progress: CGFloat(chatHeaderBlurProgress),\n"
+        "                        active: selectMode\n"
+        "                            || chatHeaderBlurProgress > 0.001,\n"
+        "                        progress: selectMode\n"
+        "                            ? 1\n"
+        "                            : CGFloat(chatHeaderBlurProgress),\n"
         "                        sameBaseVeil: false\n"
         "                    )\n"
         "                        .ignoresSafeArea(edges: .top)\n"
@@ -111,7 +114,7 @@ header = CHAT.split("private var messagesChatHeader: some View", 1)[1].split(
 require(
     "return ZStack(alignment: .top)" in header
     and "messagesChatAvatar" in header
-    and "if let badge = leftUnreadBadge" in header
+    and "messagesBackUnreadControl(action: back)" in header
     and "adaptiveTopAccent" in header
     and "ChatChromeMetrics.messagesHeaderMinHeight" in header
     and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
@@ -132,8 +135,7 @@ require(
     and "ChatHeaderGlassGroup" not in header
     and "ChatHeaderNavigationLayout" not in CHAT
     and "HStack(spacing: 0)" in header
-    and "Spacer(minLength: 0)" in header
-    and "leftUnreadBadge" in header,
+    and "Spacer(minLength: 0)" in header,
     "the native iOS 27 Messages header must use monochrome glass back/video "
     "controls and one centered 48pt portrait above a separate interactive glass "
     "name capsule with 15pt name and typing state",
@@ -142,22 +144,24 @@ require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
     "chat chrome contrast regression must run in the iOS gate",
 )
-unread = CHAT.split("private var leftUnreadBadge: AnyView?", 1)[1].split(
+unread = CHAT.split("private func messagesBackUnreadControl(", 1)[1].split(
     "private func showTime(",
     1,
 )[0]
 require(
-    "let badgeInk: Color = scheme == .dark ? .black : .white" in unread
-    and "Color.white.opacity(0.94)" in unread
-    and "Color.black.opacity(0.94)" in unread
-    and ".foregroundStyle(badgeInk)" in unread
-    and "in: Capsule()" in unread
-    and "ChatHeaderButtonStyle(ink: badgeInk)" in unread
+    "HStack(spacing: 0)" in unread
+    and "Image(systemName: \"chevron.left\")" in unread
+    and "Text(UnreadBadgeText.value(count))" in unread
+    and "messagesIdentityGlass(" in unread
+    and "Capsule(style: .continuous)" in unread
+    and ".contentTransition(.numericText())" in unread
+    and "ChatHeaderButtonStyle(ink: adaptiveTopInk)" in unread
     and "clearVisibleUnreadProgress()" in unread
-    and "scrollTick += 1" in unread,
-    "the unread-message control beside chat back must stay a black capsule "
-    "in light mode and a white capsule in dark mode while preserving its "
-    "real jump-to-unread behavior",
+    and "scrollTick += 1" in unread
+    and "value: count" in unread,
+    "chat back and unread count must share one adaptive Messages glass "
+    "capsule with a numeric spring transition while preserving both the "
+    "back action and real jump-to-unread behavior",
 )
 require(
     "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT

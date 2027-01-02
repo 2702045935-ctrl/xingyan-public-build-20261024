@@ -47,10 +47,54 @@ require(
 )
 require(
     "collapse: String(message.id || chat.id).slice(0, 64)" in SERVER
-    and 'if !msgId.isEmpty { id = "msg-" + msgId }' in LOCAL
+    and 'else if !msgId.isEmpty { id = "msg-" + msgId }' in LOCAL
     and 'else { id = "msg-" + UUID().uuidString }' in LOCAL
     and 'if !chatId.isEmpty { c.threadIdentifier = chatId }' in LOCAL,
     "each message needs a unique banner identity while staying grouped by chat",
+)
+require(
+    "private static let notifyLock = NSLock()" in LOCAL
+    and "private static var lastNotifiedAt: [String: String]" in LOCAL
+    and "incoming < previous" in LOCAL
+    and "static func shouldNotifyMoment(" in LOCAL
+    and "notificationIdentifier: String = \"\"" in LOCAL
+    and "static func clearMomentNotices()" in LOCAL
+    and "LocalNotify.shouldNotifyMoment(" in APP
+    and "notificationIdentifier: \"moment-\" + nt.id" in APP
+    and "LocalNotify.clearMomentNotices()" in APP
+    and "LocalNotify.clearChat(chatId)" in APP,
+    "local notification identity, recency and moment deduplication must be "
+    "serialized so reconnect replays cannot emit duplicate or old banners",
+)
+require(
+    "final class NotificationRouteQueue" in PUSH
+    and "func enqueueChat(_ chatId: String)" in PUSH
+    and "func takeChat() -> String?" in PUSH
+    and "NotificationRouteQueue.shared.enqueueChat(chatId)" in PUSH
+    and "NotificationRouteQueue.shared.enqueueChat(chatId)" in (
+        ROOT / "Sources" / "MainTab.swift"
+    ).read_text(encoding="utf-8")
+    and "private func routePendingNotificationChat()" in (
+        ROOT / "Sources" / "MainTab.swift"
+    ).read_text(encoding="utf-8")
+    and "routePendingNotificationChat()" in (
+        ROOT / "Sources" / "MainTab.swift"
+    ).read_text(encoding="utf-8"),
+    "notification taps must survive cold-launch observer timing and route "
+    "exactly once through the native floating chat entry",
+)
+require(
+    "private var dotRefreshGeneration: UInt64 = 0" in APP
+    and "let generation = dotRefreshGeneration" in APP
+    and "generation == dotRefreshGeneration else { return }" in APP
+    and APP.index(
+        "authoritativeUnreadTotal = d.unreadTotal\n            syncIconBadge()"
+    ) < APP.index(
+        "for row in merged where serverRows[row.id] != nil",
+        APP.index("func refreshDotCounts()")
+    ),
+    "overlapping badge polls must not regress state, and notification badges "
+    "must observe the authoritative total before posting",
 )
 require(
     "if (deviceId) exist.deviceId = deviceId" in SERVER

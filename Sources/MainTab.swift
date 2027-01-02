@@ -595,20 +595,8 @@ struct MainTabView: View {
         navigationShell
             .onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat)) { note in
             guard let chatId = note.userInfo?["chatId"] as? String, !chatId.isEmpty else { return }
-            CrashCatcher.note("推送", "点通知 chatId=" + chatId)
-            Task { @MainActor in
-                for _ in 0..<40 {
-                    if UIApplication.shared.applicationState == .active { break }
-                    try? await Task.sleep(nanoseconds: 200_000_000)
-                }
-                if app.openChatFromNotification(chatId: chatId) { return }
-                await app.loadChats()
-                CrashCatcher.note("推送", "会话已加载 " + String(app.chats.count) + " 个")
-                if !app.openChatFromNotification(chatId: chatId) {
-                    selectTab(0)
-                    app.pendingPushChatId = chatId
-                }
-            }
+            NotificationRouteQueue.shared.enqueueChat(chatId)
+            routePendingNotificationChat()
         }
             .onChange(of: app.wantChatsTab) { value in
                 if value {
@@ -691,6 +679,28 @@ struct MainTabView: View {
         )
     }
 
+    private func routePendingNotificationChat() {
+        guard let chatId = NotificationRouteQueue.shared.takeChat()
+        else { return }
+        CrashCatcher.note("推送", "点通知 chatId=" + chatId)
+        Task { @MainActor in
+            for _ in 0..<40 {
+                if UIApplication.shared.applicationState == .active { break }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
+            if app.openChatFromNotification(chatId: chatId) { return }
+            await app.loadChats()
+            CrashCatcher.note(
+                "推送",
+                "会话已加载 " + String(app.chats.count) + " 个"
+            )
+            if !app.openChatFromNotification(chatId: chatId) {
+                selectTab(0)
+                app.pendingPushChatId = chatId
+            }
+        }
+    }
+
     private func handleHomeShortcut(_ action: HomeShortcutAction) {
         showUnreadAggregate = false
         shortcutScannerPresented = false
@@ -765,6 +775,7 @@ struct MainTabView: View {
             eventShell
                 .onAppear {
                     synchronizeRootViewport(proxy.size)
+                    routePendingNotificationChat()
                 }
                 .onChange(of: proxy.size) { size in
                     synchronizeRootViewport(size)

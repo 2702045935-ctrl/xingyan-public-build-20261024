@@ -288,7 +288,7 @@ require(
     "ChatUnreadRollingBadge" not in CHAT
     and ".contentTransition(.numericText" not in CHAT
     and 'if !atBottomNow, !initialOpenSettling' in CHAT
-    and "\\(unreadHere) 条新消息" in CHAT
+    and "UnreadBadgeText.value(chatUnreadJumpCount)" in CHAT
     and "Capsule().fill(.regularMaterial)" in CHAT,
     "the jump control must keep the cheaper text capsule without rolling-number animations",
 )

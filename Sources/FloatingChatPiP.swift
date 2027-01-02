@@ -263,7 +263,10 @@ struct FloatingChatPiP: View {
             ChatDetailView(
                 chat: chat,
                 initialMessages: app.prefetched[chat.id] ?? [],
-                onFloatingBack: { app.closeFloatingChat() }
+                onFloatingBack: { app.closeFloatingChat() },
+                initialUnreadCount: app.chats.first {
+                    $0.id == chat.id
+                }?.unreadCount ?? chat.unreadCount
             )
             .environmentObject(app)
             .preferredColorScheme(app.preferredScheme)

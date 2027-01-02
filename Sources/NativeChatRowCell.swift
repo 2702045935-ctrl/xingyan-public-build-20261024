@@ -320,6 +320,7 @@ final class NativeChatRowCell: UITableViewCell {
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
+    private let highlightBackdrop = UIView()
     private let selectionBackdrop = UIView()
     private let selectionGradient = CAGradientLayer()
     private let avatarView = NativeChatAvatarView()
@@ -395,20 +396,40 @@ final class NativeChatRowCell: UITableViewCell {
 
     override func setHighlighted(_ highlighted: Bool, animated: Bool) {
         super.setHighlighted(highlighted, animated: animated)
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let pressed = highlighted && !reduceMotion
-        UIView.animate(
-            withDuration: pressed ? 0.07 : 0.22,
-            delay: 0,
-            usingSpringWithDamping: pressed ? 0.78 : 0.86,
-            initialSpringVelocity: 0,
-            options: [.allowUserInteraction, .beginFromCurrentState]
-        ) {
-            self.foreground.transform = pressed
-                ? CGAffineTransform(scaleX: 0.992, y: 0.992)
-                : .identity
-            self.foreground.alpha = pressed ? 0.93 : 1
+        let active = highlighted && !UIAccessibility.isReduceMotionEnabled
+        if UIAccessibility.isReduceMotionEnabled {
+            highlightBackdrop.layer.removeAllAnimations()
+            highlightBackdrop.alpha = active ? 1 : 0
+            return
         }
+        UIView.animate(
+            withDuration: active ? 0.08 : 0.16,
+            delay: 0,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState,
+                .curveEaseOut
+            ]
+        ) {
+            self.highlightBackdrop.alpha = active ? 1 : 0
+        }
+    }
+
+    /// Keeps the Messages scroll plane rigid. UIKit may keep a highlighted
+    /// row alive while it leaves the viewport and later reuses it; every
+    /// lifecycle transition clears row-level transforms before the next frame.
+    func resetRowPresentation() {
+        transform = .identity
+        contentView.transform = .identity
+        foreground.transform = .identity
+        foreground.alpha = 1
+        highlightBackdrop.layer.removeAllAnimations()
+        highlightBackdrop.alpha = 0
+        selectionBackdrop.transform = .identity
+        selectionBackdrop.layer.removeAllAnimations()
+        layer.removeAllAnimations()
+        contentView.layer.removeAllAnimations()
+        foreground.layer.removeAllAnimations()
     }
 
     required init?(coder: NSCoder) {
@@ -417,14 +438,7 @@ final class NativeChatRowCell: UITableViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        transform = .identity
-        contentView.transform = .identity
-        foreground.transform = .identity
-        foreground.alpha = 1
-        layer.removeAllAnimations()
-        contentView.layer.removeAllAnimations()
-        foreground.layer.removeAllAnimations()
-        selectionBackdrop.layer.removeAllAnimations()
+        resetRowPresentation()
         selectionBackdrop.isHidden = true
         selectionBackdrop.alpha = 0
         configuration = nil
@@ -471,6 +485,9 @@ final class NativeChatRowCell: UITableViewCell {
         self.configuration = configuration
         backgroundColor = configuration.rowBackground
         foreground.backgroundColor = configuration.rowBackground
+        highlightBackdrop.backgroundColor = configuration.isLight
+            ? UIColor.black.withAlphaComponent(0.035)
+            : UIColor.white.withAlphaComponent(0.055)
         let opaque = configuration.rowBackground.cgColor.alpha >= 0.999
         isOpaque = opaque
         foreground.isOpaque = opaque
@@ -921,6 +938,10 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = true
         contentView.isUserInteractionEnabled = false
         contentView.addSubview(foreground)
+        highlightBackdrop.alpha = 0
+        highlightBackdrop.isUserInteractionEnabled = false
+        highlightBackdrop.backgroundColor = .clear
+        foreground.addSubview(highlightBackdrop)
         selectionBackdrop.isHidden = true
         selectionBackdrop.alpha = 0
         selectionBackdrop.isUserInteractionEnabled = false
@@ -958,6 +979,7 @@ final class NativeChatRowCell: UITableViewCell {
 
         [
             foreground,
+            highlightBackdrop,
             selectionBackdrop,
             avatarView,
             titleRow,
@@ -1070,6 +1092,19 @@ final class NativeChatRowCell: UITableViewCell {
             foreground.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             foreground.topAnchor.constraint(equalTo: contentView.topAnchor),
             foreground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+
+            highlightBackdrop.leadingAnchor.constraint(
+                equalTo: foreground.leadingAnchor
+            ),
+            highlightBackdrop.trailingAnchor.constraint(
+                equalTo: foreground.trailingAnchor
+            ),
+            highlightBackdrop.topAnchor.constraint(
+                equalTo: foreground.topAnchor
+            ),
+            highlightBackdrop.bottomAnchor.constraint(
+                equalTo: foreground.bottomAnchor
+            ),
 
             selectionBackdrop.leadingAnchor.constraint(
                 equalTo: foreground.leadingAnchor,

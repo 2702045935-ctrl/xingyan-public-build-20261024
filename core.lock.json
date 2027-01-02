@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 311910,
-      "sha256": "6a046eb96f4446961af8875e2d0906b6abdcd10e2135eec92f1cb0b595cb827b"
+      "size": 312762,
+      "sha256": "f13802f12bef7503aacde18b08581c8a829a486986933da00692b1e09699e835"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -63,8 +63,8 @@
     },
     {
       "path": "Sources/PushCenter.swift",
-      "size": 16699,
-      "sha256": "4ab1ebcea0ebacf47d1ccba05250fbc9840b5fb64041237ddae2884e6d3ed5e2"
+      "size": 17967,
+      "sha256": "736e52b36460ec4aaf78bb3295dd04d83b07a02c38d459dad7742f5b966ac51d"
     },
     {
       "path": "Sources/GroupInfoView.swift",
@@ -123,8 +123,8 @@
     },
     {
       "path": "Sources/ChatUnreadKernel.swift",
-      "size": 3063,
-      "sha256": "59f66a96f27e668309b78e5c449d6c3ae4fc3d1afddb4468f366ebe91b127005"
+      "size": 5152,
+      "sha256": "1e047316a96d05c96cd11a50aac54ad63940ab5ade196b3ec307c9cb8b4bad3e"
     }
   ]
 }

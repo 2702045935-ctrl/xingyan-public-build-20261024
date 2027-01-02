@@ -113,7 +113,10 @@ struct DeferredChatView: View {
                 initialMessages: app.prefetched[chat.id] ?? [],
                 containedInLandscapePane: containedInLandscapePane,
                 landscapePresentationRouter: landscapePresentationRouter,
-                onFloatingBack: onExit
+                onFloatingBack: onExit,
+                initialUnreadCount: app.chats.first {
+                    $0.id == chat.id
+                }?.unreadCount ?? chat.unreadCount
             )
 
             if burnFX.firing {

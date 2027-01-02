@@ -53,11 +53,36 @@ require(
     and "private func applySelectionVisual(" in CELL
     and "selectionView.image = selectionImage(" in CELL
     and "bubbleView.alpha = dimmed" in CELL
+    and "UIViewPropertyAnimator(" in CELL
+    and "UISpringTimingParameters(" in CELL
+    and "selectionGlowView.frame = contentView.bounds.insetBy(" in CELL
+    and "UIColor.systemBlue.withAlphaComponent(0.10)" in CELL
+    and 'systemName: selected ? "checkmark.circle.fill"' in CELL.replace(
+        "\n                    ? \"checkmark.circle.fill\"",
+        " ? \"checkmark.circle.fill\""
+    )
     and "private let countBadge = UIView()" in MENU
+    and "UIViewPropertyAnimator(" in MENU
+    and "UISpringTimingParameters(" in MENU
     and "countLabel.text = count > 99 ? \"99+\"" in MENU
     and 'Text(Tr("已选择"))' in CHAT,
-    "multi-select must present a native selection halo, focus dimming, "
-    "spring glyph feedback and a live glass count bar",
+    "multi-select must present an iOS 27 native row wash, native SF Symbol "
+    "selection checks, focus dimming, interruptible spring feedback and a "
+    "live glass count bar",
+)
+require(
+    "private var messagesSelectionHeader: some View" in CHAT
+    and 'Tr("取消全选")' in CHAT
+    and 'Tr("全选")' in CHAT
+    and "private func toggleSelectAllMessages()" in CHAT
+    and "private func selectionHeaderButton(" in CHAT
+    and ".contentTransition(.numericText())" in CHAT
+    and ".contentTransition(.symbolEffect(.replace))" in CHAT
+    and "value: selectMode" in CHAT
+    and ".transition(\n                                .asymmetric(" in CHAT,
+    "the long-press multi-select page must use a dedicated iOS 27 glass "
+    "selection header, live numeric count, select-all control and spring "
+    "bar presentation instead of the normal chat navigation bar",
 )
 require(
     'selected.contains(message.id) ? "selected" : ""' not in CHAT

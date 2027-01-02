@@ -41,8 +41,13 @@ require(
     "the message scroll edge must retain one shared system frost implementation",
 )
 require(
-    "titleOutline: adaptiveTopOutline.opacity(0.55)" in DETAIL,
-    "selection-mode title must retain a readable outline",
+    "private var messagesSelectionHeader: some View" in DETAIL
+    and "selectionHeaderButton(" in DETAIL
+    and "messagesIdentityGlass(" in DETAIL
+    and "foregroundStyle(adaptiveTopInk)" in DETAIL
+    and "NativeMediaGlassSurface(" in DETAIL,
+    "selection-mode controls must stay readable through native adaptive "
+    "liquid-glass buttons and a centered glass count capsule",
 )
 
 print("chat-top-contrast: passed")

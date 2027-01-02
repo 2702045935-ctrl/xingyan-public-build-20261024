@@ -86,15 +86,32 @@ require(
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 LIST = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
+KERNEL = (ROOT / "Sources" / "ChatUnreadKernel.swift").read_text(encoding="utf-8")
 require(
-    "let incomingMessage = message.senderId != myId" in CHAT
+    "struct ChatUnreadPresentation: Equatable" in KERNEL
+    and "mutating func receive(" in KERNEL
+    and "mutating func consume(" in KERNEL
+    and "mutating func markRead()" in KERNEL
+    and "guard hasUserScrolled else { return }" in KERNEL
+    and "let incomingMessage = message.senderId != myId" in CHAT
     and "if incomingMessage && !atBottomNow" in CHAT
-    and "unreadHere += 1" in CHAT
-    and "_unreadHere = State(initialValue: max(0, chat.unreadCount))" in CHAT
-    and "unreadHere = max(unreadHere, chat.unreadCount)" in CHAT
+    and "unreadPresentation.receive(" in CHAT
+    and "let entryUnread = max(0, initialUnreadCount ?? chat.unreadCount)" in CHAT
+    and "initialUnreadCount: Int? = nil" in CHAT
+    and "ChatUnreadPresentation(" in CHAT
+    and "_unreadPresentation = State(" in CHAT
+    and "@State private var unreadPresentation = ChatUnreadPresentation()" in CHAT
+    and "unreadPresentation.raiseTo(" in CHAT
+    and "unreadPresentation.markRead()" in CHAT
     and "else if incomingMessage" in CHAT
     and "private func markConversationReadSoon() {\n        guard atBottomNow else { return }"
     in CHAT
+    and "let count = unreadPresentation.count" in CHAT
+    and "private var chatUnreadJumpCount: Int {\n"
+        "        unreadPresentation.count" in CHAT
+    and "unreadHere" not in CHAT
+    and "unreadMessageIds" not in CHAT
+    and "userScrolledSinceEntry" not in CHAT
     and "await app.loadChats()" not in CHAT[
         CHAT.index("private func markConversationReadSoon()"):
         CHAT.index(
@@ -104,22 +121,24 @@ require(
     ]
     and "visibleTopItemID" not in CHAT
     and "visibleBottomItemID" not in CHAT,
-    "the back control must preserve the entry snapshot and accumulate newer "
-    "unread messages without invalidating the whole chat view on every "
-    "visible-range callback or reloading the entire conversation list",
+    "the back count and right-side unread capsule must consume one native "
+    "ChatUnreadPresentation state machine for entry snapshot, live arrival "
+    "deduplication and reading progress without invalidating the message list",
 )
 require(
     "private var messagesChatHeader: some View" in CHAT
-    and "if let badge = leftUnreadBadge" in CHAT
-    and "NativeGlassActionButton(" in CHAT
-    and 'symbol: "chevron.left"' in CHAT
+    and "messagesBackUnreadControl(action: back)" in CHAT
+    and "private func messagesBackUnreadControl(" in CHAT
+    and 'Image(systemName: "chevron.left")' in CHAT
+    and "Text(UnreadBadgeText.value(count))" in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
-    and "badge" in CHAT[
+    and "messagesBackUnreadControl(action: back)" in CHAT[
         CHAT.index("private var messagesChatHeader: some View"):
         CHAT.index("private var chatTopNavigation: AnyView")
     ],
-    "the Messages back lane must place the native interactive glass chevron "
-    "and compact unread count side by side without the retired floating red badge",
+    "the Messages back lane must combine the native interactive glass "
+    "chevron and adaptive unread count inside one capsule without a "
+    "separate floating badge",
 )
 require(
     "let onVisibleRange: ((Item.ID, Item.ID) -> Void)?" in LIST
@@ -127,15 +146,16 @@ require(
     and "firstID != lastVisibleFirstID" in LIST
     and "parent.onVisibleRange?(firstID, lastID)" in LIST
     and "onVisibleRange: { firstID, lastID in" in CHAT
-    and "unreadMessageIds.subtract(consumed)" in CHAT
-    and "unreadHere = min(unreadHere, unreadMessageIds.count)" in CHAT
-    and "@State private var userScrolledSinceEntry = false" in CHAT
-    and "if userScrolledSinceEntry," in CHAT
-    and "if next, userScrolledSinceEntry" in CHAT
+    and "unreadPresentation.messageIDs.isEmpty" in CHAT
+    and "unreadPresentation.seed(messageIDs:" in CHAT
+    and "unreadPresentation.hasUserScrolled" in CHAT
+    and "unreadPresentation.consume(" in CHAT
+    and "unreadPresentation.beginReading()" in CHAT
     and "jumpToFirstUnread()" in CHAT
     and "private func jumpToFirstUnread()" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
-    "visible item ranges and both arrow controls must drive unread consumption",
+    "visible item ranges and both unread controls must drive the same state "
+    "machine only after real user reading progress",
 )
 require(
     "@Published private(set) var networkAvailable = true" in REALTIME

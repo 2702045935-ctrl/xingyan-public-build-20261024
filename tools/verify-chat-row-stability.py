@@ -46,11 +46,33 @@ require(
 )
 require(
     "override func prepareForReuse()" in CELL
-    and "transform = .identity\n"
-        "        contentView.transform = .identity\n"
-        "        foreground.transform = .identity" in CELL
+    and "override func prepareForReuse() {\n"
+        "        super.prepareForReuse()\n"
+        "        resetRowPresentation()" in CELL
+    and "func resetRowPresentation()" in CELL
+    and LIST.count("resetRowPresentation()") >= 2
     and "foreground.layer.removeAllAnimations()" in CELL,
     "reused rows must reset any system compression transform",
+)
+highlight = CELL[
+    CELL.index("override func setHighlighted"):
+    CELL.index("func resetRowPresentation()", CELL.index("override func setHighlighted"))
+]
+require(
+    "CGAffineTransform" not in highlight
+    and ".transform" not in highlight
+    and ".scale" not in highlight
+    and "highlightBackdrop.alpha" in highlight,
+    "pressed conversation rows must use a color overlay and never deform row geometry",
+)
+require(
+    all(
+        line.strip() == "foreground.transform = .identity"
+        for line in CELL.splitlines()
+        if "foreground.transform =" in line
+    )
+    and "highlightBackdrop.isUserInteractionEnabled = false" in CELL,
+    "conversation-row foreground geometry must stay rigid across highlight and reuse",
 )
 prepare = CELL[
     CELL.index("override func prepareForReuse"):

@@ -34,11 +34,16 @@ require(
 push_start = MAIN.index(".onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat))")
 push_end = MAIN.index(".onChange(of: app.wantChatsTab)", push_start)
 push_block = MAIN[push_start:push_end]
+route_start = MAIN.index("private func routePendingNotificationChat()")
+route_end = MAIN.index("private func handleHomeShortcut", route_start)
+route_block = MAIN[route_start:route_end]
 require(
-    "app.openChatFromNotification(chatId: chatId)" in push_block
-    and push_block.index("app.openChatFromNotification(chatId: chatId)")
-    < push_block.index("selectTab(0)")
-    and "app.pendingPushChatId = chatId" in push_block,
+    "NotificationRouteQueue.shared.enqueueChat(chatId)" in push_block
+    and "routePendingNotificationChat()" in push_block
+    and "app.openChatFromNotification(chatId: chatId)" in route_block
+    and route_block.index("app.openChatFromNotification(chatId: chatId)")
+    < route_block.index("selectTab(0)")
+    and "app.pendingPushChatId = chatId" in route_block,
     "push taps must prefer the floating chat and only fall back for an unknown conversation",
 )
 require(
@@ -142,8 +147,8 @@ require(
 )
 require(
     "if app.openChatFromNotification(chatId: chatId) { return }" in MAIN
-    and MAIN.index("app.openChatFromNotification(chatId: chatId)")
-        < MAIN.index("await app.loadChats()", MAIN.index("chrisOpenChat")),
+    and route_block.index("app.openChatFromNotification(chatId: chatId)")
+        < route_block.index("await app.loadChats()"),
     "a notification tap must route through the cached floating-chat entry "
     "before any network refresh",
 )

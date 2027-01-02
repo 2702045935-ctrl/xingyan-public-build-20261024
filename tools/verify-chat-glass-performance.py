@@ -36,7 +36,7 @@ require(
         "                    tint: nil\n"
         "                )" in NAV
     and "NativeTopBlurMask(" in CHAT
-    and "progress: CGFloat(chatHeaderBlurProgress)" in CHAT
+    and "? 1\n                            : CGFloat(chatHeaderBlurProgress)" in CHAT
     and PANELS.count("NativeUltraThinFrostedSurface(") >= 3
     and "interactive: interactive" in PANELS
     and "adaptiveLight: true" in PANELS

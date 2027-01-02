@@ -154,10 +154,10 @@ header_block = CHAT[
 ]
 require(
     "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
-    and "NativeGlassActionButton(" in header_block
-    and 'symbol: "chevron.left"' in header_block
-    and "tint: UIColor(adaptiveTopInk)" in header_block
-    and "pressHighlight: UIColor(adaptiveTopInk)" in header_block
+    and "messagesBackUnreadControl(action: back)" in header_block
+    and "private func messagesBackUnreadControl(" in CHAT
+    and 'Image(systemName: "chevron.left")' in CHAT
+    and "Text(UnreadBadgeText.value(count))" in CHAT
     and "private var adaptiveTopAccent: Color {\n"
         "        adaptiveTopInk\n"
         "    }" in CHAT
@@ -205,7 +205,7 @@ require(
     and "private var messagesChatHeader: some View" in CHAT
     and "static let headerAvatar: CGFloat = 48" in CHAT
     and "NativeTopBlurMask(" in CHAT
-    and "progress: CGFloat(chatHeaderBlurProgress)" in CHAT,
+    and "? 1\n                            : CGFloat(chatHeaderBlurProgress)" in CHAT,
     "chat long-press translation must use Apple Translation on iOS 18+, "
     "support English, French and Japanese with a native glass result panel "
     "and dynamic replay, while the Messages header keeps a 48pt avatar and "
@@ -221,7 +221,7 @@ require(
     "system-message capsules over the wallpaper",
 )
 jump_start = CHAT.index(
-    "if !atBottomNow && !(isStarWorld && newsMode)"
+    "if (!atBottomNow || chatUnreadJumpCount > 0)"
 )
 JUMP = CHAT[jump_start:CHAT.index(".zIndex(55)", jump_start)]
 require(
@@ -233,7 +233,6 @@ require(
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
     and "private var chatJumpPillHeight: CGFloat" in CHAT
     and "L.width > L.height ? 48 : 56" in CHAT
-    and "private var chatJumpMaxBottomInset: CGFloat" in CHAT
     and "private var chatJumpTrailingInset: CGFloat" in CHAT
     and 'Image(systemName: "chevron.down")' in JUMP
     and JUMP.count('Image(systemName: "chevron.down")') == 2
@@ -246,11 +245,13 @@ require(
     and "jumpToFirstUnread()" in JUMP
     and "scrollToLatestConversation()" in JUMP
     and ".padding(.trailing, chatJumpTrailingInset)" in JUMP
-    and ".padding(.bottom, chatFloatingControlBottomInset)" in JUMP
+    and JUMP.count("Spacer(minLength: 0)") >= 3
+    and ".padding(.bottom, chatFloatingControlBottomInset)" not in JUMP
     and "chatJumpWallShape" not in CHAT,
     "the chat jump control must be one floating native glass capsule with "
     "two same-direction down chevrons and an unread-count caption instead "
-    "of stacked up/down buttons",
+    "of stacked up/down buttons, placed at the vertical center of the "
+    "right safe edge",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH

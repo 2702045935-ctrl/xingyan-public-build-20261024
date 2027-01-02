@@ -3664,6 +3664,7 @@ struct SelectionCheck: View {
     var size: CGFloat = 20
     var tint: Color = CheckmarkVisual.blue
     var idleInk: Color = C.subLabel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -3674,14 +3675,14 @@ struct SelectionCheck: View {
                     selected ? tint : idleInk.opacity(0.58),
                     lineWidth: selected ? 0 : 1.3
                 )
-            if selected {
-                Image(systemName: "checkmark")
-                    .font(.system(
-                        size: size * 0.48,
-                        weight: .bold
-                    ))
-                    .foregroundStyle(.white)
-            }
+            Image(systemName: "checkmark")
+                .font(.system(
+                    size: size * 0.48,
+                    weight: .bold
+                ))
+                .foregroundStyle(.white)
+                .opacity(selected ? 1 : 0)
+                .scaleEffect(selected ? 1 : 0.62)
         }
         .frame(width: size, height: size)
         .overlay {
@@ -3691,6 +3692,15 @@ struct SelectionCheck: View {
                     lineWidth: 0.6
                 )
         }
+        .animation(
+            reduceMotion
+                ? nil
+                : .spring(
+                    response: 0.28,
+                    dampingFraction: 0.72
+                ),
+            value: selected
+        )
         .accessibilityHidden(true)
     }
 }

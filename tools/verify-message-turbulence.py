@@ -73,7 +73,7 @@ require(
     'task(id: "message-turbulence-\\(chat.id)")' in CHAT
     and "await runMessageTurbulenceIfNeeded()" in CHAT
     and "upsertVisibleMessage(row)" in CHAT
-    and "unreadHere = min(999, unreadHere + 1)" in CHAT
+    and "unreadPresentation.receive(" in CHAT
     and "pinToBottomSoon()" in CHAT,
     "the chat must inject the local turbulence without replacing its scroll kernel",
 )

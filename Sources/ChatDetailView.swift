@@ -1821,7 +1821,8 @@ struct ChatDetailView: View {
          initialMessages: [Message] = [],
          containedInLandscapePane: Bool = false,
          landscapePresentationRouter: ChatLandscapePresentationRouter? = nil,
-         onFloatingBack: (() -> Void)? = nil) {
+         onFloatingBack: (() -> Void)? = nil,
+         initialUnreadCount: Int? = nil) {
         self.chat = chat
         self.containedInLandscapePane = containedInLandscapePane
         self.landscapePresentationRouter = landscapePresentationRouter
@@ -1882,7 +1883,12 @@ struct ChatDetailView: View {
         _input = State(initialValue: draft)
         _lastInputSnapshot = State(initialValue: draft)
         _plusItems = State(initialValue: Self.localPlusItems)
-        _unreadHere = State(initialValue: max(0, chat.unreadCount))
+        let entryUnread = max(0, initialUnreadCount ?? chat.unreadCount)
+        _unreadPresentation = State(
+            initialValue: ChatUnreadPresentation(
+                entryUnread: entryUnread
+            )
+        )
     }
 
     @EnvironmentObject var app: AppState
@@ -2529,7 +2535,9 @@ struct ChatDetailView: View {
         }
         guard !Task.isCancelled else { return }
 
-        unreadHere = max(unreadHere, MessageTurbulenceFixture.initialUnread)
+        unreadPresentation.raiseTo(
+            atLeast: MessageTurbulenceFixture.initialUnread
+        )
         try? await Task.sleep(nanoseconds: 450_000_000)
 
         for burst in 0..<MessageTurbulenceFixture.burstCount {
@@ -2544,8 +2552,9 @@ struct ChatDetailView: View {
                 if row.senderId != myId, row.kindName != "system" {
                     if !atBottomNow ||
                         (burst % 4 == 0 && (row.seq ?? 0) % 17 == 0) {
-                        unreadMessageIds.insert(row.id)
-                        unreadHere = min(999, unreadHere + 1)
+                        unreadPresentation.receive(
+                            messageID: row.id
+                        )
                     }
                 }
                 let delay = 1_800_000
@@ -3422,9 +3431,7 @@ struct ChatDetailView: View {
     @State private var voiceHoldToken = UUID()
     @State private var pushTask: Task<Void, Never>?
 
-    @State private var unreadHere = 0
-    @State private var userScrolledSinceEntry = false
-    @State private var unreadMessageIds: Set<String> = []
+    @State private var unreadPresentation = ChatUnreadPresentation()
     @State private var exitConsumed = false
 
     @State private var scrollTick = 0
@@ -3776,23 +3783,7 @@ struct ChatDetailView: View {
         return ZStack(alignment: .top) {
             HStack(spacing: 0) {
                 if let back = navBackAction {
-                    HStack(spacing: 0) {
-                        NativeGlassActionButton(
-                            title: Tr("返回"),
-                            symbol: "chevron.left",
-                            tint: UIColor(adaptiveTopInk),
-                            pressHighlight: UIColor(adaptiveTopInk),
-                            action: back
-                        )
-                        .frame(
-                            width: ChatChromeMetrics.headerControl,
-                            height: ChatChromeMetrics.headerControl
-                        )
-
-                        if let badge = leftUnreadBadge {
-                            badge
-                        }
-                    }
+                    messagesBackUnreadControl(action: back)
                 } else {
                     Color.clear.frame(
                         width: ChatChromeMetrics.headerControl,
@@ -3959,46 +3950,161 @@ struct ChatDetailView: View {
 
     private var chatTopNavigation: AnyView {
         if selectMode {
-            return AnyView(
-                NavBar(title: navTitleShown, back: nil,
-                       titleColor: adaptiveTopInk,
-                       titleOutline: adaptiveTopOutline.opacity(0.55),
-                       backColor: adaptiveTopInk,
-                       titleView: chatNavigationTitle,
-                       leftExtra: nil,
-                       backGlass: false,
-                       floating: false,
-                       titleGlass: false,
-                       rightGlass: false) {
-                    Button {
-                        exitSelectMode()
-                    } label: {
-                        Text(Tr("取消"))
-                            .font(systemTextFont(
-                                15.5,
-                                .semibold,
-                                relativeTo: .subheadline
-                            ))
-                            .foregroundColor(adaptiveTopInk)
-                            .padding(.horizontal, 14)
-                            .frame(height: 36)
-                            .background {
-                                NativeUltraThinFrostedSurface(
-                                    shape: AnyShape(Capsule()),
-                                    showsEdge: true
-                                )
-                            }
-                    }
-                    .buttonStyle(XDesignPressStyle())
-                    .padding(.trailing, 10)
-                    .frame(height: ChatChromeMetrics.hitTarget)
-                }
-            )
+            return AnyView(messagesSelectionHeader)
         }
         if L.width > L.height {
             return AnyView(landscapeMessagesChatHeader)
         }
         return AnyView(messagesChatHeader)
+    }
+
+    private var messagesSelectionHeader: some View {
+        let allIDs = Set(messages.map(\.id))
+        let allSelected = !allIDs.isEmpty && selected == allIDs
+        return HStack(spacing: 10) {
+            selectionHeaderButton(
+                Tr("取消"),
+                symbol: nil,
+                action: exitSelectMode
+            )
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 7) {
+                Image(systemName: selected.isEmpty
+                    ? "checkmark.circle"
+                    : "checkmark.circle.fill")
+                    .font(.system(
+                        size: 15,
+                        weight: .semibold
+                    ))
+                    .symbolRenderingMode(.hierarchical)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(selected.isEmpty
+                    ? Tr("选择消息")
+                    : "\(selected.count)")
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+                    .contentTransition(.numericText())
+                if !selected.isEmpty {
+                    Text(Tr("项已选择"))
+                        .font(systemTextFont(
+                            15,
+                            .medium,
+                            relativeTo: .subheadline
+                        ))
+                        .foregroundStyle(adaptiveTopInk.opacity(0.72))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+                        .transition(.opacity)
+                }
+            }
+            .foregroundStyle(adaptiveTopInk)
+            .padding(.horizontal, 15)
+            .frame(height: 38)
+            .background {
+                messagesIdentityGlass(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    )
+                )
+            }
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .spring(
+                        response: 0.30,
+                        dampingFraction: 0.78
+                    ),
+                value: selected.count
+            )
+            .accessibilityElement(children: .combine)
+
+            Spacer(minLength: 4)
+
+            selectionHeaderButton(
+                allSelected
+                    ? Tr("取消全选")
+                    : Tr("全选"),
+                symbol: nil,
+                action: toggleSelectAllMessages
+            )
+            .disabled(allIDs.isEmpty)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .frame(height: ChatChromeMetrics.headerControl + 8)
+    }
+
+    private func selectionHeaderButton(
+        _ title: String,
+        symbol: String?,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(
+                            size: 13,
+                            weight: .semibold
+                        ))
+                }
+                Text(title)
+                    .font(systemTextFont(
+                        15,
+                        .semibold,
+                        relativeTo: .subheadline
+                    ))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(adaptiveTopInk)
+            .padding(.horizontal, 13)
+            .frame(height: 36)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true
+                )
+            }
+            .contentShape(
+                Capsule(style: .continuous)
+            )
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.92))
+        .accessibilityLabel(title)
+    }
+
+    private func toggleSelectAllMessages() {
+        let all = Set(messages.map(\.id))
+        guard !all.isEmpty else { return }
+        let next = selected == all ? Set<String>() : all
+        let rows = messages.filter { next.contains($0.id) }
+        nativeMessageController.setSelectionMode(true)
+        for id in all {
+            nativeMessageController.updateSelection(
+                id: id,
+                selected: next.contains(id)
+            )
+        }
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            selected = next
+            multiSummary = summarizeMultiSelection(rows)
+            multiBusy = false
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
     }
 
     private var landscapeMessagesChatHeader: some View {
@@ -4016,23 +4122,7 @@ struct ChatDetailView: View {
             HStack(spacing: 0) {
                 if let back = navBackAction,
                    !landscapeUsesSideReturn {
-                    HStack(spacing: 0) {
-                        NativeGlassActionButton(
-                            title: Tr("返回"),
-                            symbol: "chevron.left",
-                            tint: UIColor(adaptiveTopInk),
-                            pressHighlight: UIColor(adaptiveTopInk),
-                            action: back
-                        )
-                        .frame(
-                            width: ChatChromeMetrics.headerControl,
-                            height: ChatChromeMetrics.headerControl
-                        )
-
-                        if let badge = leftUnreadBadge {
-                            badge
-                        }
-                    }
+                    messagesBackUnreadControl(action: back)
                 } else {
                     Color.clear.frame(
                         width: ChatChromeMetrics.headerControl,
@@ -4895,14 +4985,16 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow && !(isStarWorld && newsMode) && !showPlusDrawer {
+            if (!atBottomNow || chatUnreadJumpCount > 0)
+                && !(isStarWorld && newsMode)
+                && !showPlusDrawer {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
                         Button {
                             UISelectionFeedbackGenerator().selectionChanged()
-                            userScrolledSinceEntry = true
+                            unreadPresentation.beginReading()
                             if chatUnreadJumpCount > 0 {
                                 jumpToFirstUnread()
                             } else {
@@ -5010,8 +5102,8 @@ struct ChatDetailView: View {
                             value: chatUnreadJumpCount
                         )
                         .padding(.trailing, chatJumpTrailingInset)
-                        .padding(.bottom, chatFloatingControlBottomInset)
                     }
+                    Spacer(minLength: 0)
                 }
                 .zIndex(55)
             }
@@ -5087,8 +5179,11 @@ struct ChatDetailView: View {
             .background {
                 if L.width <= L.height {
                     NativeTopBlurMask(
-                        active: chatHeaderBlurProgress > 0.001,
-                        progress: CGFloat(chatHeaderBlurProgress),
+                        active: selectMode
+                            || chatHeaderBlurProgress > 0.001,
+                        progress: selectMode
+                            ? 1
+                            : CGFloat(chatHeaderBlurProgress),
                         sameBaseVeil: false
                     )
                         .ignoresSafeArea(edges: .top)
@@ -5399,8 +5494,26 @@ struct ChatDetailView: View {
                                 onSave: { multiSaveMedia() },
                                 onReport: { multiReport() }
                             )
+                            .transition(
+                                .asymmetric(
+                                    insertion: .move(edge: .bottom)
+                                        .combined(with: .opacity)
+                                        .combined(with: .scale(
+                                            scale: 0.94,
+                                            anchor: .bottom
+                                        )),
+                                    removal: .move(edge: .bottom)
+                                        .combined(with: .opacity)
+                                        .combined(with: .scale(
+                                            scale: 0.96,
+                                            anchor: .bottom
+                                        ))
+                                )
+                            )
 
-                            if !selected.isEmpty {
+                            if !selected.isEmpty
+                                && (messageDragActive
+                                    || messageDropTargeted) {
                                 NativeMessageDropTarget(
                                     count: selected.count,
                                     active: messageDragActive,
@@ -5416,10 +5529,10 @@ struct ChatDetailView: View {
                                 )
                                 .frame(width: 96, height: 96)
                                 .scaleEffect(
-                                    messageDragActive ? 1 : 0.88,
+                                    messageDragActive ? 1 : 0.90,
                                     anchor: .bottom
                                 )
-                                .opacity(messageDragActive ? 1 : 0.72)
+                                .opacity(1)
                                 .padding(
                                     .bottom,
                                     max(14, L.safeBottom + 8) + 56 + 2
@@ -5462,6 +5575,16 @@ struct ChatDetailView: View {
                         }
                     }
                 }
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .spring(
+                            response: 0.38,
+                            dampingFraction: 0.84,
+                            blendDuration: 0.04
+                        ),
+                    value: selectMode
+                )
                 .modifier(
                     ComposerPlusDrawerLiftModifier(
                         motion: plusDrawerMotion,
@@ -6085,6 +6208,7 @@ struct ChatDetailView: View {
             persistTask = nil
             messages.removeAll()
             outbox.removeAll()
+            unreadPresentation.reset()
             selected.removeAll()
             selectMode = false
             messageDragActive = false
@@ -6558,7 +6682,7 @@ struct ChatDetailView: View {
                     chatListScrolling = scrolling
                 }
                 if scrolling {
-                    userScrolledSinceEntry = true
+                    unreadPresentation.beginReading()
                     if actionMessage != nil {
                         actionMessage = nil
                         actionPreviewImage = nil
@@ -6585,7 +6709,7 @@ struct ChatDetailView: View {
                         let next = gap <= 4 && !hasNewer
                         if atBottom != next { atBottom = next }
                         if wasAtBottom != next { wasAtBottom = next }
-                        if next, userScrolledSinceEntry {
+                        if next, unreadPresentation.hasUserScrolled {
                             clearVisibleUnreadProgress()
                         }
                     }
@@ -8303,8 +8427,9 @@ struct ChatDetailView: View {
                 Realtime.shared.ackDelivery(chatId: chat.id, seq: seq)
             }
             if incomingMessage && !atBottomNow {
-                unreadMessageIds.insert(message.id)
-                unreadHere += 1
+                unreadPresentation.receive(
+                    messageID: message.id
+                )
             } else if incomingMessage {
                 markConversationReadSoon()
             }
@@ -8500,13 +8625,13 @@ struct ChatDetailView: View {
     }
 
     private func seedUnreadMessageIDsIfNeeded() {
-        guard unreadMessageIds.isEmpty, unreadHere > 0 else { return }
+        guard unreadPresentation.messageIDs.isEmpty,
+              unreadPresentation.count > 0 else { return }
         let incoming = messages.filter {
             $0.senderId != myId && $0.kindName != "system"
         }
         guard !incoming.isEmpty else { return }
-        let count = min(unreadHere, incoming.count)
-        unreadMessageIds = Set(incoming.suffix(count).map(\.id))
+        unreadPresentation.seed(messageIDs: incoming.map(\.id))
     }
 
     private func visibleMessageIndex(for itemID: String) -> Int? {
@@ -8530,16 +8655,17 @@ struct ChatDetailView: View {
 
         let currentBottom = visibleMessageIndex(for: lastID)
 
-        if userScrolledSinceEntry,
+        if unreadPresentation.hasUserScrolled,
            let currentBottom,
-           !unreadMessageIds.isEmpty {
-            let consumed = unreadMessageIds.filter { id in
+           !unreadPresentation.messageIDs.isEmpty {
+            let consumed = unreadPresentation.messageIDs.filter { id in
                 guard let index = msgIndex[id] else { return false }
                 return index <= currentBottom
             }
             if !consumed.isEmpty {
-                unreadMessageIds.subtract(consumed)
-                unreadHere = min(unreadHere, unreadMessageIds.count)
+                unreadPresentation.consume(
+                    messageIDs: consumed
+                )
                 UISelectionFeedbackGenerator().selectionChanged()
             }
         }
@@ -8547,9 +8673,10 @@ struct ChatDetailView: View {
     }
 
     private func jumpToFirstUnread() {
-        userScrolledSinceEntry = true
+        unreadPresentation.beginReading()
         seedUnreadMessageIDsIfNeeded()
-        let first = unreadMessageIds.compactMap { id -> (Int, String)? in
+        let first = unreadPresentation.messageIDs.compactMap {
+            id -> (Int, String)? in
             guard let index = msgIndex[id] else { return nil }
             return (index, id)
         }
@@ -8578,7 +8705,7 @@ struct ChatDetailView: View {
     }
 
     private func scrollToLatestConversation() {
-        userScrolledSinceEntry = true
+        unreadPresentation.beginReading()
         if nativeMessageController.scrollToBottom(animated: true) {
             return
         }
@@ -8596,8 +8723,7 @@ struct ChatDetailView: View {
     }
 
     private func clearVisibleUnreadProgress() {
-        if unreadHere != 0 { unreadHere = 0 }
-        if !unreadMessageIds.isEmpty { unreadMessageIds.removeAll() }
+        unreadPresentation.markRead()
     }
 
     private func scheduleSettledBottom() {
@@ -9823,60 +9949,113 @@ struct ChatDetailView: View {
         return same ? ChatFeedMetrics.runGap : ChatFeedMetrics.senderChangeGap
     }
 
-    private var leftUnreadBadge: AnyView? {
-        guard unreadHere > 0 else { return nil }
-        let count = unreadHere
-        let badgeInk: Color = scheme == .dark ? .black : .white
-        let badgeFill = scheme == .dark
-            ? Color.white.opacity(0.94)
-            : Color.black.opacity(0.94)
-        let badgeStroke = scheme == .dark
-            ? Color.black.opacity(0.10)
-            : Color.white.opacity(0.14)
-        return AnyView(
-            Button {
-                userScrolledSinceEntry = true
-                clearVisibleUnreadProgress()
-                scrollTick += 1
-            } label: {
-                Text(UnreadBadgeText.value(count))
-                    .font(systemTextFont(
-                        17,
-                        .medium,
-                        relativeTo: .body
+    private func messagesBackUnreadControl(
+        action: @escaping () -> Void
+    ) -> some View {
+        let count = unreadPresentation.count
+        return HStack(spacing: 0) {
+            Button(action: action) {
+                Image(systemName: "chevron.left")
+                    .font(.system(
+                        size: 18,
+                        weight: .semibold
                     ))
-                    .monospacedDigit()
-                    .foregroundStyle(badgeInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .foregroundStyle(adaptiveTopInk)
                     .frame(
-                        minWidth: 28,
-                        minHeight: 32
+                        width: ChatChromeMetrics.headerControl,
+                        height: ChatChromeMetrics.headerControl
                     )
-                    .padding(.horizontal, 9)
-                    .background(
-                        badgeFill,
-                        in: Capsule()
-                    )
-                    .overlay {
-                        Capsule()
-                            .stroke(
-                                badgeStroke,
-                                lineWidth: 0.5
-                            )
-                    }
-                    .shadow(
-                        color: Color.black.opacity(0.18),
-                        radius: 5,
-                        y: 2
-                    )
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(ChatHeaderButtonStyle(ink: badgeInk))
-            .accessibilityLabel(
-                Tr("未读消息") + " " + UnreadBadgeText.value(count)
+            .buttonStyle(
+                ChatHeaderButtonStyle(ink: adaptiveTopInk)
             )
+            .accessibilityLabel(Tr("返回"))
+
+            if count > 0 {
+                Rectangle()
+                    .fill(adaptiveTopInk.opacity(0.14))
+                    .frame(width: 0.7, height: 18)
+                    .transition(
+                        .scale(scale: 0.45)
+                            .combined(with: .opacity)
+                    )
+                    .accessibilityHidden(true)
+
+                Button {
+                    unreadPresentation.beginReading()
+                    clearVisibleUnreadProgress()
+                    scrollTick += 1
+                } label: {
+                    Text(UnreadBadgeText.value(count))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .body
+                        ))
+                        .monospacedDigit()
+                        .foregroundStyle(adaptiveTopInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .contentTransition(.numericText())
+                        .padding(.horizontal, 11)
+                        .frame(
+                            minWidth: 32,
+                            height: ChatChromeMetrics.headerControl
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(
+                    ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                )
+                .accessibilityLabel(
+                    Tr("未读消息") + " "
+                        + UnreadBadgeText.value(count)
+                )
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: .leading)
+                            .combined(with: .opacity)
+                            .combined(with: .scale(
+                                scale: 0.82,
+                                anchor: .leading
+                            )),
+                        removal: .opacity
+                            .combined(with: .scale(
+                                scale: 0.86,
+                                anchor: .leading
+                            ))
+                    )
+                )
+            }
+        }
+        .frame(height: ChatChromeMetrics.headerControl)
+        .background {
+            messagesIdentityGlass(
+                shape: AnyShape(
+                    Capsule(style: .continuous)
+                )
+            )
+        }
+        .clipShape(Capsule(style: .continuous))
+        .shadow(
+            color: Color.black.opacity(
+                scheme == .dark ? 0.22 : 0.10
+            ),
+            radius: 10,
+            y: 4
         )
+        .animation(
+            reduceMotion
+                ? nil
+                : .spring(
+                    response: 0.34,
+                    dampingFraction: 0.78,
+                    blendDuration: 0.04
+                ),
+            value: count
+        )
+        .accessibilityElement(children: .contain)
     }
 
     private func showTime(for message: Message) -> Bool {
@@ -10603,15 +10782,8 @@ struct ChatDetailView: View {
         return min(ceiling, max(72, chatComposerOverlayHeight + 8))
     }
 
-    private var chatFloatingControlBottomInset: CGFloat {
-        min(
-            max(56, chatComposerOverlayHeight + 12),
-            chatJumpMaxBottomInset
-        )
-    }
-
     private var chatUnreadJumpCount: Int {
-        max(unreadHere, unreadMessageIds.count)
+        unreadPresentation.count
     }
 
     private var chatJumpPillHeight: CGFloat {
@@ -10623,16 +10795,6 @@ struct ChatDetailView: View {
             return max(8, L.safeRight - 28)
         }
         return L.safeRight
-    }
-
-    private var chatJumpMaxBottomInset: CGFloat {
-        let topClearance = chatHeaderOverlayHeight
-            + (L.width > L.height ? 12 : 24)
-        let controlHeight = chatJumpPillHeight
-        return max(
-            12,
-            L.height - topClearance - controlHeight
-        )
     }
 
     private var composerInputHeight: CGFloat {
@@ -14779,7 +14941,9 @@ struct ChatDetailView: View {
             if initial || !same {
 
                 if initial {
-                    unreadHere = max(unreadHere, chat.unreadCount)
+                    unreadPresentation.raiseTo(
+                        atLeast: chat.unreadCount
+                    )
                 } else if !messages.isEmpty {
 
                     let oldLastSeq = messages.last?.seq ?? 0
@@ -14787,8 +14951,10 @@ struct ChatDetailView: View {
                         ($0.seq ?? 0) > oldLastSeq && $0.senderId != myId && $0.kindName != "system"
                     }
                     if !incomingRows.isEmpty {
-                        unreadMessageIds.formUnion(incomingRows.map(\.id))
-                        unreadHere += incomingRows.count
+                        unreadPresentation.add(
+                            messageIDs: incomingRows.map(\.id),
+                            increment: incomingRows.count
+                        )
                     }
                 }
                 messages = nextMessages

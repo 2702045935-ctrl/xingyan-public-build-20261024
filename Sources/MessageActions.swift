@@ -1141,6 +1141,7 @@ private final class NativeMultiSelectBarView: UIView {
     )
     private var selectedCount = 0
     private var lastDisplayedCount = -1
+    private var countAnimator: UIViewPropertyAnimator?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1271,23 +1272,29 @@ private final class NativeMultiSelectBarView: UIView {
         if lastDisplayedCount >= 0,
            lastDisplayedCount != count,
            !UIAccessibility.isReduceMotionEnabled {
+            countAnimator?.stopAnimation(true)
             countBadge.transform = CGAffineTransform(
                 scaleX: 0.82,
                 y: 0.82
             )
-            UIView.animate(
-                withDuration: 0.30,
-                delay: 0,
-                usingSpringWithDamping: 0.60,
-                initialSpringVelocity: 0.55,
-                options: [
-                    .allowUserInteraction,
-                    .beginFromCurrentState
-                ]
-            ) {
+            let animator = UIViewPropertyAnimator(
+                duration: 0.34,
+                timingParameters: UISpringTimingParameters(
+                    dampingRatio: 0.68,
+                    initialVelocity: CGVector(dx: 0, dy: 0.36)
+                )
+            )
+            animator.addAnimations {
                 self.countBadge.transform = .identity
             }
+            animator.addCompletion { [weak self] _ in
+                self?.countAnimator = nil
+            }
+            countAnimator = animator
+            animator.startAnimation()
         } else {
+            countAnimator?.stopAnimation(true)
+            countAnimator = nil
             countBadge.transform = .identity
         }
         lastDisplayedCount = count
@@ -1452,17 +1459,24 @@ private final class NativeMultiSelectButton: UIButton {
             self.alpha = self.isEnabled ? 1 : 0.62
         }
         if animated {
-            UIView.animate(
-                withDuration: 0.24,
-                delay: 0,
-                usingSpringWithDamping: 0.70,
-                initialSpringVelocity: 0.38,
-                options: [
-                    .allowUserInteraction,
-                    .beginFromCurrentState
-                ],
-                animations: changes
-            )
+            if UIAccessibility.isReduceMotionEnabled {
+                UIView.performWithoutAnimation(changes)
+            } else {
+                transform = .identity
+                let timing = UISpringTimingParameters(
+                    dampingRatio: isHighlighted ? 0.70 : 0.84,
+                    initialVelocity: CGVector(
+                        dx: 0,
+                        dy: isHighlighted ? 0.34 : 0.18
+                    )
+                )
+                let animator = UIViewPropertyAnimator(
+                    duration: isHighlighted ? 0.18 : 0.32,
+                    timingParameters: timing
+                )
+                animator.addAnimations(changes)
+                animator.startAnimation()
+            }
         } else {
             changes()
         }
