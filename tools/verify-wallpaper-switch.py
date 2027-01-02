@@ -208,20 +208,20 @@ require(
     "the wallpaper pipeline must not retain the retired color-theme catalog",
 )
 require(
-    "var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }" in THEME
+    "var canvas: Color { Color.dyn(0xEDEDED, 0x000000) }" in THEME
     and "case whatsapp" in THEME
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
     and "private func whatsappScene(size: CGSize) -> some View" in SCENE
     and "Color(hex: 0x000000)" in SCENE
     and "0xEFEAE2" not in THEME,
-    "the basic chat theme must use the soft chat white and Messages black "
-    "dark canvas instead of a flat fallback",
+    "the basic chat theme must use the QQ/WeChat-style light gray canvas "
+    "for pure-white reply bubbles and Messages black in dark",
 )
 require(
-    "Color(hex: 0xFFFFFF)" in SCENE
+    "Color(hex: 0xEDEDED)" in SCENE
     and "Color(hex: 0x000000)" in SCENE
     and "Rectangle()\n"
-        "            .fill(dark ? Color(hex: 0x000000) : Color(hex: 0xFFFFFF))"
+        "            .fill(dark ? Color(hex: 0x000000) : Color(hex: 0xEDEDED))"
     in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE

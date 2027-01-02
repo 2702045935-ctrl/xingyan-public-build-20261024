@@ -21,14 +21,15 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }" in THEMES
-    and "var other: Color { Color.dyn(0xE9E9EB, 0x26262A) }" in THEMES
+    and "var other: Color { Color.dyn(0xFFFFFF, 0x26262A) }" in THEMES
     and "var otherTop:" not in THEMES
     and "var otherBottom:" not in THEMES
     and "var otherInk: Color { Color.dyn(0x000000, 0xF5F5F7) }" in THEMES
     and "var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB3B3B8) }" in THEMES
     and "var bubbleBorder: Color { Color.dyn(0x8E9198, 0xA0A3A8) }" in THEMES,
     "the default sent bubble must use high-bright Apple blue in both "
-    "appearances while the reply bubble uses clean iMessage neutral tones",
+    "appearances while the light reply bubble is pure white and the dark "
+    "reply bubble keeps its clean neutral tone",
 )
 require(
     "struct BubbleRimShape: Shape" not in CHAT
@@ -42,8 +43,9 @@ require(
     and "shape.fill(ChatTheme.bubbleOther)" in CHAT
     and "? (model.mine ? (dark ? 0.20 : 0.10) : 0)"
     in NATIVE_BUBBLE,
-    "received bubbles must be one clean flat system fill without a gradient, "
-    "white rim, duplicate border or visible shadow",
+    "received bubbles must be one clean flat pure-white fill in light mode "
+    "without gradients, borders, white rims, duplicate strokes or visible "
+    "shadow",
 )
 require(
     'UIConfig.color("bubbleMineColor", 0x007AFF, 0x0A84FF)' in CORE

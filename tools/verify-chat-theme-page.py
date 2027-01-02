@@ -53,14 +53,15 @@ require(
     "override wallpapers",
 )
 require(
-    "var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }" in THEME
+    "var canvas: Color { Color.dyn(0xEDEDED, 0x000000) }" in THEME
     and "var panel: Color { Color.dyn(0xF2F2F7, 0x1C1C1E) }" in THEME
-    and "Color(hex: 0xFFFFFF)" in SCENE
+    and "Color(hex: 0xEDEDED)" in SCENE
     and "Color(hex: 0x000000)" in SCENE
     and "static var usesClearGlass: Bool { false }" in CHAT
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT,
-    "the remaining chat appearance must stay on the soft chat white and "
-    "Messages black dark canvas without a clear-glass theme branch",
+    "the remaining chat appearance must use a QQ/WeChat-style light gray "
+    "canvas so pure-white received bubbles separate without borders, while "
+    "dark stays Messages black with no clear-glass branch",
 )
 require(
     "title: Tr(\"更换壁纸\")" in INFO
