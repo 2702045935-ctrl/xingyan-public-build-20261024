@@ -372,9 +372,19 @@ require(
     in CHATS
     and "if showsLandscapeSearch {" in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
-    and "height: IOS27SearchControlMetrics.prominentHeight" in LANDSCAPE_SEARCH
-    and "NativeMediaGlassSurface(" in LANDSCAPE_SEARCH
-    and "liquid: true" in LANDSCAPE_SEARCH
+    and "IOS27ConversationSearchControl(" in LANDSCAPE_SEARCH
+    and "prominent: true" in LANDSCAPE_SEARCH
+    and "private struct IOS27ConversationSearchControl" in CHATS
+    and "height: prominent\n"
+        "                    ? IOS27SearchControlMetrics.prominentHeight" in CHATS
+    and "NativeMediaGlassSurface(" in CHATS[
+        CHATS.index("private struct IOS27ConversationSearchControl"):
+        CHATS.index("private enum StressChatWindow")
+    ]
+    and "liquid: true" in CHATS[
+        CHATS.index("private struct IOS27ConversationSearchControl"):
+        CHATS.index("private enum StressChatWindow")
+    ]
     and ".overlay {" not in LANDSCAPE_SEARCH
     and ".shadow(" not in LANDSCAPE_SEARCH
     and ".strokeBorder(" not in LANDSCAPE_SEARCH,

@@ -112,7 +112,9 @@ require(
     and "IOS27SearchControlMetrics.prominentHeight" in CHATS
     and "RoundedRectangle(cornerRadius: 9, style: .continuous)" not in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
-    and CHATS.count("NativeMediaGlassSurface(") >= 2,
+    and "private struct IOS27ConversationSearchControl" in CHATS
+    and CHATS.count("IOS27ConversationSearchControl(") >= 2
+    and CHATS.count("NativeMediaGlassSurface(") == 1,
     "portrait and landscape conversation search must share the iOS 27 liquid "
     "glass control family instead of the old solid rounded field",
 )

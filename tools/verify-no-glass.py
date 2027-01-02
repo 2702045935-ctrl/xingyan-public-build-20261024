@@ -74,8 +74,9 @@ require(
     and "liquid: true" in PHOTO_EDITOR
     and "liquid: true" in WORLD
     and "private func landscapeFloatingSearch(" in CHATS
-    and CHATS.count("NativeMediaGlassSurface(") == 2
-    and CHATS.count("liquid: true") == 2
+    and CHATS.count("NativeMediaGlassSurface(") == 1
+    and CHATS.count("liquid: true") == 1
+    and CHATS.count("IOS27ConversationSearchControl(") >= 2
     and SEARCH.count("NativeMediaGlassSurface(") == 2
     and SEARCH.count("liquid: true") == 1
     and HANDWRITING.count("NativeMediaGlassSurface(") == 3
@@ -88,7 +89,7 @@ require(
         "                                        )," in CHAT
     and "tint: chatUnreadJumpCount > 0" in CHAT
     and "liquid: true" in CHAT
-    and SOURCES.count("liquid: true") == 14
+    and SOURCES.count("liquid: true") == 13
     and "NativeUltraThinFrostedSurface(" in PANELS,
     "only the mall capsule, Moments publish, clear chat bubbles, the "
     "single chat-jump capsule, the iOS 27 Photos editor tray, the "

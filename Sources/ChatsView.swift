@@ -1179,6 +1179,63 @@ private struct ChatSearchPressStyle: ButtonStyle {
     }
 }
 
+private struct IOS27ConversationSearchControl: View {
+    let title: String
+    let ink: Color
+    let tint: Color?
+    let width: CGFloat?
+    let prominent: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(
+                        size: prominent ? 17 : 16.5,
+                        weight: .semibold
+                    ))
+                    .foregroundStyle(ink)
+
+                Text(title)
+                    .font(pfStyled(
+                        size: prominent ? 16.5 : 15.5,
+                        weight: .regular
+                    ))
+                    .foregroundStyle(ink)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, prominent ? 16 : 15)
+            .frame(
+                width: width,
+                height: prominent
+                    ? IOS27SearchControlMetrics.prominentHeight
+                    : IOS27SearchControlMetrics.compactHeight,
+                alignment: .leading
+            )
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: tint,
+                    liquid: true
+                )
+            }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(ChatSearchPressStyle())
+        .accessibilityLabel(title)
+    }
+}
+
 private enum StressChatWindow {
     static let isActive = MessageStressFixture.isActive || ChatStressFixture.isActive
 
@@ -1488,6 +1545,12 @@ struct ChatsView: View {
         festivalOccasion?.theme.secondary(dark: chatsIsDark)
             .opacity(chatsIsDark ? 0.82 : 0.76)
             ?? chatsSearchInk
+    }
+    private var chatsSearchGlassTint: Color? {
+        festivalOccasion.map {
+            $0.theme.accent(dark: chatsIsDark)
+                .opacity(chatsIsDark ? 0.10 : 0.06)
+        }
     }
     private var chatsCardFill: Color {
         festivalChatsRowFill
@@ -2789,51 +2852,15 @@ struct ChatsView: View {
                 L.width * 0.62
             )
         )
-        let searchTint: Color? = festivalOccasion.map {
-            $0.theme.accent(dark: chatsIsDark)
-                .opacity(chatsIsDark ? 0.10 : 0.06)
-        }
-        return Button {
-            UISelectionFeedbackGenerator().selectionChanged()
+        return IOS27ConversationSearchControl(
+            title: Tr("搜索"),
+            ink: festivalChatsSearchInk,
+            tint: chatsSearchGlassTint,
+            width: compactWidth,
+            prominent: false
+        ) {
             showSearch = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(
-                        size: 16.5,
-                        weight: .semibold
-                    ))
-                    .foregroundStyle(festivalChatsSearchInk)
-                Text(Tr("搜索"))
-                    .font(pfStyled(
-                        size: 15.5,
-                        weight: .regular
-                    ))
-                    .foregroundStyle(festivalChatsSearchInk)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 15)
-            .frame(
-                width: compactWidth,
-                height: IOS27SearchControlMetrics.compactHeight,
-                alignment: .leading
-            )
-            .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        Capsule(style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: true,
-                    clear: true,
-                    tint: searchTint,
-                    liquid: true
-                )
-            }
-            .contentShape(Capsule(style: .continuous))
         }
-        .buttonStyle(ChatSearchPressStyle())
-        .accessibilityLabel(Tr("搜索"))
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
@@ -5640,41 +5667,17 @@ struct ChatsView: View {
     private func landscapeFloatingSearch(
         width: CGFloat
     ) -> some View {
-        Button {
-            UISelectionFeedbackGenerator().selectionChanged()
+        IOS27ConversationSearchControl(
+            title: Tr("搜索"),
+            ink: festivalChatsSearchInk,
+            tint: chatsSearchGlassTint,
+            width: max(120, width - 24),
+            prominent: true
+        ) {
             showSearch = true
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16.5, weight: .semibold))
-                    .foregroundStyle(C.label.opacity(0.72))
-                Text(Tr("搜索"))
-                    .font(.system(size: 16.5, weight: .regular))
-                    .foregroundStyle(C.label.opacity(0.72))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .frame(
-                width: max(120, width - 24),
-                height: IOS27SearchControlMetrics.prominentHeight,
-                alignment: .leading
-            )
-            .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(Capsule(style: .continuous)),
-                    interactive: true,
-                    showsEdge: true,
-                    clear: true,
-                    tint: nil,
-                    liquid: true
-                )
-            }
-            .contentShape(Capsule(style: .continuous))
         }
-        .buttonStyle(XDesignPressStyle(scale: 0.97))
         .padding(.leading, 12)
         .padding(.bottom, max(10, L.safeBottom + 10))
-        .accessibilityLabel(Tr("搜索"))
     }
 
     private func refreshPayOfficialPreview() async {

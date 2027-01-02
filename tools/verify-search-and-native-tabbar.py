@@ -24,21 +24,38 @@ search_block = CHATS[
     CHATS.index("private var chatsSearchBar"):
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
+search_control = CHATS[
+    CHATS.index("private struct IOS27ConversationSearchControl"):
+    CHATS.index("private enum StressChatWindow")
+]
+landscape_search = CHATS[
+    CHATS.index("private func landscapeFloatingSearch("):
+    CHATS.index("private func refreshPayOfficialPreview")
+]
 require(
     "IOS27SearchControlMetrics.compactMaxWidth" in search_block
     and "IOS27SearchControlMetrics.compactMinWidth" in search_block
-    and "IOS27SearchControlMetrics.compactHeight" in search_block
-    and "Capsule(style: .continuous)" in search_block
-    and "NativeMediaGlassSurface(" in search_block
-    and "liquid: true" in search_block
+    and "IOS27ConversationSearchControl(" in search_block
+    and "prominent: false" in search_block
     and "RoundedRectangle(cornerRadius: 9" not in search_block
     and "frame(height: chatsSearchH)" in search_block
+    and "IOS27ConversationSearchControl(" in landscape_search
+    and "prominent: true" in landscape_search
+    and "NativeMediaGlassSurface(" in search_control
+    and "Capsule(style: .continuous)" in search_control
+    and "liquid: true" in search_control
+    and "IOS27SearchControlMetrics.prominentHeight" in search_control
+    and "IOS27SearchControlMetrics.compactHeight" in search_control
+    and "size: prominent ? 17 : 16.5" in search_control
+    and "size: prominent ? 16.5 : 15.5" in search_control
+    and "ChatSearchPressStyle()" in search_control
     and "static let compactHeight: CGFloat = 44" in GLASS
     and "static let compactMinWidth: CGFloat = 184" in GLASS
     and "static let compactMaxWidth: CGFloat = 264" in GLASS
     and "static let prominentHeight: CGFloat = 50" in GLASS,
-    "portrait conversation search must use the compact iOS 27 liquid-glass "
-    "capsule with the shared compact width rail and 48pt list anchor",
+    "portrait compact and landscape prominent search must instantiate the "
+    "same iOS 27 liquid-glass control with one capsule, material, tint, "
+    "icon and typography hierarchy",
 )
 search_header = SEARCH[
     SEARCH.index("private var xhsSearchHeader"):
