@@ -73,13 +73,13 @@ require(
     "let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()" in CHATS
     and "let rawEntries = hasInitializedChatCache" in CHATS
     and "nativeChatEntries(snapshot)" in CHATS
-    and "let entries =\n"
-        "            L.width > L.height\n"
+    and "let visibleEntries =\n"
+        "                landscape\n"
         "                && landscapeSplitActive\n"
         "                && !StressChatWindow.isActive\n"
-        "            ? rawEntries.filter { $0.id != \"search\" }\n"
-        "            : rawEntries" in CHATS
-    and "items: entries" in CHATS,
+        "                ? rawEntries.filter { $0.id != \"search\" }\n"
+        "                : rawEntries" in CHATS
+    and "items: visibleEntries" in CHATS,
     "the portrait search anchor and rows must exist in the first rendered "
     "list frame, while only the landscape split hides the embedded anchor "
     "in favour of its floating iMessage search field",

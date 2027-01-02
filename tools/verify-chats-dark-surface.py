@@ -46,7 +46,7 @@ require(
         "                    chatsHeaderBackdrop\n"
         "                }\n\n"
         "                NativeChatList(" in CHATS
-    and "NativeChatList(\n                    items: entries" in CHATS
+    and "NativeChatList(\n                    items: visibleEntries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and "private var chatsPageBackground: some View" in CHATS

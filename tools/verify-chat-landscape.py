@@ -386,6 +386,15 @@ require(
     "let showsLandscapeSearch = splitVisible\n"
         "                && landscapePresentationRouter.presentation == nil"
     in CHATS
+    and "let visibleEntries =\n"
+        "                landscape\n"
+        "                && landscapeSplitActive\n"
+        "                && !StressChatWindow.isActive\n"
+        "                ? rawEntries.filter { $0.id != \"search\" }\n"
+        "                : rawEntries" in CHATS
+    and "items: visibleEntries," in CHATS
+    and "L.width > L.height\n"
+        "                && landscapeSplitActive" not in CHATS
     and "if showsLandscapeSearch {" in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
     and "IOS27ConversationSearchControl(" in LANDSCAPE_SEARCH
@@ -405,8 +414,8 @@ require(
     and ".strokeBorder(" not in LANDSCAPE_SEARCH,
     "the iOS 27 landscape floating search capsule must use the native liquid "
     "glass surface with no custom border or shadow, and show only on the "
-    "conversation root while no landscape presentation, drawer, emoji panel "
-    "or auxiliary destination covers the left pane",
+    "conversation root while removing the portrait list search row in the "
+    "same layout pass so landscape never renders two search boxes",
 )
 require(
     "if !landscape {\n                    chatsHeaderBackdrop\n                }"

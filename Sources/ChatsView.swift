@@ -5337,17 +5337,17 @@ struct ChatsView: View {
         let rawEntries = hasInitializedChatCache
             ? cachedChatEntries
             : nativeChatEntries(snapshot)
-        let entries =
-            L.width > L.height
-                && landscapeSplitActive
-                && !StressChatWindow.isActive
-            ? rawEntries.filter { $0.id != "search" }
-            : rawEntries
         let entriesRevision = hasInitializedChatCache
             ? cachedChatEntriesRevision
             : 0
         return GeometryReader { proxy in
             let landscape = shouldUseLandscapeSplit(proxy.size)
+            let visibleEntries =
+                landscape
+                && landscapeSplitActive
+                && !StressChatWindow.isActive
+                ? rawEntries.filter { $0.id != "search" }
+                : rawEntries
             let splitVisible = landscape
                 && landscapeSplitActive
                 && !hasLandscapeAuxiliaryDestination
@@ -5373,7 +5373,7 @@ struct ChatsView: View {
                 }
 
                 NativeChatList(
-                    items: entries,
+                    items: visibleEntries,
                     revision: entriesRevision,
                     dark: chatsIsDark,
                     height: { entry in
