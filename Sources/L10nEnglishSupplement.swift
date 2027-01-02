@@ -178,6 +178,7 @@ enum L10nEnglishSupplement {
         "Word 文档": "Word document",
         "Excel 表格": "Excel spreadsheet",
         "朗读": "Read aloud",
+        "停止朗读": "Stop reading",
         "写作、联网检索、文件与图片理解": "Writing, web research, files, and image understanding",
         "自动朗读回复": "Read replies aloud automatically",
         "查询中…": "Checking…",

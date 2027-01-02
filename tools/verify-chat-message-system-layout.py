@@ -201,6 +201,13 @@ require(
     and "session.prepareTranslation()" in TRANSLATION
     and "session.translate(" in TRANSLATION
     and "API.shared.scanTranslate(" in TRANSLATION
+    and "import AVFoundation" in TRANSLATION
+    and "AVSpeechSynthesizer" in TRANSLATION
+    and "TranslationSpeechController" in TRANSLATION
+    and "speech.toggle(" in TRANSLATION
+    and "speaker.wave.2.fill" in TRANSLATION
+    and 'Tr("停止朗读")' in TRANSLATION
+    and 'Tr("朗读")' in TRANSLATION
     and "NativeMediaGlassSurface(" in TRANSLATION
     and "private var messagesChatHeader: some View" in CHAT
     and "static let headerAvatar: CGFloat = 48" in CHAT
@@ -208,7 +215,8 @@ require(
     and "? 1\n                            : CGFloat(chatHeaderBlurProgress)" in CHAT,
     "chat long-press translation must use Apple Translation on iOS 18+, "
     "support English, French and Japanese with a native glass result panel "
-    "and dynamic replay, while the Messages header keeps a 48pt avatar and "
+    "and dynamic replay plus native AVSpeechSynthesizer read-aloud, while "
+    "the Messages header keeps a 48pt avatar and "
     "progressive blur through the top safe area",
 )
 require(

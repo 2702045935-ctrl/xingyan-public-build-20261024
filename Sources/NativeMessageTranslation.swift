@@ -1,6 +1,7 @@
 import NaturalLanguage
 import SwiftUI
 import UIKit
+import AVFoundation
 
 #if canImport(Translation)
 import Translation
@@ -79,6 +80,153 @@ private enum NativeMessageTranslationState: Equatable {
 
     var isBusy: Bool {
         self == .preparing || self == .translating
+    }
+}
+
+@MainActor
+private final class TranslationSpeechController: NSObject,
+                                                    ObservableObject,
+                                                    AVSpeechSynthesizerDelegate {
+    @Published private(set) var isSpeaking = false
+
+    private let synth = AVSpeechSynthesizer()
+    private var activeText = ""
+
+    override init() {
+        super.init()
+        synth.delegate = self
+    }
+
+    func toggle(
+        _ text: String,
+        language: NativeMessageTranslationLanguage
+    ) {
+        if isSpeaking {
+            stop()
+        } else {
+            speak(text, language: language)
+        }
+    }
+
+    func speak(
+        _ text: String,
+        language: NativeMessageTranslationLanguage
+    ) {
+        stop()
+        let clean = text.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !clean.isEmpty else { return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(
+            .playback,
+            mode: .spokenAudio,
+            options: [.duckOthers]
+        )
+        try? session.setActive(true)
+        let utterance = AVSpeechUtterance(
+            string: String(clean.prefix(4_000))
+        )
+        utterance.voice = Self.voice(for: language)
+        utterance.rate = 0.50
+        utterance.pitchMultiplier = 0.98
+        activeText = clean
+        isSpeaking = true
+        synth.speak(utterance)
+    }
+
+    func stop() {
+        activeText = ""
+        if synth.isSpeaking {
+            synth.stopSpeaking(at: .immediate)
+        }
+        isSpeaking = false
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        didFinish utterance: AVSpeechUtterance
+    ) {
+        Task { @MainActor [weak self] in
+            self?.finish()
+        }
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        didCancel utterance: AVSpeechUtterance
+    ) {
+        Task { @MainActor [weak self] in
+            self?.activeText = ""
+            self?.isSpeaking = false
+        }
+    }
+
+    private func finish() {
+        activeText = ""
+        isSpeaking = false
+        if !synth.isSpeaking {
+            try? AVAudioSession.sharedInstance().setActive(
+                false,
+                options: .notifyOthersOnDeactivation
+            )
+        }
+    }
+
+    private static func voice(
+        for language: NativeMessageTranslationLanguage
+    ) -> AVSpeechSynthesisVoice? {
+        let preferred: String
+        let prefix: String
+        switch language {
+        case .chinese:
+            preferred = "zh-CN"
+            prefix = "zh"
+        case .english:
+            preferred = "en-US"
+            prefix = "en"
+        case .french:
+            preferred = "fr-FR"
+            prefix = "fr"
+        case .japanese:
+            preferred = "ja-JP"
+            prefix = "ja"
+        }
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+            .filter {
+                $0.language.lowercased().hasPrefix(prefix)
+            }
+            .sorted { lhs, rhs in
+                let leftQuality = voiceQualityRank(lhs)
+                let rightQuality = voiceQualityRank(rhs)
+                if leftQuality != rightQuality {
+                    return leftQuality > rightQuality
+                }
+                let leftPreferred = lhs.language.caseInsensitiveCompare(
+                    preferred
+                ) == .orderedSame
+                let rightPreferred = rhs.language.caseInsensitiveCompare(
+                    preferred
+                ) == .orderedSame
+                if leftPreferred != rightPreferred {
+                    return leftPreferred
+                }
+                return lhs.name.localizedStandardCompare(rhs.name)
+                    == .orderedAscending
+            }
+        return voices.first
+            ?? AVSpeechSynthesisVoice(language: preferred)
+    }
+
+    private static func voiceQualityRank(
+        _ voice: AVSpeechSynthesisVoice
+    ) -> Int {
+        switch voice.quality {
+        case .premium: return 3
+        case .enhanced: return 2
+        default: return 1
+        @unknown default: return 0
+        }
     }
 }
 
@@ -363,6 +511,7 @@ private struct MessageTranslationCard: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var speech = TranslationSpeechController()
     @State private var copied = false
 
     private var ink: Color {
@@ -383,6 +532,13 @@ private struct MessageTranslationCard: View {
 
     private var sourceLabel: String {
         request.sourceLanguage?.title ?? Tr("自动识别")
+    }
+
+    private var speechText: String {
+        let output = translatedText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return output.isEmpty ? request.sourceText : output
     }
 
     var body: some View {
@@ -467,7 +623,16 @@ private struct MessageTranslationCard: View {
                 .combined(with: .opacity)
         )
         .accessibilityElement(children: .contain)
-        .onChange(of: translatedText) { _ in copied = false }
+        .onChange(of: translatedText) { _ in
+            copied = false
+            speech.stop()
+        }
+        .onChange(of: target) { _ in
+            speech.stop()
+        }
+        .onDisappear {
+            speech.stop()
+        }
     }
 
     private var header: some View {
@@ -606,6 +771,44 @@ private struct MessageTranslationCard: View {
                 if state.isBusy {
                     ProgressView()
                         .controlSize(.mini)
+                }
+                Spacer(minLength: 4)
+                if state == .ready, !speechText.isEmpty {
+                    Button {
+                        SystemHaptics.selection()
+                        speech.toggle(
+                            speechText,
+                            language: target
+                        )
+                    } label: {
+                        Image(systemName: speech.isSpeaking
+                              ? "stop.fill"
+                              : "speaker.wave.2.fill")
+                            .font(.system(
+                                size: 13,
+                                weight: .semibold
+                            ))
+                            .foregroundStyle(ink)
+                            .frame(width: 34, height: 31)
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(Circle()),
+                                    interactive: true,
+                                    showsEdge: true,
+                                    clear: true,
+                                    tint: scheme == .dark
+                                        ? Color.white.opacity(0.12)
+                                        : Color.black.opacity(0.055)
+                                )
+                            }
+                            .contentTransition(.opacity)
+                    }
+                    .buttonStyle(TranslationControlPressStyle())
+                    .accessibilityLabel(
+                        speech.isSpeaking
+                            ? Tr("停止朗读")
+                            : Tr("朗读")
+                    )
                 }
             }
 
