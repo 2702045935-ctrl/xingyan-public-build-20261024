@@ -741,11 +741,11 @@ def build_liquid_layers() -> tuple[
     star_colour = diagonal_gradient(
         star_size,
         (255, 255, 255),
-        (238, 248, 255),
+        (247, 252, 255),
     ).convert("RGBA")
-    star_colour.putalpha(
-        star_mask_image.point(lambda value: int(value * 0.94))
-    )
+    # Keep the raster star opaque white; Icon Composer supplies the final
+    # system translucency and refraction instead of pre-tinting its body blue.
+    star_colour.putalpha(star_mask_image)
 
     shade_strength = linear_field(
         star_size,
@@ -757,16 +757,24 @@ def build_liquid_layers() -> tuple[
     lower_shade = colored_mask(
         ImageChops.multiply(star_mask_image, shade_strength),
         (126, 178, 236),
-        0.16,
+        0.10,
     )
     star_colour = Image.alpha_composite(star_colour, lower_shade)
+
+    rim_strength = linear_field(
+        star_size,
+        42,
+        220,
+        start=(0.16, 0.02),
+        end=(0.88, 0.98),
+    )
 
     transmitted_cobalt = radial_light(
         star_size,
         (0.58, 0.62),
         0.40,
         (204, 236, 255),
-        68,
+        42,
     )
     transmitted_cobalt.putalpha(
         ImageChops.multiply(
@@ -784,7 +792,7 @@ def build_liquid_layers() -> tuple[
         (0.36, 0.28),
         0.30,
         (255, 255, 255),
-        188,
+        204,
     )
     caustic_light.putalpha(
         ImageChops.multiply(
@@ -793,6 +801,23 @@ def build_liquid_layers() -> tuple[
         )
     )
     star_colour = Image.alpha_composite(star_colour, caustic_light)
+
+    # A tighter optical core keeps the broad caustic from reading flat at
+    # Home Screen scale while staying inside the translucent white star.
+    optical_core = radial_light(
+        star_size,
+        (0.40, 0.34),
+        0.17,
+        (255, 255, 255),
+        138,
+    )
+    optical_core.putalpha(
+        ImageChops.multiply(
+            optical_core.getchannel("A"),
+            erode(star_mask_image, passes=2),
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, optical_core)
 
     inner_sweep = Image.new("RGBA", (star_size, star_size), (0, 0, 0, 0))
     sweep_draw = ImageDraw.Draw(inner_sweep)
@@ -817,7 +842,7 @@ def build_liquid_layers() -> tuple[
         (0.60, 0.67),
         0.22,
         (222, 246, 255),
-        112,
+        98,
     )
     lower_caustic.putalpha(
         ImageChops.multiply(
@@ -827,14 +852,95 @@ def build_liquid_layers() -> tuple[
     )
     star_colour = Image.alpha_composite(star_colour, lower_caustic)
 
-    rim_mask = mask_ring(star_mask_image, passes=4)
-    rim_strength = linear_field(
+    rear_refraction = radial_light(
         star_size,
-        42,
-        220,
-        start=(0.16, 0.02),
-        end=(0.88, 0.98),
+        (0.64, 0.71),
+        0.28,
+        (235, 249, 255),
+        46,
     )
+    rear_refraction.putalpha(
+        ImageChops.multiply(
+            rear_refraction.getchannel("A"),
+            erode(star_mask_image, passes=3),
+        )
+    )
+    star_colour = Image.alpha_composite(
+        star_colour,
+        rear_refraction,
+    )
+
+    inner_mask = erode(star_mask_image, passes=2)
+    bevel_reef = ImageChops.subtract(
+        inner_mask,
+        ImageChops.offset(inner_mask, 18, 24),
+    )
+    bevel_reef = ImageChops.multiply(bevel_reef, rim_strength)
+    bevel_reef = bevel_reef.filter(ImageFilter.GaussianBlur(2.4))
+    star_colour = Image.alpha_composite(
+        star_colour,
+        colored_mask(bevel_reef, (255, 255, 255), 0.64),
+    )
+
+    depth_band = ImageChops.subtract(
+        inner_mask,
+        ImageChops.offset(inner_mask, -16, -20),
+    )
+    depth_band = ImageChops.multiply(
+        depth_band,
+        ImageOps.invert(rim_strength),
+    )
+    depth_band = depth_band.filter(ImageFilter.GaussianBlur(3.2))
+    star_colour = Image.alpha_composite(
+        star_colour,
+        colored_mask(depth_band, (60, 146, 226), 0.14),
+    )
+
+    # One soft, hand-shaped specular fold runs down the upper-left arm.
+    # Both passes are clipped by the star mask so no outline or orbit returns.
+    fold_points = [
+        (764, 304),
+        (742, 366),
+        (704, 430),
+        (650, 486),
+        (578, 535),
+        (500, 578),
+    ]
+    fold_glow = Image.new("RGBA", (star_size, star_size), (0, 0, 0, 0))
+    fold_draw = ImageDraw.Draw(fold_glow)
+    fold_draw.line(
+        fold_points,
+        fill=(246, 253, 255, 112),
+        width=36,
+        joint="curve",
+    )
+    fold_glow = fold_glow.filter(ImageFilter.GaussianBlur(14))
+    fold_glow.putalpha(
+        ImageChops.multiply(
+            fold_glow.getchannel("A"),
+            star_mask_image,
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, fold_glow)
+
+    fold_core = Image.new("RGBA", (star_size, star_size), (0, 0, 0, 0))
+    fold_core_draw = ImageDraw.Draw(fold_core)
+    fold_core_draw.line(
+        fold_points,
+        fill=(255, 255, 255, 204),
+        width=10,
+        joint="curve",
+    )
+    fold_core = fold_core.filter(ImageFilter.GaussianBlur(2.6))
+    fold_core.putalpha(
+        ImageChops.multiply(
+            fold_core.getchannel("A"),
+            erode(star_mask_image, passes=1),
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, fold_core)
+
+    rim_mask = mask_ring(star_mask_image, passes=4)
     inner_rim_mask = ImageChops.subtract(
         erode(star_mask_image, passes=2),
         erode(star_mask_image, passes=7),
@@ -845,7 +951,7 @@ def build_liquid_layers() -> tuple[
             ImageOps.invert(rim_strength),
         ),
         (0, 74, 174),
-        0.30,
+        0.26,
     )
     star_colour = Image.alpha_composite(
         star_colour,
@@ -854,7 +960,7 @@ def build_liquid_layers() -> tuple[
     bright_rim = colored_mask(
         ImageChops.multiply(rim_mask, rim_strength),
         (255, 255, 255),
-        0.96,
+        0.98,
     )
     cool_rim = colored_mask(
         ImageChops.multiply(
@@ -862,7 +968,7 @@ def build_liquid_layers() -> tuple[
             ImageOps.invert(rim_strength),
         ),
         (142, 216, 255),
-        0.48,
+        0.50,
     )
     star_colour = Image.alpha_composite(star_colour, cool_rim)
     star_colour = Image.alpha_composite(star_colour, bright_rim)

@@ -127,11 +127,22 @@ require(
     and "shade_strength = linear_field(" in GENERATOR
     and "caustic_light = radial_light(" in GENERATOR
     and "lower_caustic = radial_light(" in GENERATOR
+    and "optical_core = radial_light(" in GENERATOR
+    and "rear_refraction = radial_light(" in GENERATOR
+    and "bevel_reef = ImageChops.subtract(" in GENERATOR
+    and "depth_band = ImageChops.subtract(" in GENERATOR
+    and "fold_points = [" in GENERATOR
+    and "fold_glow = fold_glow.filter(ImageFilter.GaussianBlur(14))" in GENERATOR
+    and "fold_core = fold_core.filter(ImageFilter.GaussianBlur(2.6))" in GENERATOR
+    and "Keep the raster star opaque white" in GENERATOR
+    and "star_colour.putalpha(star_mask_image)" in GENERATOR
+    and "(60, 146, 226)" in GENERATOR
+    and "(235, 249, 255)" in GENERATOR
     and "rim_mask = mask_ring(" in GENERATOR
     and "transmitted_cobalt = radial_light(" in GENERATOR
     and "inner_rim_mask = ImageChops.subtract(" in GENERATOR
     and "spectral_bounce = radial_light(" in GENERATOR
-    and "(238, 248, 255)" in GENERATOR
+    and "(247, 252, 255)" in GENERATOR
     and "(126, 178, 236)" in GENERATOR
     and "(204, 236, 255)" in GENERATOR
     and "(222, 246, 255)" in GENERATOR
@@ -147,9 +158,10 @@ require(
     and "(38, 9, 98)" not in ASSET_BUILD
     and "(216, 182, 255)" not in ASSET_BUILD
     and "(255, 196, 248)" not in ASSET_BUILD,
-    "the Liquid Glass main star must stay white and translucent, with only "
-    "restrained icy-blue rim refraction, lower caustic, inner meniscus "
-    "shadow and crisp white speculars instead of colored dispersion",
+    "the Liquid Glass main star must stay white and translucent, with "
+    "sculpted white optical core, upper-left bevel reef, only a thin cool "
+    "lower-right edge depth, pale ice refraction, a restrained white "
+    "specular fold and crisp rim instead of colored dispersion",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD

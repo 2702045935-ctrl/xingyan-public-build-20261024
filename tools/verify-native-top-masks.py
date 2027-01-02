@@ -179,6 +179,14 @@ require(
     and "messagesStyle: true" in CONTACTS
     and "baseFrosted: true" in CONTACTS
     and "matchesBaseSurface: !usesDarkContacts" in CONTACTS
+    and "materialStrength: Double(\n"
+        "                                    contactsTopScrolled\n"
+        "                                )" in CONTACTS
+    and "washStrength: Double(\n"
+        "                                    contactsTopScrolled\n"
+        "                                )" in CONTACTS
+    and "max(0, (y - 2) / 44)" in CONTACTS
+    and "raw * 24" in CONTACTS
     and "private func updateContactsScrollMask" not in CONTACTS
     and "navScrolled" not in CONTACTS
     and "NativeTopScrollObserver(\n                                    onChange: { y in"
@@ -194,8 +202,9 @@ require(
     and "topScrollTracking($navScrolled" not in CONTACTS
     and "TopGlassBar(" not in CONTACTS
     and "TopGlassLine(" not in CONTACTS,
-    "contacts must use the shared dark Chrome frosted scroll mask while "
-    "keeping the native edge bridge and light surface unchanged",
+    "contacts must use the shared dark Chrome frosted scroll mask with "
+    "progressive scroll-driven blur and wash while keeping the native edge "
+    "bridge and light surface unchanged",
 )
 require(
     "guard let window = view.window else { return nil }" in NAV

@@ -35,8 +35,13 @@ require(
     and "final class NativeNavMenuControl: UIButton" in NAV_PLUS
     and "private final class NativeNavMenuViewController" in NAV_PLUS
     and "private final class NativeNavMenuRowButton: UIButton" in NAV_PLUS
-    and "button.showsMenuAsPrimaryAction" not in NAV_PLUS
-    and "UIMenu(" not in NAV_PLUS
+    and "if #available(iOS 26.0, *)" in NAV_PLUS
+    and "button.usesNativeMenu = !items.isEmpty" in NAV_PLUS
+    and "Self.nativeMenu(items)" in NAV_PLUS
+    and "return UIMenu(children: actions)" in NAV_PLUS
+    and "button.showsMenuAsPrimaryAction = !items.isEmpty" in NAV_PLUS
+    and "button.menu = nil" in NAV_PLUS
+    and "button.showsMenuAsPrimaryAction = false" in NAV_PLUS
     and "nativeSystemGlassEffect(" in NAV_PLUS
     and "interactive: true" in NAV_PLUS
     and "glassView.layer.cornerRadius" in NAV_PLUS
@@ -76,10 +81,10 @@ require(
     and "Double(index) * 0.020" in NAV_PLUS
     and "addSubview(iconView)" in NAV_PLUS
     and "addSubview(titleTextLabel)" in NAV_PLUS,
-    "the conversation and contacts actions must use a compact vertical card "
-    "with native glass, 44pt rows, safe-area placement, accessibility and "
-    "Apple-style bright press feedback plus interruptible anchored spring "
-    "presentation, staggered row entrance and source-button rebound",
+    "iOS 26 and newer must open the real system UIMenu with native Apple "
+    "presentation, while older systems retain the compact glass fallback "
+    "with 44pt rows, safe-area placement, accessibility, anchored spring "
+    "presentation, staggered entrance and source-button rebound",
 )
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW

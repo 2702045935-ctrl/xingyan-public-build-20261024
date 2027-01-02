@@ -119,12 +119,25 @@ require(
     and "messagesStyle: true" in VIEW
     and "baseFrosted: true" in VIEW
     and "matchesBaseSurface: !usesDarkContacts" in VIEW
+    and "materialStrength: Double(\n"
+        "                                    contactsTopScrolled\n"
+        "                                )" in VIEW
+    and "washStrength: Double(\n"
+        "                                    contactsTopScrolled\n"
+        "                                )" in VIEW
+    and "let raw = min(\n"
+        "                                            1,\n"
+        "                                            max(0, (y - 2) / 44)\n"
+        "                                        )" in VIEW
+    and "raw * 24" in VIEW
+    and ".rounded() / 24" in VIEW
     and "navScrolled" not in VIEW
     and "NativeTopScrollObserver(\n                                    onChange: { y in"
     in VIEW
     and "NativeTopScrollRegistry.shared.contacts = scroll" in VIEW,
-    "the contacts header must use the shared frosted scroll mask while "
-    "keeping the contacts canvas base",
+    "the contacts header must use the shared frosted scroll mask with "
+    "scroll-progress blur and wash strength fading in/out over the header "
+    "canvas",
 )
 require(
     "AvatarSystemEdge" not in CORE

@@ -221,6 +221,7 @@ struct ContactsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var keyword = ""
     @State private var path = NavigationPath()
@@ -576,7 +577,19 @@ private var funcs: [(String, String, Color, String)] {
                                 base: contactsCanvas,
                                 messagesStyle: true,
                                 baseFrosted: true,
-                                matchesBaseSurface: !usesDarkContacts
+                                matchesBaseSurface: !usesDarkContacts,
+                                materialStrength: Double(
+                                    contactsTopScrolled
+                                ),
+                                washStrength: Double(
+                                    contactsTopScrolled
+                                )
+                            )
+                            .animation(
+                                reduceMotion
+                                    ? nil
+                                    : .easeOut(duration: 0.10),
+                                value: contactsTopScrolled
                             )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
@@ -704,7 +717,13 @@ private var funcs: [(String, String, Color, String)] {
                             .background {
                                 NativeTopScrollObserver(
                                     onChange: { y in
-                                        let next: CGFloat = y > 8 ? 1 : 0
+                                        let raw = min(
+                                            1,
+                                            max(0, (y - 2) / 44)
+                                        )
+                                        let next = (
+                                            raw * 24
+                                        ).rounded() / 24
                                         if contactsTopScrolled != next {
                                             contactsTopScrolled = next
                                         }

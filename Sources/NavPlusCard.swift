@@ -59,6 +59,17 @@ struct NativeNavMenuButton: UIViewRepresentable {
             UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         button.configuration = configuration
         button.menuItems = items
+        if #available(iOS 26.0, *) {
+            button.usesNativeMenu = !items.isEmpty
+            button.menu = items.isEmpty
+                ? nil
+                : Self.nativeMenu(items)
+            button.showsMenuAsPrimaryAction = !items.isEmpty
+        } else {
+            button.usesNativeMenu = false
+            button.menu = nil
+            button.showsMenuAsPrimaryAction = false
+        }
         button.accessibilityLabel = title
         button.accessibilityHint = Tr("轻点打开菜单")
         button.setGlassAppearance(
@@ -70,7 +81,28 @@ struct NativeNavMenuButton: UIViewRepresentable {
     static func dismantleUIView(_ button: NativeNavMenuControl,
                                 coordinator: Coordinator) {
         button.onOpen = nil
+        button.usesNativeMenu = false
+        button.menu = nil
+        button.showsMenuAsPrimaryAction = false
         coordinator.dismissImmediately()
+    }
+
+    private static func nativeMenu(
+        _ items: [NativeNavMenuAction]
+    ) -> UIMenu {
+        let actions = items.map { item in
+            UIAction(
+                title: item.title,
+                image: UIImage(systemName: item.symbol),
+                attributes: item.destructive
+                    ? UIAction.Attributes.destructive
+                    : UIAction.Attributes()
+            ) { _ in
+                SystemHaptics.selection()
+                item.action()
+            }
+        }
+        return UIMenu(children: actions)
     }
 
     final class Coordinator {
@@ -151,6 +183,9 @@ struct NativeGlassActionButton: UIViewRepresentable {
                       context: Context) {
         button.onTap = action
         button.menuItems = []
+        button.usesNativeMenu = false
+        button.menu = nil
+        button.showsMenuAsPrimaryAction = false
         button.normalTint = tint
         button.setPressHighlight(pressHighlight)
         var configuration = UIButton.Configuration.plain()
@@ -205,6 +240,7 @@ final class NativeNavMenuControl: UIButton {
     private var menuPresentationActive = false
     var normalTint: UIColor = .label
     var menuItems: [NativeNavMenuAction] = []
+    var usesNativeMenu = false
     var onOpen: (() -> Void)?
     var onTap: (() -> Void)?
 
@@ -275,6 +311,9 @@ final class NativeNavMenuControl: UIButton {
 
     @objc private func openMenu() {
         guard isEnabled else { return }
+        if usesNativeMenu, !menuItems.isEmpty {
+            return
+        }
         SystemHaptics.light()
         if menuItems.isEmpty {
             pulsePressHighlight()
