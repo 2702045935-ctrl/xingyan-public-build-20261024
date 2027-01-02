@@ -107,19 +107,30 @@ require(
     and "private let chatRecordPreviewSurface = UIView()" in CELL
     and "private let detailLabel = NativeInsetLabel()" in CELL
     and "private static func chatRecordPreviewText(" in CELL
-    and 'systemName: "rectangle.stack.fill"' in CELL
-    and 'Tr("来自") + " " + source' in CELL
+    and "iconView.isHidden = true" in CELL
+    and "chatRecordMetaLabel.isHidden = true" in CELL
+    and "for: .systemFont(ofSize: 16.5, weight: .semibold)" in CELL
     and "chatRecordPreviewSurface.frame = previewFrame" in CELL
     and "detailLabel.contentInsets = UIEdgeInsets(" in CELL
     and "static let chatRecordHeight: CGFloat = 164" in CELL
     and "static let chatRecordFooterHeight: CGFloat = 36" in CELL
-    and "static let chatRecordIcon: CGFloat = 40" in CELL
     and "let recordFooterHeight =\n                        NativeChatCardMetrics.chatRecordFooterHeight"
     in CELL
     and "cardFooterAction.backgroundColor = .clear" in CELL
     and "model.chatRecordSource = snapshot.sourceName" in CHAT,
-    "the chat-record card must show a neutral iMessage surface, layered "
-    "icon tile, source line, inset sender-weighted preview and count footer",
+    "the merged-chat card must follow WeChat by showing the title directly "
+    "above three real sender-weighted message lines, with no icon tile or "
+    "secondary source line, plus the message-count footer",
+)
+require(
+    'guard !readable.isEmpty else { return nil }\n'
+        '        return ForwardItem(kind: "text", content: readable)' in CHAT
+    and "amount: message.moneyCardAmount," in CHAT
+    and "hasQuote: message.quote != nil," in CHAT
+    and "limit: 4000" in CHAT,
+    "single-message forwarding must never fail merely because a stateful or "
+    "legacy message kind has no native forward card; preserve native kinds "
+    "when safe and otherwise forward a readable text form",
 )
 require(
     "private struct ChatRecordTranscriptRow" in RECORD

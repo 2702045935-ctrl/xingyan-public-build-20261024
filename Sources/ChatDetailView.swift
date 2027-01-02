@@ -3123,14 +3123,12 @@ struct ChatDetailView: View {
         let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
         let kind = message.kindName
         switch kind {
-        case "text":
-            guard !body.isEmpty else { return nil }
-            return ForwardItem(kind: "text", content: message.body)
-        case "image", "images", "video", "livephoto", "audio", "file",
+        case "text", "image", "images", "video", "livephoto", "audio", "file",
              "location", "link", "mall", "card", "music", "miniapp",
-             "sticker", "handwriting":
-            guard !body.isEmpty else { return nil }
-            return ForwardItem(kind: kind, content: message.body)
+             "sticker", "handwriting", "note", "announce", "sysnotice":
+            if !body.isEmpty {
+                return ForwardItem(kind: kind, content: message.body)
+            }
         case "chat_record":
             guard !body.isEmpty else { return nil }
             let count = ChatRecordSnapshot(json: message.body)?.records.count
@@ -3138,8 +3136,20 @@ struct ChatDetailView: View {
                                content: message.body,
                                recordCount: count)
         default:
-            return nil
+            break
         }
+        /* 微信式单条转发必须有一个安全结果：原生卡片能转就保留类型；
+           转账、红包、通话、拍一拍等不可复制的状态消息则转成可读文本，
+           绝不因为类型不在白名单里就整条失败。 */
+        let readable = MessagePreviewCatalog.preview(
+            kind: kind,
+            content: message.body,
+            amount: message.moneyCardAmount,
+            hasQuote: message.quote != nil,
+            limit: 4000
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !readable.isEmpty else { return nil }
+        return ForwardItem(kind: "text", content: readable)
     }
 
     private func multiCopyText(_ message: Message) -> String {

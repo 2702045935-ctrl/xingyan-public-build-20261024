@@ -1930,50 +1930,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let accent = UIColor(ChatTheme.link)
                 let previewFill = dark
                     ? UIColor.white.withAlphaComponent(0.045)
-                    : UIColor(hex: 0xF4F5F7)
+                    : UIColor(hex: 0xF3F4F6)
                 let previewEdge = dark
                     ? UIColor.white.withAlphaComponent(0.075)
-                    : UIColor(hex: 0xE3E5E9)
-                iconView.isHidden = false
-                iconView.image = UIImage(
-                    systemName: "rectangle.stack.fill"
-                )
-                iconView.tintColor = accent
-                iconView.backgroundColor = accent.withAlphaComponent(
-                    dark ? 0.18 : 0.10
-                )
-                iconView.layer.cornerRadius = 11.5
-                iconView.layer.cornerCurve = .continuous
-                iconView.layer.borderWidth = 0.55
-                iconView.layer.borderColor = accent
-                    .withAlphaComponent(dark ? 0.24 : 0.16).cgColor
+                    : UIColor(hex: 0xE1E3E7)
+                iconView.isHidden = true
                 imageView.isHidden = true
                 titleLabel.numberOfLines = 1
                 titleLabel.font = UIFontMetrics(forTextStyle: .headline)
                     .scaledFont(
-                        for: .systemFont(ofSize: 16, weight: .semibold)
+                        for: .systemFont(ofSize: 16.5, weight: .semibold)
                     )
-                chatRecordMetaLabel.isHidden = false
-                let source = model.chatRecordSource.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                )
-                chatRecordMetaLabel.text = source.isEmpty
-                    ? Tr("聊天记录")
-                    : Tr("来自") + " " + source
-                chatRecordMetaLabel.font =
-                    UIFontMetrics(forTextStyle: .caption1)
-                    .scaledFont(
-                        for: .systemFont(
-                            ofSize: 11.5,
-                            weight: .medium
-                        )
-                    )
-                chatRecordMetaLabel.textColor = secondary
+                chatRecordMetaLabel.isHidden = true
+                chatRecordMetaLabel.text = nil
                 detailLabel.numberOfLines = 3
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
                     .scaledFont(
                         for: .systemFont(
-                            ofSize: 12.5,
+                            ofSize: 13,
                             weight: .regular
                         )
                     )
@@ -2923,38 +2897,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         bubbleView.bounds.height - recordFooterHeight
                     )
                     let contentInset: CGFloat = 14
-                    let iconSide = NativeChatCardMetrics.chatRecordIcon
-                    iconView.frame = CGRect(
-                        x: contentInset,
-                        y: 12,
-                        width: iconSide,
-                        height: iconSide
-                    )
-                    let textLeft = iconView.frame.maxX + 12
+                    iconView.frame = .zero
+                    let textLeft = contentInset
                     let headingWidth = max(
                         1,
                         bubbleView.bounds.width - textLeft - contentInset
                     )
                     titleLabel.frame = CGRect(
                         x: textLeft,
-                        y: 10,
+                        y: 11,
                         width: headingWidth,
                         height: 22
                     )
-                    chatRecordMetaLabel.frame = CGRect(
-                        x: textLeft,
-                        y: 33,
-                        width: headingWidth,
-                        height: 16
-                    )
+                    chatRecordMetaLabel.frame = .zero
                     let previewFrame = CGRect(
                         x: contentInset,
-                        y: 60,
+                        y: 39,
                         width: max(
                             1,
                             bubbleView.bounds.width - contentInset * 2
                         ),
-                        height: max(42, recordContentHeight - 68)
+                        height: max(64, recordContentHeight - 49)
                     )
                     chatRecordPreviewSurface.frame = previewFrame
                     detailLabel.frame = CGRect(
