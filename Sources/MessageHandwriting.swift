@@ -146,8 +146,12 @@ final class HandwritingPlaybackRegistry {
         if seen.insert(id).inserted {
             order.append(id)
             if order.count > 512 {
-                let expired = order.removeFirst(order.count - 512)
-                seen.remove(expired)
+                let overflow = order.count - 512
+                let expired = order.prefix(overflow)
+                order.removeFirst(overflow)
+                for expiredID in expired {
+                    seen.remove(expiredID)
+                }
             }
             return true
         }

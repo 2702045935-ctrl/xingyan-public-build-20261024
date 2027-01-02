@@ -3850,7 +3850,7 @@ struct ChatsView: View {
 
     private var weatherConversationRow: some View {
         let look = weatherRowLook
-        ZStack(alignment: .trailing) {
+        return ZStack(alignment: .trailing) {
             Button {
                 markOfficialRowTime("weather")
                 openOfficial(.weather(
