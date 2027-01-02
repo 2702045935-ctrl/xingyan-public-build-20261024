@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 
@@ -18,15 +19,25 @@ def rgb(value: str) -> tuple[int, int, int]:
     )
 
 
-def background(top: str, bottom: str, glow: str) -> Image.Image:
-    mask = Image.linear_gradient("L").rotate(
-        34, resample=Image.Resampling.BICUBIC
-    ).resize((SIZE, SIZE), Image.Resampling.BICUBIC)
-    canvas = Image.composite(
-        Image.new("RGB", (SIZE, SIZE), rgb(bottom)),
-        Image.new("RGB", (SIZE, SIZE), rgb(top)),
-        mask,
-    )
+def gradient_stops(
+    stops: tuple[tuple[float, tuple[int, int, int]], ...],
+) -> Image.Image:
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    t = np.clip((x * 0.36 + y * 0.64) / max(1, SIZE - 1), 0, 1)
+    t = t * t * (3 - 2 * t)
+    positions = [position for position, _ in stops]
+    arr = np.zeros((SIZE, SIZE, 3), dtype=np.uint8)
+    for channel in range(3):
+        values = [color[channel] for _, color in stops]
+        arr[..., channel] = np.interp(t, positions, values).astype(np.uint8)
+    return Image.fromarray(arr, "RGB")
+
+
+def background(
+    stops: tuple[tuple[float, tuple[int, int, int]], ...],
+    glow: str,
+) -> Image.Image:
+    canvas = gradient_stops(stops)
 
     def radial_bloom(
         source: Image.Image,
@@ -60,10 +71,17 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
 
     canvas = radial_bloom(
         canvas,
-        (0.27, 0.17),
-        0.56,
+        (0.22, 0.14),
+        0.58,
         rgb(glow),
-        0.28,
+        0.30,
+    )
+    canvas = radial_bloom(
+        canvas,
+        (0.64, 0.50),
+        0.44,
+        (64, 170, 255),
+        0.15,
     )
     canvas = radial_bloom(
         canvas,
@@ -74,10 +92,10 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
     )
     canvas = radial_bloom(
         canvas,
-        (0.45, 0.40),
-        0.40,
-        (64, 170, 255),
-        0.10,
+        (0.10, 0.86),
+        0.44,
+        (58, 42, 194),
+        0.16,
     )
 
     radial = Image.radial_gradient("L").resize(
@@ -93,14 +111,6 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
     grain = Image.effect_noise((SIZE, SIZE), 1.6).convert("RGB")
     canvas = Image.blend(canvas, grain, 0.008)
     return canvas.convert("RGBA")
-
-
-def compose(top: str, bottom: str, glow: str, rim_alpha: int) -> Image.Image:
-    return compose_from_base(
-        background(top, bottom, glow),
-        "app-icon-liquid-star-shadow-1024.png",
-        "app-icon-liquid-star-1024.png"
-    )
 
 
 def compose_from_base(
@@ -129,11 +139,23 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    # Match the tinted Liquid Glass used by the Contacts add button:
-    # UIColor.dyn(0x0052D9, 0x0A62E8). The bright crown and deep base stay
-    # inside that exact blue family instead of introducing a separate cyan.
-    light_base = background("#0A62E8", "#0052D9", "#66B8FF")
-    dark_base = background("#0A62E8", "#0052D9", "#5AB4FF")
+    # One refined blue optical gradient: deep indigo base, saturated Apple
+    # blue crown, icy cyan shoulder and a deep cobalt falloff. It keeps the
+    # icon unmistakably blue while adding depth without rainbow decoration.
+    light_stops = (
+        (0.00, (20, 30, 156)),
+        (0.34, (7, 97, 255)),
+        (0.68, (15, 176, 255)),
+        (1.00, (4, 44, 176)),
+    )
+    dark_stops = (
+        (0.00, (16, 24, 140)),
+        (0.34, (7, 94, 255)),
+        (0.68, (23, 184, 255)),
+        (1.00, (3, 34, 150)),
+    )
+    light_base = background(light_stops, "#80E8FF")
+    dark_base = background(dark_stops, "#78E0FF")
     light_base.convert("RGBA").save(
         ROOT / "app-icon-liquid-glass-base-1024.png",
         "PNG",

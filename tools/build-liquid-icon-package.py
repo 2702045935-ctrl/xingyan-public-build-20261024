@@ -61,17 +61,27 @@ def main() -> None:
         })
 
     light_fill = {
-        "linear-gradient": [p3("#0A62E8"), p3("#0052D9")],
+        "linear-gradient": [
+            p3("#141E9C"),
+            p3("#0761FF"),
+            p3("#0FB0FF"),
+            p3("#042CB0"),
+        ],
         "orientation": {
-            "start": {"x": 0.12, "y": 0.0},
-            "stop": {"x": 0.90, "y": 0.86},
+            "start": {"x": 0.10, "y": 0.0},
+            "stop": {"x": 0.90, "y": 0.92},
         },
     }
     dark_fill = {
-        "linear-gradient": [p3("#0A62E8"), p3("#0052D9")],
+        "linear-gradient": [
+            p3("#10188C"),
+            p3("#075EFF"),
+            p3("#17B8FF"),
+            p3("#032296"),
+        ],
         "orientation": {
-            "start": {"x": 0.12, "y": 0.0},
-            "stop": {"x": 0.90, "y": 0.86},
+            "start": {"x": 0.10, "y": 0.0},
+            "stop": {"x": 0.90, "y": 0.92},
         },
     }
     manifest = {

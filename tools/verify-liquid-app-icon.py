@@ -66,16 +66,29 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'light_base = background("#0A62E8", "#0052D9", "#66B8FF")' in ASSET_BUILD
-    and 'dark_base = background("#0A62E8", "#0052D9", "#5AB4FF")' in ASSET_BUILD
+    "light_stops = (" in ASSET_BUILD
+    and "(0.00, (20, 30, 156))" in ASSET_BUILD
+    and "(0.34, (7, 97, 255))" in ASSET_BUILD
+    and "(0.68, (15, 176, 255))" in ASSET_BUILD
+    and "(1.00, (4, 44, 176))" in ASSET_BUILD
+    and "(0.00, (16, 24, 140))" in ASSET_BUILD
+    and "(0.68, (23, 184, 255))" in ASSET_BUILD
+    and '(1.00, (3, 34, 150))' in ASSET_BUILD
+    and 'light_base = background(light_stops, "#80E8FF")' in ASSET_BUILD
+    and 'dark_base = background(dark_stops, "#78E0FF")' in ASSET_BUILD
+    and "np.interp(t, positions, values)" in ASSET_BUILD
     and 'app-icon-liquid-glass-base-1024.png' in ASSET_BUILD
     and '"00-glass-base.png", "Tinted Glass Base", True' in PACKAGE_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#0A62E8")' in PACKAGE_BUILD
-    and 'p3("#0052D9")' in PACKAGE_BUILD
-    and "top: tuple[int, int, int] = (10, 98, 232)" in GENERATOR
-    and "bottom: tuple[int, int, int] = (0, 82, 217)" in GENERATOR
+    and 'p3("#141E9C")' in PACKAGE_BUILD
+    and 'p3("#0761FF")' in PACKAGE_BUILD
+    and 'p3("#0FB0FF")' in PACKAGE_BUILD
+    and 'p3("#042CB0")' in PACKAGE_BUILD
+    and "stops: tuple[tuple[float, tuple[int, int, int]], ...] = (" in GENERATOR
+    and "(0.0, (20, 30, 156))" in GENERATOR
+    and "(0.68, (15, 176, 255))" in GENERATOR
+    and "premium_gradient(\n        SIZE,\n        stops,\n    )" in GENERATOR
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
     and "def build_star_eyes() -> Image.Image:" in GENERATOR
@@ -98,10 +111,9 @@ require(
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
-    "the Liquid Glass app icon must use the same tinted blue family as the "
-    "Contacts add button, with one dimensional main star, a thoughtful "
-    "upward gaze, and one pair of frosted glass spectacles instead of orbit "
-    "rings or extra accents",
+    "the Liquid Glass app icon must use one premium four-stop blue optical "
+    "gradient with a dimensional main star, thoughtful upward gaze and "
+    "frosted glass spectacles instead of orbit rings or extra accents",
 )
 require(
     "def linear_field(" in GENERATOR
@@ -192,9 +204,14 @@ with tempfile.TemporaryDirectory() as temp:
     group = manifest["groups"][0]
     require(
         manifest.get("fill", {}).get("linear-gradient")
-        == [p3("#0A62E8"), p3("#0052D9")],
-        "the Liquid Glass icon fill must use the Contacts add button glass "
-        "palette (#0A62E8 to #0052D9)",
+        == [
+            p3("#141E9C"),
+            p3("#0761FF"),
+            p3("#0FB0FF"),
+            p3("#042CB0"),
+        ],
+        "the Liquid Glass icon fill must use the premium indigo-blue-cyan "
+        "cobalt gradient",
     )
     specializations = manifest.get("fill-specializations", [])
     dark_fill = next(
@@ -207,9 +224,14 @@ with tempfile.TemporaryDirectory() as temp:
     )
     require(
         dark_fill.get("linear-gradient")
-        == [p3("#0A62E8"), p3("#0052D9")],
-        "the dark Liquid Glass icon fill must stay in the same Contacts "
-        "add button blue family",
+        == [
+            p3("#10188C"),
+            p3("#075EFF"),
+            p3("#17B8FF"),
+            p3("#032296"),
+        ],
+        "the dark Liquid Glass icon fill must keep the same premium blue "
+        "optical gradient hierarchy",
     )
     require(
         group.get("lighting") == "individual"

@@ -27,6 +27,22 @@ def diagonal_gradient(
     return Image.fromarray(arr, "RGB")
 
 
+def premium_gradient(
+    size: int,
+    stops: tuple[tuple[float, tuple[int, int, int]], ...],
+) -> Image.Image:
+    """Four-stop optical blue field used by the liquid-glass icon."""
+    y, x = np.mgrid[0:size, 0:size]
+    t = np.clip((x * 0.36 + y * 0.64) / max(1, size - 1), 0, 1)
+    t = t * t * (3 - 2 * t)
+    positions = [position for position, _ in stops]
+    arr = np.zeros((size, size, 3), dtype=np.uint8)
+    for channel in range(3):
+        values = [color[channel] for _, color in stops]
+        arr[..., channel] = np.interp(t, positions, values).astype(np.uint8)
+    return Image.fromarray(arr, "RGB")
+
+
 def linear_field(
     size: int,
     low: float,
@@ -966,8 +982,12 @@ def build_liquid_layers() -> tuple[
 
 
 def build_icon(
-    top: tuple[int, int, int] = (10, 98, 232),
-    bottom: tuple[int, int, int] = (0, 82, 217),
+    stops: tuple[tuple[float, tuple[int, int, int]], ...] = (
+        (0.0, (20, 30, 156)),
+        (0.34, (7, 97, 255)),
+        (0.68, (15, 176, 255)),
+        (1.0, (4, 44, 176)),
+    ),
     layers: tuple[
         Image.Image,
         Image.Image,
@@ -975,10 +995,9 @@ def build_icon(
         Image.Image,
     ] | None = None,
 ) -> Image.Image:
-    background = diagonal_gradient(
+    background = premium_gradient(
         SIZE,
-        top,
-        bottom,
+        stops,
     ).convert("RGBA")
     background = add_vignette(background)
     background = Image.alpha_composite(
@@ -988,7 +1007,7 @@ def build_icon(
             (0.23, 0.16),
             0.62,
             (126, 220, 255),
-            86,
+            82,
         ),
     )
     background = Image.alpha_composite(
@@ -998,7 +1017,17 @@ def build_icon(
             (0.82, 0.80),
             0.52,
             (2, 30, 140),
-            72,
+            86,
+        ),
+    )
+    background = Image.alpha_composite(
+        background,
+        radial_light(
+            SIZE,
+            (0.10, 0.86),
+            0.44,
+            (58, 42, 194),
+            34,
         ),
     )
 
