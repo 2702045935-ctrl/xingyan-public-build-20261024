@@ -332,5 +332,17 @@ require(
     and 'NavigationLink(value: "newFriends")' in PROFILE,
     "add-friend page must use WhatsApp-level search, actions and result states",
 )
+require(
+    "private func cachedDirectChat() -> Chat?" in VIEW
+    and "if let cached = cachedDirectChat()" in VIEW
+    and "app.prepareChatForImmediatePresentation(cached)" in VIEW
+    and "onOpenChat(cached)" in VIEW
+    and "return app.chats.first { chat in" in VIEW
+    and "(chat.type ?? \"direct\") == \"direct\"" in VIEW
+    and "memberIds.contains(myId)" in VIEW
+    and "memberIds.contains(u.id)" in VIEW,
+    "the identity card Message action must open an already-cached direct "
+    "conversation synchronously before falling back to network creation",
+)
 
 print("contacts-whatsapp: passed")

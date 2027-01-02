@@ -2321,6 +2321,12 @@ struct ContactCardView: View {
     }
 
     private func openChat(then after: (() -> Void)? = nil) {
+        if let cached = cachedDirectChat() {
+            app.prepareChatForImmediatePresentation(cached)
+            onOpenChat(cached)
+            after?()
+            return
+        }
         busy = true
         Task {
             if let chat = try? await API.shared.openDirect(userId: u.id) {
@@ -2331,6 +2337,24 @@ struct ContactCardView: View {
                 app.show(Tr("打不开聊天"))
             }
             busy = false
+        }
+    }
+
+    private func cachedDirectChat() -> Chat? {
+        guard let myId = app.me?.id, !myId.isEmpty else {
+            return nil
+        }
+        return app.chats.first { chat in
+            guard (chat.type ?? "direct") == "direct",
+                  let memberIds = chat.memberIds,
+                  memberIds.count == 2 else {
+                return false
+            }
+            if u.id == myId {
+                return memberIds.allSatisfy { $0 == myId }
+            }
+            return memberIds.contains(myId)
+                && memberIds.contains(u.id)
         }
     }
 
