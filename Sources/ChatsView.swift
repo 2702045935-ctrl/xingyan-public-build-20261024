@@ -2878,18 +2878,18 @@ struct ChatsView: View {
     }
 
     private var chatsSearchBar: some View {
-        let compactWidth = min(
-            IOS27SearchControlMetrics.compactMaxWidth,
+        let restingWidth = min(
+            chatsContentMaxWidth,
             max(
-                IOS27SearchControlMetrics.compactMinWidth,
-                L.width * 0.62
+                IOS27SearchControlMetrics.expandedMinWidth,
+                L.width - 32
             )
         )
         return IOS27ConversationSearchControl(
             title: Tr("搜索"),
             ink: festivalChatsSearchInk,
             tint: chatsSearchGlassTint,
-            width: compactWidth,
+            width: restingWidth,
             presentation: .compact
         ) {
             showSearch = true

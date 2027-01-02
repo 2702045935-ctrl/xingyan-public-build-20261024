@@ -33,8 +33,9 @@ landscape_search = CHATS[
     CHATS.index("private func refreshPayOfficialPreview")
 ]
 require(
-    "IOS27SearchControlMetrics.compactMaxWidth" in search_block
-    and "IOS27SearchControlMetrics.compactMinWidth" in search_block
+    "IOS27SearchControlMetrics.expandedMinWidth" in search_block
+    and "L.width - 32" in search_block
+    and "width: restingWidth" in search_block
     and "IOS27ConversationSearchControl(" in search_block
     and "presentation: .compact" in search_block
     and "private var chatsExpandedSearchBar" in search_block
@@ -65,9 +66,9 @@ require(
     and "case expanded" in GLASS
     and "case prominent" in GLASS
     and "static let prominentHeight: CGFloat = 50" in GLASS,
-    "conversation search must expose three distinct iOS 27 shapes: compact "
-    "header pill, expanded pinned bar after scrolling, and focused/landscape "
-    "prominent glass field",
+    "conversation search must sit on the Messages content grid as a full-width "
+    "resting bar below the large title, expand into the pinned bar after "
+    "scrolling, and use the prominent glass field when focused or landscape",
 )
 search_header = SEARCH[
     SEARCH.index("private var xhsSearchHeader"):
