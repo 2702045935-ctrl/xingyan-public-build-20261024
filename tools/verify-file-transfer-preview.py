@@ -13,8 +13,12 @@ CACHE = (ROOT / "Sources" / "RemoteFileCache.swift").read_text(encoding="utf-8")
 NATIVE_BUBBLE = (
     ROOT / "Sources" / "NativeChatBubbleCell.swift"
 ).read_text(encoding="utf-8")
-AI_PAGE = (ROOT / "Sources" / "AIPage.swift").read_text(encoding="utf-8")
-AI_WORKSPACE = (ROOT / "Sources" / "AIWorkspaceView.swift").read_text(encoding="utf-8")
+ASSISTANT_FEATURE = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted(
+        (ROOT / "Modules" / "XingyanAssistantFeature").glob("*.swift")
+    )
+)
 UPLOAD_FILE = CHAT.split("private func uploadAndSendFile(", 1)[1].split(
     "private func openFile(", 1
 )[0]
@@ -161,12 +165,14 @@ require(
     "media upload previews must show a clear server-confirmation state",
 )
 require(
-    "文件发送失败" not in AI_PAGE
-    and "文件发送失败" not in AI_WORKSPACE
+    not (ROOT / "Sources" / "AIPage.swift").exists()
+    and not (ROOT / "Sources" / "AIWorkspaceView.swift").exists()
+    and "文件发送失败" not in ASSISTANT_FEATURE
     and ".alert(alert" not in EXTERNAL
     and "operationError" in EXTERNAL
     and "FileUploadUX.failure" in CHAT,
-    "file failures must stay in the upload surface instead of raising generic failure dialogs",
+    "legacy Xiaoxing pages must be removed while the unified assistant keeps "
+    "file failures in the upload surface instead of generic failure dialogs",
 )
 
 print("file-transfer-preview: passed")

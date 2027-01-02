@@ -5088,7 +5088,8 @@ struct ChatDetailView: View {
                 if L.width <= L.height {
                     NativeTopBlurMask(
                         active: chatHeaderBlurProgress > 0.001,
-                        progress: CGFloat(chatHeaderBlurProgress)
+                        progress: CGFloat(chatHeaderBlurProgress),
+                        sameBaseVeil: false
                     )
                         .ignoresSafeArea(edges: .top)
                 }

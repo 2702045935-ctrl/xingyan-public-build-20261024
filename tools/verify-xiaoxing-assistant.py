@@ -68,8 +68,14 @@ require(
     and "XiaoxingAssistantHostView().environmentObject(app)" in EYES
     and "AIWorkspaceView(" not in PLUGINS
     and "AIWorkspaceView().environmentObject(app)" not in PROFILE
-    and "AIWorkspaceView().environmentObject(app)" not in EYES,
-    "every visible AI entry must use the unified Doubao-style assistant page",
+    and "AIWorkspaceView().environmentObject(app)" not in EYES
+    and not (ROOT / "Sources" / "AIHome.swift").exists()
+    and not (ROOT / "Sources" / "AIPage.swift").exists()
+    and not (ROOT / "Sources" / "AIWorkspaceView.swift").exists()
+    and not (ROOT / "Sources" / "BotChatView.swift").exists()
+    and not (ROOT / "Sources" / "BotVoiceSettingsView.swift").exists(),
+    "every visible AI entry must use the unified Doubao-style assistant page "
+    "and the retired Xiaoxing pages must stay deleted",
 )
 
 require(

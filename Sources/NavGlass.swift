@@ -585,6 +585,12 @@ final class NativeTopBlurMaskView: UIView {
     private let tintView = UIView()
     private let veilView = UIView()
     private let fadeMask = CAGradientLayer()
+    var bottomOverscan: CGFloat = 0 {
+        didSet {
+            guard abs(oldValue - bottomOverscan) > 0.5 else { return }
+            setNeedsLayout()
+        }
+    }
     private var appliedDark: Bool?
     private var appliedReducedTransparency: Bool?
     private var appliedActive: Bool?
@@ -660,7 +666,7 @@ final class NativeTopBlurMaskView: UIView {
         }
         isHidden = false
         blurView.overrideUserInterfaceStyle = dark ? .dark : .light
-        tintView.backgroundColor = dark
+        tintView.backgroundColor = dark && sameBaseVeil
             ? UIColor(hex: 0x101012).withAlphaComponent(0.36)
             : .clear
         tintView.alpha = nextProgress
@@ -715,10 +721,16 @@ final class NativeTopBlurMaskView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        blurView.frame = bounds
+        let visualFrame = CGRect(
+            x: bounds.minX,
+            y: bounds.minY,
+            width: bounds.width,
+            height: bounds.height + max(0, bottomOverscan)
+        )
+        blurView.frame = visualFrame
         tintView.frame = blurView.contentView.bounds
-        veilView.frame = bounds
-        fadeMask.frame = bounds
+        veilView.frame = visualFrame
+        fadeMask.frame = visualFrame
         CATransaction.commit()
     }
 }
@@ -732,6 +744,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
     var tracksChatListScroll: Bool = false
     var scrollDistance: CGFloat = 24
     var sameBaseVeil: Bool = false
+    var bottomOverscan: CGFloat = 0
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -742,6 +755,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
 
     func makeUIView(context: Context) -> NativeTopBlurMaskView {
         let view = NativeTopBlurMaskView(frame: .zero)
+        view.bottomOverscan = max(0, bottomOverscan)
         context.coordinator.update(
             view: view,
             dark: scheme == .dark,
@@ -756,6 +770,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
     }
 
     func updateUIView(_ view: NativeTopBlurMaskView, context: Context) {
+        view.bottomOverscan = max(0, bottomOverscan)
         context.coordinator.update(
             view: view,
             dark: scheme == .dark,

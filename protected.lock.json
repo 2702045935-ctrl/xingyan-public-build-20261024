@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 740980,
-      "sha256": "6affc44941b20e6a923a64236f86f5d78137cebfdb089054eb6981152c472fa5"
+      "size": 741025,
+      "sha256": "0019d109c21708f2dab335638845630a9cb03154b0f6d65db8215fc0974aa9ec"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -48,8 +48,8 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 239544,
-      "sha256": "1128761072be6bd54ab390eebb14edab9d79327f9f67cba58f3b29e2e3356616"
+      "size": 239451,
+      "sha256": "8e5ec793e1f24be40221169159fa390bb513599ada8c17138b0851a5f93c8faf"
     },
     {
       "path": "Sources/NativeChatList.swift",

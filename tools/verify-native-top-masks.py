@@ -65,7 +65,8 @@ require(
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
         "                                        scrollDistance: 24,\n"
-        "                                        sameBaseVeil: true\n"
+        "                                        sameBaseVeil: true,\n"
+        "                                        bottomOverscan: 28\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -77,7 +78,9 @@ require(
     and "private let blurView = UIVisualEffectView(effect: nil)" in NAV
     and "private let tintView = UIView()" in NAV
     and "blurView.contentView.addSubview(tintView)" in NAV
-    and "UIColor(hex: 0x101012).withAlphaComponent(0.36)" in NAV
+    and "tintView.backgroundColor = dark && sameBaseVeil\n"
+        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.36)\n"
+        "            : .clear" in NAV
     and "UIBlurEffect(" in NAV
     and ".systemUltraThinMaterialDark" in NAV
     and ".systemUltraThinMaterialLight" in NAV
@@ -93,6 +96,9 @@ require(
     and "var tracksChatListScroll: Bool = false" in NAV
     and "var scrollDistance: CGFloat = 24" in NAV
     and "var sameBaseVeil: Bool = false" in NAV
+    and "var bottomOverscan: CGFloat = 0" in NAV
+    and "blurView.frame = visualFrame" in NAV
+    and "fadeMask.frame = visualFrame" in NAV
     and "private let veilView = UIView()" in NAV
     and "veilView.backgroundColor = dark\n"
         "            ? UIColor(hex: 0x101012).withAlphaComponent(0.72)\n"
@@ -107,8 +113,9 @@ require(
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
     "the conversation scroll mask must stay invisible at rest, use the "
-    "thinnest dark material, tint its frosted layer with the exact #101012 "
-    "conversation surface so no grey veil appears, observe the native chat "
+    "thinnest dark material, tint only the conversation-list frosted layer "
+    "with the exact #101012 surface, keep the chat-detail safe area free of "
+    "any solid wash, observe the native chat "
     "list offset directly and ramp progressive blur across 24pt without "
     "rebuilding SwiftUI during scroll",
 )
@@ -219,6 +226,17 @@ require(
     and "ChatTopGlassBackdrop" not in CHAT,
     "the chat page must keep the transparent Messages header and input "
     "capsule without any top or bottom page mask",
+)
+require(
+    "NativeTopBlurMask(\n"
+    "                        active: chatHeaderBlurProgress > 0.001,\n"
+    "                        progress: CGFloat(chatHeaderBlurProgress),\n"
+    "                        sameBaseVeil: false\n"
+    "                    )" in CHAT
+    and "tintView.alpha = nextProgress" in NAV
+    and "veilView.isHidden = !sameBaseVeil" in NAV,
+    "the chat-detail status-bar safe area must never receive the solid "
+    "same-base tint or veil layer used by the conversation list",
 )
 
 print("native-top-masks: passed")

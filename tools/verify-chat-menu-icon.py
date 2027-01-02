@@ -65,11 +65,21 @@ require(
     and "func setPressHighlight(_ color: UIColor?)" in NAV_PLUS
     and "private func pulsePressHighlight()" in NAV_PLUS
     and "CGAffineTransform(scaleX: 0.90, y: 0.90)" in NAV_PLUS
+    and "UIViewPropertyAnimator" in NAV_PLUS
+    and "UISpringTimingParameters" in NAV_PLUS
+    and "startAnimation(\n                afterDelay:" in NAV_PLUS
+    and "private func menuOriginTransform() -> CGAffineTransform" in NAV_PLUS
+    and "func setMenuPresentationActive(_ active: Bool)" in NAV_PLUS
+    and "setSourceMenuPresentationActive(true)" in NAV_PLUS
+    and "setSourceMenuPresentationActive(false)" in NAV_PLUS
+    and "self.rows.forEach { row in" in NAV_PLUS
+    and "Double(index) * 0.020" in NAV_PLUS
     and "addSubview(iconView)" in NAV_PLUS
     and "addSubview(titleTextLabel)" in NAV_PLUS,
     "the conversation and contacts actions must use a compact vertical card "
     "with native glass, 44pt rows, safe-area placement, accessibility and "
-    "Apple-style bright press feedback",
+    "Apple-style bright press feedback plus interruptible anchored spring "
+    "presentation, staggered row entrance and source-button rebound",
 )
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW

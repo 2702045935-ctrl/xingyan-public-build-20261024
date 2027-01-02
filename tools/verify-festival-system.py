@@ -309,11 +309,13 @@ require(
     ) == 1
     and "occasion.theme.canvas(dark: scheme == .dark)" in ME
     and "private var meCardBackground: some View" in ME
-    and "meCardStroke" in ME
+    and "MeGroupMetrics.cornerRadius" in ME
+    and "meCardStroke" not in ME
     and "festival.claimGreeting(" in ME,
     "the Me page must change its canvas, cards, ambient layer and greeting "
     "while preserving the native hierarchy, and winter must omit the formal "
-    "gift card in both portrait and wide layouts",
+    "gift card in both portrait and wide layouts; grouped cards keep the "
+    "borderless WhatsApp hierarchy",
 )
 require(
     "StressChatWindow.isActive" in CHATS[

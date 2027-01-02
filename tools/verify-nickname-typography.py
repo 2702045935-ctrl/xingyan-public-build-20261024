@@ -72,8 +72,8 @@ require(
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 64" in ME
-    and "radius: 32" in ME
+    and "size: 60" in ME
+    and "radius: 30" in ME
     and "private var meProfileCard" in ME
     and "private var mePageHeader" in ME
     and 'Text("XINGYAN ID · " + username)' in ME

@@ -257,14 +257,6 @@ struct MeView: View {
         }
     }
 
-    private var meCardStroke: Color {
-        if let occasion = festivalOccasion {
-            return occasion.theme.accent(dark: scheme == .dark)
-                .opacity(scheme == .dark ? 0.24 : 0.16)
-        }
-        return C.hairline.opacity(scheme == .dark ? 0.56 : 0.72)
-    }
-
     @State private var teenOn = false
     @State private var showTeenCard = false
 
@@ -412,8 +404,8 @@ struct MeView: View {
             HStack(alignment: .center, spacing: 14) {
                 Avatar(
                     path: app.me?.avatarPath ?? "",
-                    size: 64,
-                    radius: 32,
+                    size: 60,
+                    radius: 30,
                     circle: true,
                     level: growth.shownLevel
                 )
@@ -434,7 +426,7 @@ struct MeView: View {
                         }
                         Text(name)
                             .font(systemTextFont(
-                                20,
+                                19,
                                 .semibold,
                                 relativeTo: .title3
                             ))
@@ -476,21 +468,20 @@ struct MeView: View {
                 meChevron
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(meCardBackground)
             .clipShape(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(
-                        meCardStroke,
-                        lineWidth: 0.6
-                    )
-            }
             .contentShape(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
             )
         }
         .buttonStyle(XDesignPressStyle(scale: 0.985))
@@ -597,8 +588,9 @@ struct MeView: View {
     private func meSectionHeader(_ title: String) -> some View {
         Text(title)
             .font(systemTextFont(13, .medium, relativeTo: .footnote))
+            .tracking(0.24)
             .foregroundStyle(.secondary)
-            .textCase(nil)
+            .textCase(.uppercase)
     }
 
     private func meSectionTitle(_ items: [DiscoverItem]) -> String {
@@ -954,7 +946,7 @@ struct MeView: View {
                occasion.kind != .winter {
                 FestivalBlessingCard(occasion: occasion)
             }
-            legacyGlassProfileCard
+            meProfileCard
             meQRCodeCard
         }
     }

@@ -4,9 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEECH = (ROOT / "Sources" / "Speech.swift").read_text(encoding="utf-8")
-SETTINGS = (ROOT / "Sources" / "BotVoiceSettingsView.swift").read_text(
-    encoding="utf-8"
-)
 AICALL = (ROOT / "Sources" / "AICall.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -27,10 +24,8 @@ require(
     "read-aloud must prefer premium and enhanced offline voices without lowering pitch",
 )
 require(
-    "SpeechVoiceCatalog.chineseVoices" in SETTINGS
-    and "SpeechVoiceCatalog.qualityLabel(v)" in SETTINGS
-    and "自动选择最佳音色" in SETTINGS,
-    "voice settings must expose the natural voice automatically",
+    not (ROOT / "Sources" / "BotVoiceSettingsView.swift").exists(),
+    "the legacy Xiaoxing voice settings page must stay removed",
 )
 require(
     "SpeechVoiceCatalog.resolve(\"\")" in AICALL

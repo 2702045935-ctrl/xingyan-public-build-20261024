@@ -391,7 +391,8 @@ require(
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
         "                                        scrollDistance: 24,\n"
-        "                                        sameBaseVeil: true\n"
+        "                                        sameBaseVeil: true,\n"
+        "                                        bottomOverscan: 28\n"
         "                                    )" in CHATS
     and "if !landscape {\n"
         "                ScrollActiveGlassMask(\n"
@@ -513,7 +514,8 @@ require(
     and "if L.width <= L.height {\n"
         "                    NativeTopBlurMask(\n"
         "                        active: chatHeaderBlurProgress > 0.001,\n"
-        "                        progress: CGFloat(chatHeaderBlurProgress)\n"
+        "                        progress: CGFloat(chatHeaderBlurProgress),\n"
+        "                        sameBaseVeil: false\n"
         "                    )" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "
     "with a large centered avatar, a separate glass name capsule below it, "

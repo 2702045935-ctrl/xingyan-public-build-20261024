@@ -15,8 +15,6 @@ CLOUD = (ROOT / "Sources" / "BrowserCloudSync.swift").read_text(
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-BOT = (ROOT / "Sources" / "BotChatView.swift").read_text(encoding="utf-8")
-AI = (ROOT / "Sources" / "AIWorkspaceView.swift").read_text(encoding="utf-8")
 NEWS = (ROOT / "Sources" / "NewsView.swift").read_text(encoding="utf-8")
 ARTICLES = (ROOT / "Sources" / "OfficialAccounts.swift").read_text(
     encoding="utf-8"
@@ -66,8 +64,8 @@ require(
 )
 require(
     ".fullScreenCover(item: $web) { SafariSheet(url: $0.url).ignoresSafeArea() }" in CHAT
-    and ".sheet(item: $web) { SafariSheet(url: $0.url) }" in BOT
-    and "SafariSheet(url: $0.url)" in AI
+    and not (ROOT / "Sources" / "BotChatView.swift").exists()
+    and not (ROOT / "Sources" / "AIWorkspaceView.swift").exists()
     and "SafariSheet(url: w.url).ignoresSafeArea()" in NEWS
     and ".sheet(item: $web) { w in SafariSheet(url: w.url).ignoresSafeArea() }" in ARTICLES
     and "SafariSheet(url: searchBrowserURL)" in SEARCH

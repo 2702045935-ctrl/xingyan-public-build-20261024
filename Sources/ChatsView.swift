@@ -1583,8 +1583,6 @@ struct ChatsView: View {
 
     @State private var botCardChat: Chat?
 
-    @State private var botChat: Chat?
-
     private var eyesTint: Color {
         UIConfig.colorIfSet("eyesColor") ?? UIConfig.color("navPlusBg", 0x0F5A3C, 0x0F5A3C)
     }
@@ -5155,7 +5153,8 @@ struct ChatsView: View {
                                         active: chatTopScrolled > 0,
                                         tracksChatListScroll: true,
                                         scrollDistance: 24,
-                                        sameBaseVeil: true
+                                        sameBaseVeil: true,
+                                        bottomOverscan: 28
                                     )
                                         .frame(
                                             maxWidth: .infinity,
@@ -5405,9 +5404,6 @@ struct ChatsView: View {
                     )
         }
 
-        .fullScreenCover(item: $botChat) { c in
-            BotChatView(chat: c).environmentObject(app)
-        }
         .fullScreenCover(isPresented: $showScan) {
             ScannerView { text in handleScanned(text, app: app) }
         }

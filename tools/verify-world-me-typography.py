@@ -31,6 +31,7 @@ require(
     and "systemTextFont(17, .regular, relativeTo: .body)" in ME
     and "private var mePageHeader" in ME
     and "private var meProfileCard" in ME
+    and ".textCase(.uppercase)" in ME
     and "relativeTo: .title3" in ME
     and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME,
     "me rows and account text must keep the 17pt body/34pt title hierarchy "

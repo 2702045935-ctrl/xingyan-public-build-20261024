@@ -54,14 +54,14 @@ require(
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 64" in ME
-    and "radius: 32" in ME
+    and "size: 60" in ME
+    and "radius: 30" in ME
     and "relativeTo: .title3" in ME
     and 'Text("XINGYAN ID · " + username)' in ME
-    and "RoundedRectangle(cornerRadius: 22, style: .continuous)" in ME
+    and "cornerRadius: MeGroupMetrics.cornerRadius" in ME
     and "C.meCardBg" in ME,
     "the account identity card must use the iOS 27 horizontal Apple account "
-    "hierarchy",
+    "hierarchy inside the same WhatsApp-style 12pt grouped surface",
 )
 require(
     "private var currentMeRows: some View" in ME
@@ -77,7 +77,8 @@ require(
 )
 require(
     "private func meSectionHeader" in ME
-    and ".textCase(nil)" in ME
+    and ".tracking(0.24)" in ME
+    and ".textCase(.uppercase)" in ME
     and "private enum MeLineGlyph" in ME
     and "private struct MeLineIcon: View" in ME
     and "MeLineIcon(symbol: symbol, colors: colors)" in ME

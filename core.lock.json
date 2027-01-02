@@ -38,8 +38,8 @@
     },
     {
       "path": "Sources/AICall.swift",
-      "size": 14104,
-      "sha256": "64cf3d82d89a8bc719051ed1ef024995fe446f5b23ce51971a2a6be7b6b84f92"
+      "size": 8216,
+      "sha256": "1f4ee2cbbc53ed085977202c0d4639b3e311a8431e5beabd309536843b13da88"
     },
     {
       "path": "Modules/StreamingCore/StreamingCore.swift",

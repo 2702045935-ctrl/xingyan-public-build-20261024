@@ -202,6 +202,7 @@ final class NativeNavMenuControl: UIButton {
     private var wantsGlass = false
     private var pressHighlightColor: UIColor?
     private var glassTintColor: UIColor?
+    private var menuPresentationActive = false
     var normalTint: UIColor = .label
     var menuItems: [NativeNavMenuAction] = []
     var onOpen: (() -> Void)?
@@ -275,11 +276,48 @@ final class NativeNavMenuControl: UIButton {
     @objc private func openMenu() {
         guard isEnabled else { return }
         SystemHaptics.light()
-        pulsePressHighlight()
         if menuItems.isEmpty {
+            pulsePressHighlight()
             onTap?()
         } else {
             onOpen?()
+        }
+    }
+
+    func setMenuPresentationActive(_ active: Bool) {
+        guard menuPresentationActive != active else { return }
+        menuPresentationActive = active
+        if UIAccessibility.isReduceMotionEnabled {
+            transform = active
+                ? CGAffineTransform(scaleX: 0.94, y: 0.94)
+                : .identity
+            pressHighlightView.alpha = active ? 1 : 0
+            layer.shadowOpacity = active ? 0.34 : 0
+            return
+        }
+        UIView.animate(
+            withDuration: active ? 0.16 : 0.38,
+            delay: 0,
+            usingSpringWithDamping: active ? 0.82 : 0.68,
+            initialSpringVelocity: active ? 0.12 : 0.32,
+            options: [
+                .beginFromCurrentState,
+                .allowUserInteraction
+            ]
+        ) {
+            self.transform = active
+                ? CGAffineTransform(scaleX: 0.90, y: 0.90)
+                : .identity
+            if self.pressHighlightColor != nil {
+                if active {
+                    self.pressHighlightView.isHidden = false
+                }
+                self.pressHighlightView.alpha = active ? 1 : 0
+            }
+            self.layer.shadowOpacity = active ? 0.40 : 0
+        } completion: { _ in
+            guard !self.menuPresentationActive else { return }
+            self.pressHighlightView.isHidden = true
         }
     }
 
@@ -431,6 +469,7 @@ private final class NativeNavMenuViewController: UIViewController,
 
     private var didAnimateIn = false
     private var isDismissing = false
+    private var entranceAnimators: [UIViewPropertyAnimator] = []
     weak var sourceView: UIView?
     var onDismiss: (() -> Void)?
 
@@ -512,9 +551,15 @@ private final class NativeNavMenuViewController: UIViewController,
         animateInIfNeeded()
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        setSourceMenuPresentationActive(false)
+    }
+
     func animateInIfNeeded() {
         guard viewIfLoaded?.window != nil, !didAnimateIn else { return }
         didAnimateIn = true
+        setSourceMenuPresentationActive(true)
         let targetDim = traitCollection.userInterfaceStyle == .dark
             ? 0.12
             : 0.055
@@ -532,21 +577,62 @@ private final class NativeNavMenuViewController: UIViewController,
             return
         }
 
+        let origin = menuOriginTransform()
         cardView.alpha = 0
-        cardView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
-            .translatedBy(x: 8, y: -8)
-        UIView.animate(
-            withDuration: 0.34,
-            delay: 0,
-            usingSpringWithDamping: 0.80,
-            initialSpringVelocity: 0.24,
-            options: [.beginFromCurrentState, .allowUserInteraction]
-        ) {
+        cardView.transform = origin
+        cardView.layer.shadowOpacity = 0
+        dimView.alpha = 0
+        rows.forEach { row in
+            row.alpha = 0
+            row.transform = CGAffineTransform(
+                translationX: 0,
+                y: 7
+            ).scaledBy(x: 0.985, y: 0.985)
+        }
+        separators.forEach { $0.alpha = 0 }
+
+        let targetShadow: Float =
+            traitCollection.userInterfaceStyle == .dark
+                ? 0.32
+                : 0.14
+        let cardTiming = UISpringTimingParameters(
+            dampingRatio: 0.76,
+            initialVelocity: CGVector(dx: 0, dy: 0.18)
+        )
+        let cardAnimator = UIViewPropertyAnimator(
+            duration: 0.44,
+            timingParameters: cardTiming
+        )
+        cardAnimator.addAnimations {
             self.cardView.alpha = 1
             self.cardView.transform = .identity
             self.dimView.alpha = targetDim
-        } completion: { _ in
+            self.cardView.layer.shadowOpacity = targetShadow
+            self.separators.forEach { $0.alpha = 1 }
+        }
+        cardAnimator.addCompletion { _ in
             self.announceMenu()
+        }
+        entranceAnimators.append(cardAnimator)
+        cardAnimator.startAnimation()
+
+        for (index, row) in rows.enumerated() {
+            let rowTiming = UISpringTimingParameters(
+                dampingRatio: 0.80,
+                initialVelocity: CGVector(dx: 0, dy: 0.10)
+            )
+            let animator = UIViewPropertyAnimator(
+                duration: 0.34,
+                timingParameters: rowTiming
+            )
+            animator.addAnimations {
+                row.alpha = 1
+                row.transform = .identity
+            }
+            entranceAnimators.append(animator)
+            animator.startAnimation(
+                afterDelay: 0.052 + Double(index) * 0.020
+            )
         }
     }
 
@@ -556,6 +642,7 @@ private final class NativeNavMenuViewController: UIViewController,
     ) {
         guard !isDismissing else { return }
         isDismissing = true
+        setSourceMenuPresentationActive(false)
         let finish: () -> Void = { [weak self] in
             let onDismiss = self?.onDismiss
             onDismiss?()
@@ -566,21 +653,34 @@ private final class NativeNavMenuViewController: UIViewController,
                                               completion: finish)
             return
         }
-        UIView.animate(
-            withDuration: 0.15,
-            delay: 0,
-            options: [.beginFromCurrentState, .curveEaseIn]
-        ) {
+        let origin = menuOriginTransform()
+        let timing = UISpringTimingParameters(
+            dampingRatio: 0.90,
+            initialVelocity: CGVector(dx: 0, dy: -0.08)
+        )
+        let animator = UIViewPropertyAnimator(
+            duration: 0.26,
+            timingParameters: timing
+        )
+        animator.addAnimations {
             self.cardView.alpha = 0
-            self.cardView.transform = CGAffineTransform(
-                scaleX: 0.95,
-                y: 0.95
-            ).translatedBy(x: 4, y: -3)
+            self.cardView.transform = origin
             self.dimView.alpha = 0
-        } completion: { _ in
+            self.cardView.layer.shadowOpacity = 0
+            self.rows.forEach { row in
+                row.alpha = 0
+                row.transform = CGAffineTransform(
+                    translationX: 0,
+                    y: 4
+                )
+            }
+            self.separators.forEach { $0.alpha = 0 }
+        }
+        animator.addCompletion { _ in
             self.presentingViewController?.dismiss(animated: false,
                                                    completion: finish)
         }
+        animator.startAnimation()
     }
 
     override func accessibilityPerformEscape() -> Bool {
@@ -596,6 +696,37 @@ private final class NativeNavMenuViewController: UIViewController,
             != traitCollection.userInterfaceStyle {
             updateAppearance()
         }
+    }
+
+    private func setSourceMenuPresentationActive(_ active: Bool) {
+        (sourceView as? NativeNavMenuControl)?
+            .setMenuPresentationActive(active)
+    }
+
+    private func menuOriginTransform() -> CGAffineTransform {
+        guard cardView.bounds.width > 1,
+              cardView.bounds.height > 1 else {
+            return CGAffineTransform(scaleX: 0.78, y: 0.78)
+        }
+        let origin: CGRect
+        if let sourceView, sourceView.window != nil {
+            origin = view.convert(
+                sourceView.bounds,
+                from: sourceView
+            )
+        } else {
+            origin = anchorRect
+        }
+        let cardCenter = CGPoint(
+            x: cardView.frame.midX,
+            y: cardView.frame.midY
+        )
+        let dx = (origin.midX - cardCenter.x) * 0.68
+        let dy = (origin.midY - cardCenter.y) * 0.68
+        return CGAffineTransform(
+            translationX: dx,
+            y: dy
+        ).scaledBy(x: 0.74, y: 0.74)
     }
 
     private func buildRows() {

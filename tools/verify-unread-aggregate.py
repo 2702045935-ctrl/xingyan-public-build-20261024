@@ -59,19 +59,28 @@ require(
 require(
     "struct UnreadAggregateSheet: View" in SHEET
     and "app.chats.filter { $0.unreadCount > 0 }" in SHEET
-    and "private func aggregateContent(" in SHEET
-    and "NativeChatList(" in SHEET
-    and "nativeRow: { chat in" in SHEET
-    and "private func aggregateRowConfiguration(" in SHEET
-    and "allowsContextMenu: false" in SHEET
-    and "registersScroll: false" in SHEET
-    and "height: { _ in NativeChatRowMetrics.rowHeight }" in SHEET
-    and "private var aggregateHeader: some View" in SHEET
-    and "private func aggregateSummary(" in SHEET
-    and "private func highlighted(" in SHEET
-    and 'highlighted(Tr("通知中心"), base: C.label)' in SHEET
-    and 'return ["通知", "未读", "有人@我", "仍需查看", "新消息"]' in SHEET
-    and ".foregroundStyle(AppSemanticColor.highlight)" in SHEET
+    and "private enum AggregateScope" in SHEET
+    and "case mentions" in SHEET
+    and "private func aggregateHeader(" in SHEET
+    and "private func aggregateScopeSelector(" in SHEET
+    and "private func notificationScroll(" in SHEET
+    and "private func notificationCard(_ chat: Chat)" in SHEET
+    and "private func aggregateAvatar(" in SHEET
+    and "private func aggregatePreview(" in SHEET
+    and "private func makeSections(" in SHEET
+    and "优先通知" in SHEET
+    and "今天" in SHEET
+    and "昨天" in SHEET
+    and "更早" in SHEET
+    and "pinnedViews: [.sectionHeaders]" in SHEET
+    and "LazyVStack(spacing: 8)" in SHEET
+    and "NativeChatList(" not in SHEET
+    and "NativeMediaGlassSurface(" in SHEET
+    and "NativeUltraThinFrostedSurface(" in SHEET
+    and "GroupAvatarMosaic(" in SHEET
+    and "ChatNotificationVisual.gradient" in SHEET
+    and "Text(Tr(\"通知中心\"))" in SHEET
+    and "AppSemanticColor.highlight" in SHEET
     and "UnreadAggregateVisual.canvas" in SHEET
     and "UnreadAggregateVisual.surface" in SHEET
     and "UnreadAggregateVisual.hairlineColor" in SHEET
@@ -79,34 +88,28 @@ require(
     and "tvDisplay" not in SHEET
     and "Color.dyn(0xF2F2F7, 0x151517)" in SHEET
     and "Color.dyn(0xFFFFFF, 0x1C1C1E)" in SHEET
-    and "RoundedRectangle(cornerRadius: 20, style: .continuous)" in SHEET
-    and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in SHEET
-    and "tray.full.fill" in SHEET
-    and "presentationCornerRadius(30)" in SHEET
-    and ".presentationDetents([.fraction(0.72), .large])" in SHEET
+    and "cornerRadius: 22" in SHEET
+    and "checkmark.message.fill" in SHEET
+    and "presentationCornerRadius(32)" in SHEET
+    and ".presentationDetents([.fraction(0.82), .large])" in SHEET
     and ".presentationDragIndicator(.visible)" in SHEET
-    and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.72))" in SHEET
-    and "unread: chat.unreadCount" in SHEET
-    and "unreadMuted: chat.muted == true" in SHEET
-    and "avatarPaths: avatarPaths" in SHEET
-    and "groupPreviewTotal:" in SHEET
-    and "onOpen: { open(chat) }" in SHEET
-    and "aggregateRow(" not in SHEET
-    and "aggregateAvatar(" not in SHEET
-    and "private func aggregatePreview(" in SHEET
+    and ".enabled(upThrough: .fraction(0.82))" in SHEET
+    and "MessagePreviewCatalog.conversationPreview(" in SHEET
+    and "UnreadBadgeText.value(" in SHEET
+    and "chat.muted == true" in SHEET
+    and "chat.pinned == true" in SHEET
+    and "chat.flagged == true" in SHEET
     and "app.openChatViaList(selected)" in SHEET
     and "ChatUnreadKernel" not in SHEET
     and "markChatRead" not in SHEET
     and "await app.loadChats()" in SHEET,
-    "the aggregate must use a premium native notification-center hierarchy "
-    "with one summary surface and one grouped list card, reusing "
-    "NativeChatList and NativeChatRowCell for unread chats only, without "
-    "custom simplified rows, context menus, fake chassis or read mutation",
+    "the aggregate must be rebuilt as an iOS 27 notification center with "
+    "All/Mentions scope, priority/today/yesterday/earlier sections, glass "
+    "controls, grouped avatar notification cards, preview catalog reuse and "
+    "blue unread badges without mutating read state",
 )
 for phrase in [
     "通知中心",
-    "有通知的会话",
-    "只显示仍需查看的消息",
     "没有未读消息",
     "所有会话都已读完",
 ]:
