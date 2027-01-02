@@ -3,8 +3,8 @@ import Foundation
 /// One complete WeChat-style mapping for every message kind used by list,
 /// search, forwarding, records, pending outbox and reply previews.
 enum MessagePreviewCatalog {
-    /// Conversation-row previews keep merged history as the compact WeChat
-    /// `[聊天记录]` label instead of expanding its title/count in the list.
+    /// Conversation-row previews keep merged history as a clean
+    /// "聊天记录" label instead of exposing JSON or repeating its title/count.
     static func conversationPreview(
         kind rawKind: String,
         content: String,
@@ -19,8 +19,9 @@ enum MessagePreviewCatalog {
             || ChatRecordSnapshot.compatible(
                 kind: rawKind,
                 content: content
-            ) != nil {
-            return label("[聊天记录]")
+            ) != nil
+            || ChatRecordSnapshot.looksLikeSerializedRecord(content) {
+            return label("聊天记录")
         }
         return preview(
             kind: rawKind,
@@ -63,6 +64,12 @@ enum MessagePreviewCatalog {
 
         switch resolvedKind {
         case "text":
+            if ChatRecordSnapshot.looksLikeSerializedRecord(content) {
+                return withQuote(
+                    label("[聊天记录]"),
+                    enabled: hasQuote
+                )
+            }
             if let snapshot = ChatRecordSnapshot.compatible(
                 kind: rawKind,
                 content: content

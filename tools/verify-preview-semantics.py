@@ -91,20 +91,29 @@ require(
     and "ChatRecordSnapshot.compatible(" in API
     and "MessagePreviewCatalog.preview(" in API
     and 'return Tr("[聊天记录]")' in API
-    and "ChatRecordSnapshot.compatible(kind: kind, content: value) != nil" in CHATS
-    and "ChatRecordSnapshot.compatible(\n                kind: kind,\n                content: input\n            ) != nil" in CHATS,
+    and "ChatRecordSnapshot.compatible(\n"
+        "                kind: normalizedKind,\n"
+        "                content: value\n"
+        "            ) != nil" in CHATS
+    and "ChatRecordSnapshot.compatible(\n"
+        "                kind: normalizedKind,\n"
+        "                content: input\n"
+        "            ) != nil" in CHATS
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(" in CHATS
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(content)" in CATALOG,
     "decoded legacy summaries and both conversation rows must never expose raw JSON",
 )
 require(
     "MessagePreviewCatalog.conversationPreview(" in CHATS
     and '["chat_record", "chatrecord", "record", "preview"].contains(kind)'
     in CATALOG
-    and 'return label("[聊天记录]")' in CATALOG
+    and 'return label("聊天记录")' in CATALOG
+    and 'label("[聊天记录]")' in CATALOG
     and "MessagePreviewCatalog.conversationPreview(" in (
         ROOT / "Sources" / "App.swift"
     ).read_text(encoding="utf-8"),
-    "conversation previews for chat records must use only the localized "
-    "bracketed chat-history label without raw JSON, titles or counts",
+    "conversation previews for chat records must use only the clean localized "
+    "chat-history label without raw JSON, titles or counts",
 )
 for token in ("[文件]", "[文章]", "[名片]", "[消息已撤回]"):
     require(token in CHATS, "special preview label is missing: " + token)

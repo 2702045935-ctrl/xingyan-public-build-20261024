@@ -112,7 +112,7 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         return ChatRecordSnapshot(json: raw)
     }
 
-    private static func looksLikeSerializedRecord(_ raw: String) -> Bool {
+    static func looksLikeSerializedRecord(_ raw: String) -> Bool {
         guard raw.hasPrefix("{") || raw.hasPrefix("\"") else { return false }
         return raw.contains("\"records\"")
             || raw.contains("\\\"records\\\"")

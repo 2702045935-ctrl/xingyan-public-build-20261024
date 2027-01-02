@@ -7,6 +7,9 @@ RECORD = (ROOT / "Sources" / "ChatRecord.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
+CATALOG = (
+    ROOT / "Sources" / "MessagePreviewCatalog.swift"
+).read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -42,11 +45,29 @@ require(
     "structured card",
 )
 require(
-    '["chat_record", "chatrecord", "record", "preview"].contains(kind)' in CHATS
-    and "ChatRecordSnapshot.compatible(kind: kind, content: value) != nil" in CHATS
+    '["chat_record", "chatrecord", "record", "preview"]\n'
+    '            .contains(normalizedKind)' in CHATS
+    and "ChatRecordSnapshot.compatible(\n"
+        "                kind: normalizedKind,\n"
+        "                content: value\n"
+        "            ) != nil" in CHATS
     and "return (\n                MessagePreviewCatalog.conversationPreview(" in CHATS
-    and "ChatRecordSnapshot.compatible(\n                kind: kind,\n                content: input\n            ) != nil" in CHATS,
+    and "ChatRecordSnapshot.compatible(\n"
+        "                kind: normalizedKind,\n"
+        "                content: input\n"
+        "            ) != nil" in CHATS,
     "conversation previews must never expose serialized chat-record JSON",
+)
+require(
+    "static func looksLikeSerializedRecord(_ raw: String) -> Bool" in RECORD
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(content)" in CATALOG
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(raw)" in CHATS
+    and 'return label("聊天记录")' in CATALOG
+    and "kind: normalizedKind" in CHATS
+    and "let normalizedKind = kind.trimmingCharacters(" in CHATS,
+    "conversation rows must normalize mixed-case, missing-kind and truncated "
+    "chat-record payloads to the clean localized label 聊天记录 instead of "
+    "falling back to raw preview text",
 )
 require(
     "let forwardBuilding = false" in CHAT

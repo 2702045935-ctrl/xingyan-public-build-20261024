@@ -663,8 +663,16 @@ struct ChatRow: View, Equatable {
                 mentioned
             )
         }
-        if ["chat_record", "chatrecord", "record", "preview"].contains(kind)
-            || ChatRecordSnapshot.compatible(kind: kind, content: value) != nil {
+        let normalizedKind = kind.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).lowercased()
+        if ["chat_record", "chatrecord", "record", "preview"]
+            .contains(normalizedKind)
+            || ChatRecordSnapshot.compatible(
+                kind: normalizedKind,
+                content: value
+            ) != nil
+            || ChatRecordSnapshot.looksLikeSerializedRecord(value) {
             return (
                 MessagePreviewCatalog.conversationPreview(
                     kind: kind,
@@ -5218,13 +5226,18 @@ struct ChatsView: View {
         if raw.isEmpty && kind.isEmpty {
             return row.fallbackPreview(kind)
         }
-        if ["chat_record", "chatrecord", "record", "preview"].contains(kind)
+        let normalizedKind = kind.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).lowercased()
+        if ["chat_record", "chatrecord", "record", "preview"]
+            .contains(normalizedKind)
             || ChatRecordSnapshot.compatible(
-                kind: kind,
+                kind: normalizedKind,
                 content: input
-            ) != nil {
+            ) != nil
+            || ChatRecordSnapshot.looksLikeSerializedRecord(raw) {
             return MessagePreviewCatalog.conversationPreview(
-                kind: kind,
+                kind: normalizedKind,
                 content: input
             )
         }

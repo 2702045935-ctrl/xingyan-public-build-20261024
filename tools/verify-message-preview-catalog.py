@@ -73,6 +73,17 @@ require(
     "the catalog must render detailed file, card, money, record and payload previews",
 )
 require(
+    "ChatRecordSnapshot.looksLikeSerializedRecord(content)" in CATALOG
+    and 'return label("聊天记录")' in CATALOG
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(content)" in CATALOG.split(
+        'case "text":', 1
+    )[1]
+    and "ChatRecordSnapshot.looksLikeSerializedRecord(raw)" in CHATS
+    and "let normalizedKind = kind.trimmingCharacters(" in CHATS,
+    "conversation previews must collapse valid, missing-kind and truncated "
+    "chat-record payloads to one clean 聊天记录 label",
+)
+require(
     "MessagePreviewCatalog.conversationPreview(" in APP
     and "MessagePreviewCatalog.conversationPreview(" in CHATS
     and "MessagePreviewCatalog.preview(" in CHAT
