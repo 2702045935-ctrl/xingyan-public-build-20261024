@@ -65,7 +65,7 @@ private final class VoiceSendSpeaker: NSObject, ObservableObject,
         didCancel utterance: AVSpeechUtterance
     ) {
         Task { @MainActor [weak self] in
-            self?.finish()
+            self?.completion = nil
         }
     }
 

@@ -6,7 +6,7 @@ struct TapOrHoldButton<Label: View>: View {
     let minimumHold: TimeInterval
     let onTap: () -> Void
     let onHold: () -> Void
-    @ViewBuilder let label: () -> Label
+    let label: () -> Label
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt: Date?

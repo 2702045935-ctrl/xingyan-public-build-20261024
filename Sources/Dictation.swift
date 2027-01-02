@@ -27,12 +27,6 @@ final class Dictation: NSObject, ObservableObject {
     private var contextualStrings: [String] = []
     private var sessionMode: AVAudioSession.Mode = .default
 
-    deinit {
-        if let interruptionObserver {
-            NotificationCenter.default.removeObserver(interruptionObserver)
-        }
-    }
-
     func toggle(_ onText: @escaping (String) -> Void) {
         if listening || started {
             stop()
