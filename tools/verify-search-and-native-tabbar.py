@@ -114,7 +114,8 @@ require(
     "configuration remains explicit",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS
+    "chatsIsDark\n            ? Color(hex: 0x101012)\n"
+        "            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
     "dark conversation chrome must unify on #101012 without a deforming scroll edge",

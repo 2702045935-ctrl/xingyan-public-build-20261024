@@ -19,7 +19,8 @@ require(
     and "private var chatsPageFill: Color {\n        chatsIsDark\n"
         "            ? Color(hex: 0x101012)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x101012)\n"
+        "            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)" in CHATS
@@ -35,9 +36,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 14,\n"
+        "                                        scrollDistance: 24,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 112\n"
+        "                                        bottomOverscan: 56\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS

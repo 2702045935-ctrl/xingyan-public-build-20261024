@@ -1510,7 +1510,9 @@ struct ChatsView: View {
             : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)
+        chatsIsDark
+            ? Color(hex: 0x101012)
+            : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x101012) : chatsTopFill
@@ -5481,9 +5483,9 @@ struct ChatsView: View {
                                     NativeTopBlurMask(
                                         active: chatTopScrolled > 0,
                                         tracksChatListScroll: true,
-                                        scrollDistance: 14,
+                                        scrollDistance: 24,
                                         sameBaseVeil: true,
-                                        bottomOverscan: 112
+                                        bottomOverscan: 56
                                     )
                                         .frame(
                                             maxWidth: .infinity,

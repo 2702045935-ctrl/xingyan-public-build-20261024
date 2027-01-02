@@ -732,7 +732,7 @@ final class NativeTopBlurMaskView: UIView {
         isHidden = false
         blurView.overrideUserInterfaceStyle = dark ? .dark : .light
         tintView.backgroundColor = dark && sameBaseVeil
-            ? UIColor(hex: 0x101012).withAlphaComponent(0.50)
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.18)
             : .clear
         tintView.alpha = nextProgress
         CATransaction.begin()
@@ -748,22 +748,24 @@ final class NativeTopBlurMaskView: UIView {
                 UIColor.clear.cgColor,
                 UIColor.black.withAlphaComponent(0.045).cgColor
             ]
-        depthGradient.opacity = Float(nextProgress)
+        depthGradient.opacity = Float(
+            nextProgress * (sameBaseVeil ? 0.40 : 1)
+        )
         CATransaction.commit()
         veilView.isHidden = !sameBaseVeil
         veilView.backgroundColor = dark
-            ? UIColor(hex: 0x101012).withAlphaComponent(0.78)
-            : UIColor.white.withAlphaComponent(0.68)
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.28)
+            : UIColor.systemGroupedBackground.withAlphaComponent(0.34)
         veilView.alpha = nextProgress
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if sameBaseVeil {
-            fadeMask.locations = [0, 0.42, 0.74, 0.92, 1]
+            fadeMask.locations = [0, 0.36, 0.72, 0.92, 1]
             fadeMask.colors = [
                 UIColor.black.cgColor,
-                UIColor.black.cgColor,
-                UIColor.black.withAlphaComponent(0.94).cgColor,
-                UIColor.black.withAlphaComponent(0.62).cgColor,
+                UIColor.black.withAlphaComponent(0.96).cgColor,
+                UIColor.black.withAlphaComponent(0.72).cgColor,
+                UIColor.black.withAlphaComponent(0.28).cgColor,
                 UIColor.clear.cgColor
             ]
         } else {
@@ -778,13 +780,17 @@ final class NativeTopBlurMaskView: UIView {
         }
         CATransaction.commit()
         if nextProgress > 0.001 {
-            // Chrome material plus the depth gradient keeps off-screen rows
-            // saturated and softly refracted instead of turning into flat
-            // frosted color.
+            // Messages uses the navigation-bar chrome material without a
+            // heavy wash. Keep the conversation header one step lighter so
+            // rows remain recognizable as they pass underneath.
             if blurView.effect == nil {
                 let style: UIBlurEffect.Style = dark
-                    ? .systemChromeMaterialDark
-                    : .systemChromeMaterialLight
+                    ? (sameBaseVeil
+                        ? .systemThinMaterialDark
+                        : .systemChromeMaterialDark)
+                    : (sameBaseVeil
+                        ? .systemThinMaterialLight
+                        : .systemChromeMaterialLight)
                 blurView.effect = UIBlurEffect(style: style)
             }
             if animated, canAnimate {

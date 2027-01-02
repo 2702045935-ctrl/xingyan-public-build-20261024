@@ -140,7 +140,8 @@ require(
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x101012)\n"
+        "            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "NativeTopGlassMask" not in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS

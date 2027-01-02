@@ -64,9 +64,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 14,\n"
+        "                                        scrollDistance: 24,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 112\n"
+        "                                        bottomOverscan: 56\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -79,21 +79,28 @@ require(
     and "private let tintView = UIView()" in NAV
     and "blurView.contentView.addSubview(tintView)" in NAV
     and "tintView.backgroundColor = dark && sameBaseVeil\n"
-        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.50)\n"
+        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.18)\n"
         "            : .clear" in NAV
     and "UIBlurEffect(" in NAV
     and ".systemUltraThinMaterialDark" in NAV
     and ".systemUltraThinMaterialLight" in NAV
+    and ".systemThinMaterialDark" in NAV
+    and ".systemThinMaterialLight" in NAV
     and ".systemChromeMaterialDark" in NAV
     and ".systemChromeMaterialLight" in NAV
-    and ".systemThinMaterialLight" in NAV
     and "let style: UIBlurEffect.Style = dark\n"
-        "                    ? .systemChromeMaterialDark\n"
-        "                    : .systemChromeMaterialLight" in NAV
+        "                    ? (sameBaseVeil\n"
+        "                        ? .systemThinMaterialDark\n"
+        "                        : .systemChromeMaterialDark)\n"
+        "                    : (sameBaseVeil\n"
+        "                        ? .systemThinMaterialLight\n"
+        "                        : .systemChromeMaterialLight)" in NAV
     and "private let depthGradient = CAGradientLayer()" in NAV
     and "blurView.contentView.layer.addSublayer(depthGradient)" in NAV
     and "depthGradient.colors = dark" in NAV
-    and "depthGradient.opacity = Float(nextProgress)" in NAV
+    and "depthGradient.opacity = Float(\n"
+        "            nextProgress * (sameBaseVeil ? 0.40 : 1)\n"
+        "        )" in NAV
     and "CAGradientLayer" in NAV
     and "blurView.effect = nil" in NAV
     and "blurView.effect = UIBlurEffect(" in NAV
@@ -109,10 +116,10 @@ require(
     and "fadeMask.frame = visualFrame" in NAV
     and "private let veilView = UIView()" in NAV
     and "veilView.backgroundColor = dark\n"
-        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.78)\n"
-        "            : UIColor.white.withAlphaComponent(0.68)" in NAV
-    and "fadeMask.locations = [0, 0.42, 0.74, 0.92, 1]" in NAV
-    and "UIColor.black.withAlphaComponent(0.62).cgColor" in NAV
+        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.28)\n"
+        "            : UIColor.systemGroupedBackground.withAlphaComponent(0.34)" in NAV
+    and "fadeMask.locations = [0, 0.36, 0.72, 0.92, 1]" in NAV
+    and "UIColor.black.withAlphaComponent(0.28).cgColor" in NAV
     and "veilView.alpha = nextProgress" in NAV
     and "NativeChatListScrollRegistry.shared.chats" in NAV
     and "\\.contentOffset" in NAV
@@ -122,14 +129,12 @@ require(
     and "blurView.alpha = 0" in NAV
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
-    "the conversation scroll mask must stay invisible at rest, use the "
-    "maximum-strength Chrome material across the header, add a restrained "
-    "refraction/depth treatment over the native material, tint only "
-    "the frosted layer "
-    "with the exact #101012 surface, keep the chat-detail safe area free of "
-    "any solid wash, observe the native chat "
-    "list offset directly and ramp progressive blur across 24pt without "
-    "rebuilding SwiftUI during scroll",
+    "the conversation scroll mask must stay invisible at rest, use "
+    "Messages-strength thin material with a restrained grouped surface, "
+    "render only a compact 56pt feather below the header, keep the deeper "
+    "Chrome treatment for chat detail, observe the native chat list offset "
+    "directly and ramp progressive blur across 24pt without rebuilding "
+    "SwiftUI during scroll",
 )
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
