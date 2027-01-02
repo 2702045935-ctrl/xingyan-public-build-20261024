@@ -221,7 +221,9 @@ require(
     "system-message capsules over the wallpaper",
 )
 jump_start = CHAT.index(
-    "if !atBottomNow\n                && !(isStarWorld && newsMode)"
+    "if !atBottomNow\n"
+    "                && chatJumpCapsuleVisible\n"
+    "                && !(isStarWorld && newsMode)"
 )
 JUMP = CHAT[jump_start:CHAT.index(".zIndex(55)", jump_start)]
 require(
@@ -234,6 +236,11 @@ require(
     and "private var chatJumpPillHeight: CGFloat" in CHAT
     and "L.width > L.height ? 38 : 44" in CHAT
     and "private var chatJumpTrailingInset: CGFloat" in CHAT
+    and "private func revealChatJumpCapsule(" in CHAT
+    and "private func hideChatJumpCapsule()" in CHAT
+    and "hideAfter: 4_500_000_000" in CHAT
+    and "hideAfter: 2_200_000_000" in CHAT
+    and "chatJumpCapsuleVisible" in JUMP
     and 'Image(systemName: "chevron.down")' in JUMP
     and JUMP.count('Image(systemName: "chevron.down")') == 2
     and "VStack(spacing: -7)" in JUMP
@@ -251,8 +258,8 @@ require(
     and JUMP.count("Spacer(minLength: 0)") >= 3
     and ".padding(.bottom, chatFloatingControlBottomInset)" not in JUMP
     and "chatJumpWallShape" not in CHAT,
-    "the chat jump control must appear only after the reader leaves the "
-    "bottom, matching WeChat timing, as one floating native glass capsule with "
+    "the chat jump control must appear only transiently after the reader "
+    "leaves the bottom or a new message arrives, matching WeChat timing, as one floating native glass capsule with "
     "two same-direction down chevrons stacked vertically and an unread-count caption instead "
     "of stacked up/down buttons, placed at the vertical center of the "
     "right safe edge",

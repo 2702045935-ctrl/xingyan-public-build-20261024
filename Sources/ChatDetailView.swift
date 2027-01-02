@@ -3458,6 +3458,9 @@ struct ChatDetailView: View {
     @State private var pushTask: Task<Void, Never>?
 
     @State private var unreadPresentation = ChatUnreadPresentation()
+    @State private var chatJumpCapsuleVisible = false
+    @State private var chatJumpScrollHintShown = false
+    @State private var chatJumpHideTask: Task<Void, Never>?
     @State private var exitConsumed = false
 
     @State private var scrollTick = 0
@@ -5017,6 +5020,7 @@ struct ChatDetailView: View {
             }
 
             if !atBottomNow
+                && chatJumpCapsuleVisible
                 && !(isStarWorld && newsMode)
                 && !showPlusDrawer {
                 VStack {
@@ -5025,6 +5029,7 @@ struct ChatDetailView: View {
                         Spacer(minLength: 0)
                         Button {
                             UISelectionFeedbackGenerator().selectionChanged()
+                            hideChatJumpCapsule()
                             unreadPresentation.beginReading()
                             if chatUnreadJumpCount > 0 {
                                 jumpToFirstUnread()
@@ -6644,6 +6649,8 @@ struct ChatDetailView: View {
             ChatDraftStore.shared.set(input, for: chat.id)
             settleTask?.cancel()
             settleTask = nil
+            chatJumpHideTask?.cancel()
+            chatJumpHideTask = nil
             initialScrollTask?.cancel()
             initialScrollTask = nil
             pinTask?.cancel()
@@ -6764,6 +6771,16 @@ struct ChatDetailView: View {
                         }
                     }
                     ScrollGate.shared.setScrolling(false)
+                    if atBottomNow && !hasNewer {
+                        hideChatJumpCapsule()
+                        chatJumpScrollHintShown = false
+                    } else if unreadPresentation.hasUserScrolled,
+                              !chatJumpScrollHintShown {
+                        chatJumpScrollHintShown = true
+                        revealChatJumpCapsule(
+                            hideAfter: 2_200_000_000
+                        )
+                    }
                     frameCaptureTick &+= 1
                 }
             },
@@ -8531,7 +8548,13 @@ struct ChatDetailView: View {
                 unreadPresentation.receive(
                     messageID: message.id
                 )
+                chatJumpScrollHintShown = true
+                revealChatJumpCapsule(
+                    hideAfter: 4_500_000_000
+                )
             } else if incomingMessage {
+                hideChatJumpCapsule()
+                chatJumpScrollHintShown = false
                 markConversationReadSoon()
             }
         } else if (ev.type == "message" || ev.type == "chat"),
@@ -8825,6 +8848,10 @@ struct ChatDetailView: View {
 
     private func clearVisibleUnreadProgress() {
         unreadPresentation.markRead()
+        if atBottomNow && !hasNewer {
+            hideChatJumpCapsule()
+            chatJumpScrollHintShown = false
+        }
     }
 
     private func scheduleSettledBottom() {
@@ -10900,6 +10927,39 @@ struct ChatDetailView: View {
 
     private var chatUnreadJumpCount: Int {
         unreadPresentation.count
+    }
+
+    private func revealChatJumpCapsule(
+        hideAfter: UInt64
+    ) {
+        chatJumpHideTask?.cancel()
+        if !chatJumpCapsuleVisible {
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.16)
+            ) {
+                chatJumpCapsuleVisible = true
+            }
+        }
+        chatJumpHideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: hideAfter)
+            guard !Task.isCancelled else { return }
+            hideChatJumpCapsule()
+        }
+    }
+
+    private func hideChatJumpCapsule() {
+        chatJumpHideTask?.cancel()
+        chatJumpHideTask = nil
+        guard chatJumpCapsuleVisible else { return }
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .easeOut(duration: 0.18)
+        ) {
+            chatJumpCapsuleVisible = false
+        }
     }
 
     private var chatJumpPillHeight: CGFloat {
