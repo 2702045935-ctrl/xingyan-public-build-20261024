@@ -9,6 +9,9 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE_BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
+SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -19,6 +22,32 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("default bubble palette verification failed: " + message)
 
 
+def relative_luminance(rgb: int) -> float:
+    channels = [(rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF]
+    linear = []
+    for value in channels:
+        component = value / 255
+        linear.append(
+            component / 12.92
+            if component <= 0.04045
+            else ((component + 0.055) / 1.055) ** 2.4
+        )
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(first: int, second: int) -> float:
+    high = max(relative_luminance(first), relative_luminance(second))
+    low = min(relative_luminance(first), relative_luminance(second))
+    return (high + 0.05) / (low + 0.05)
+
+
+require(
+    "var canvas: Color { Color.dyn(0xE5E5EA, 0x000000) }" in THEMES
+    and "Color(hex: 0xE5E5EA)" in SCENE
+    and contrast(0xFFFFFF, 0xE5E5EA) >= 1.24,
+    "the basic light chat canvas must stay one step darker than pure white "
+    "so borderless white reply bubbles remain clearly visible",
+)
 require(
     "var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }" in THEMES
     and "var other: Color { Color.dyn(0xFFFFFF, 0x26262A) }" in THEMES

@@ -651,6 +651,18 @@ struct ChatRow: View, Equatable {
         if kind == "pat" || value.contains("一束星光") {
             return (patPreviewText(value), mentioned)
         }
+        if HandwritingMessagePayload.resolvedKind(
+            kind: kind,
+            content: value
+        ) != nil {
+            return (
+                MessagePreviewCatalog.preview(
+                    kind: "handwriting",
+                    content: value
+                ),
+                mentioned
+            )
+        }
         if ["chat_record", "chatrecord", "record", "preview"].contains(kind)
             || ChatRecordSnapshot.compatible(kind: kind, content: value) != nil {
             return (
@@ -710,6 +722,12 @@ struct ChatRow: View, Equatable {
     ) -> String {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, depth < 3 else { return trimmed }
+        if HandwritingMessagePayload.resolvedKind(
+            kind: kind,
+            content: trimmed
+        ) != nil {
+            return fallbackPreview("handwriting")
+        }
         if trimmed.first == "\"" && trimmed.last == "\"",
            let data = trimmed.data(using: .utf8),
            let decoded = try? JSONDecoder().decode(String.self, from: data),
@@ -2451,7 +2469,10 @@ struct ChatsView: View {
     }
 
     private var scrolledChatHeaderTitle: String {
-        "\(displayedChatHeaderTitle)（\(max(0, app.chats.count))）"
+        let count = max(0, unreadTotal)
+        return count > 0
+            ? "\(displayedChatHeaderTitle)（\(count)）"
+            : displayedChatHeaderTitle
     }
 
     private var unreadTotal: Int { app.unreadForIcon }
@@ -5418,9 +5439,9 @@ struct ChatsView: View {
                                     NativeTopBlurMask(
                                         active: chatTopScrolled > 0,
                                         tracksChatListScroll: true,
-                                        scrollDistance: 30,
+                                        scrollDistance: 14,
                                         sameBaseVeil: true,
-                                        bottomOverscan: 76
+                                        bottomOverscan: 112
                                     )
                                         .frame(
                                             maxWidth: .infinity,

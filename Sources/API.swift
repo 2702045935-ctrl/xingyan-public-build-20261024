@@ -216,6 +216,17 @@ struct LastMessage: Codable, Hashable {
 
     private static func visiblePreview(kind: String?, raw: String?) -> String? {
         guard let raw else { return nil }
+        if HandwritingMessagePayload.resolvedKind(
+            kind: kind ?? "",
+            content: raw
+        ) != nil {
+            let formatted = MessagePreviewCatalog.preview(
+                kind: "handwriting",
+                content: raw,
+                fallback: Tr("[消息]")
+            )
+            return formatted.isEmpty ? Tr("[手写]") : formatted
+        }
         guard raw.hasPrefix("{") || raw.hasPrefix("\"") else { return raw }
         if ChatRecordSnapshot.compatible(
             kind: kind ?? "",
@@ -562,7 +573,13 @@ struct Message: Codable, Identifiable, Hashable {
     var imgW: Int?
     var imgH: Int?
 
-    var kindName: String { kind ?? "text" }
+    var kindName: String {
+        let raw = kind ?? "text"
+        return HandwritingMessagePayload.resolvedKind(
+            kind: raw,
+            content: content ?? ""
+        ) ?? raw
+    }
     var body: String { content ?? "" }
     var isRecalled: Bool { recalled ?? false }
     var imagePath: String { imageRefPath(body) }

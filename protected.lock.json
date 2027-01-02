@@ -39,17 +39,17 @@
     {
       "path": "Sources/ChatThemes.swift",
       "size": 4346,
-      "sha256": "affb11127e223910aa9e10787dc196723bd304e79a0a0e452b13fcb1eb93b5bf"
+      "sha256": "97f56c9ca2a4f41a8bf7612accc9447b92167b48a40000ac2dfebf5034e490bd"
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
       "size": 49295,
-      "sha256": "4b6025f87df39daa3c96527e1f0ced936a326e7a4ff29d7000587a4fe5e21cef"
+      "sha256": "2af5cdcdec2d86b61e6a7835828a48acbd20e7a63bbfa8a574b617f89a440844"
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 246996,
-      "sha256": "df3a79de9c3e8841b9ca0d1e6b3109608a5954844815b90ecdf5fd57ba14a2cb"
+      "size": 247606,
+      "sha256": "9695241f6174002f51fd7a715a74546033dec9b59b7abd9574876d941acc1916"
     },
     {
       "path": "Sources/NativeChatList.swift",

@@ -725,24 +725,46 @@ final class NativeTopBlurMaskView: UIView {
         isHidden = false
         blurView.overrideUserInterfaceStyle = dark ? .dark : .light
         tintView.backgroundColor = dark && sameBaseVeil
-            ? UIColor(hex: 0x101012).withAlphaComponent(0.36)
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.50)
             : .clear
         tintView.alpha = nextProgress
         veilView.isHidden = !sameBaseVeil
         veilView.backgroundColor = dark
-            ? UIColor(hex: 0x101012).withAlphaComponent(0.72)
-            : UIColor.white.withAlphaComponent(0.62)
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.78)
+            : UIColor.white.withAlphaComponent(0.68)
         veilView.alpha = nextProgress
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if sameBaseVeil {
+            fadeMask.locations = [0, 0.74, 0.92, 1]
+            fadeMask.colors = [
+                UIColor.black.cgColor,
+                UIColor.black.withAlphaComponent(0.98).cgColor,
+                UIColor.black.withAlphaComponent(0.72).cgColor,
+                UIColor.clear.cgColor
+            ]
+        } else {
+            fadeMask.locations = [0, 0.58, 0.82, 1]
+            fadeMask.colors = [
+                UIColor.black.withAlphaComponent(0.96).cgColor,
+                UIColor.black.withAlphaComponent(0.82).cgColor,
+                UIColor.black.withAlphaComponent(0.34).cgColor,
+                UIColor.clear.cgColor
+            ]
+        }
+        CATransaction.commit()
         if nextProgress > 0.001 {
-            // The conversation list uses the broader thin material so rows
-            // dissolve farther under the title and search field. Other masks
-            // keep the lighter dark treatment.
+            // The conversation list uses maximum-strength Chrome material so
+            // rows dissolve farther under the title and search field. Other
+            // masks keep the lighter treatment.
             if blurView.effect == nil {
                 let style: UIBlurEffect.Style = dark
                     ? (sameBaseVeil
-                        ? .systemThinMaterialDark
+                        ? .systemChromeMaterialDark
                         : .systemUltraThinMaterialDark)
-                    : .systemThinMaterialLight
+                    : (sameBaseVeil
+                        ? .systemChromeMaterialLight
+                        : .systemThinMaterialLight)
                 blurView.effect = UIBlurEffect(style: style)
             }
             if animated, canAnimate {

@@ -13824,9 +13824,7 @@ function sendPatMessage(user, chat, target) {
 function sanitizeHandwritingPayload(raw) {
   let o = null;
   try { o = JSON.parse(String(raw || '{}')); } catch (err) { return ''; }
-  if (!o || (o.mode !== 'handwriting' && o.mode !== 'doodle')
-      || !Array.isArray(o.strokes) || !o.strokes.length
-      || o.strokes.length > 24) return '';
+  if (!o || (o.mode !== 'handwriting' && o.mode !== 'doodle')) return '';
   const color = (value) => {
     const text = String(value || '').toUpperCase();
     return /^#[0-9A-F]{8}$/.test(text) ? text : '';
@@ -13835,8 +13833,51 @@ function sanitizeHandwritingPayload(raw) {
   const aspect = Number(o.aspect);
   if (!background || !Number.isFinite(aspect)
       || aspect < 0.32 || aspect > 3.2) return '';
+  const duration = Number(o.duration);
+  if (!Number.isFinite(duration) || duration < 0) return '';
+  if (typeof o.packed === 'string') {
+    const packed = o.packed;
+    if (packed.length < 16 || packed.length > 6000
+        || !/^[A-Za-z0-9+/]+={0,2}$/.test(packed)) return '';
+    const bytes = Buffer.from(packed, 'base64');
+    if (!bytes.length || bytes.length > 4500
+        || bytes.toString('base64') !== packed) return '';
+    const strokeCount = bytes[0];
+    if (strokeCount < 1 || strokeCount > 24) return '';
+    let offset = 1;
+    let pointCount = 0;
+    for (let i = 0; i < strokeCount; i += 1) {
+      if (offset + 10 > bytes.length) return '';
+      const width = bytes.readUInt16LE(offset + 4);
+      const start = bytes.readUInt16LE(offset + 6);
+      const points = bytes.readUInt16LE(offset + 8);
+      if (width < 20 || width > 1200
+          || start > 12000 || points < 1 || points > 3600) return '';
+      offset += 10;
+      pointCount += points;
+      if (pointCount > 3600 || offset + points * 6 > bytes.length) return '';
+      for (let j = 0; j < points; j += 1) {
+        if (bytes.readUInt16LE(offset) > 4095
+            || bytes.readUInt16LE(offset + 2) > 4095
+            || bytes.readUInt16LE(offset + 4) > 12000) return '';
+        offset += 6;
+      }
+    }
+    if (offset !== bytes.length) return '';
+    const clean = JSON.stringify({
+      version: 1,
+      mode: o.mode,
+      aspect,
+      background,
+      duration: Math.min(120, duration),
+      packed
+    });
+    return clean.length <= 160000 ? clean : '';
+  }
+  if (!Array.isArray(o.strokes) || !o.strokes.length
+      || o.strokes.length > 24) return '';
   let pointCount = 0;
-  let duration = 0;
+  let strokeDuration = 0;
   const strokes = [];
   for (const stroke of o.strokes) {
     if (!stroke || !Array.isArray(stroke.points) || !stroke.points.length) {
@@ -13862,7 +13903,7 @@ function sanitizeHandwritingPayload(raw) {
         y: Math.max(0, Math.min(1, y)),
         t: cleanT
       });
-      duration = Math.max(duration, start + cleanT);
+      strokeDuration = Math.max(strokeDuration, start + cleanT);
     }
     strokes.push({ points, color: strokeColor, width, start });
   }
@@ -13872,7 +13913,7 @@ function sanitizeHandwritingPayload(raw) {
     aspect,
     background,
     strokes,
-    duration: Math.min(120, duration)
+    duration: Math.min(120, strokeDuration)
   });
   return clean.length <= 160000 ? clean : '';
 }

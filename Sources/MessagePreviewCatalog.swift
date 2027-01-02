@@ -42,6 +42,10 @@ enum MessagePreviewCatalog {
     ) -> String {
         let kind = rawKind.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
+        let resolvedKind = HandwritingMessagePayload.resolvedKind(
+            kind: kind,
+            content: content
+        ) ?? kind
         let object = jsonObject(content)
 
         func joined(
@@ -57,7 +61,7 @@ enum MessagePreviewCatalog {
             )
         }
 
-        switch kind {
+        switch resolvedKind {
         case "text":
             if let snapshot = ChatRecordSnapshot.compatible(
                 kind: rawKind,

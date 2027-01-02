@@ -33,7 +33,14 @@ require(
     "struct HandwritingMessagePayload: Codable, Hashable" in HANDWRITING
     and "static let maximumPointCount = 3_600" in HANDWRITING
     and "var encodedJSON: String?" in HANDWRITING
-    and "value.utf8.count <= 160_000" in HANDWRITING
+    and "standard.utf8.count <= 160_000" in HANDWRITING
+    and "private enum HandwritingCompactWire" in HANDWRITING
+    and "static let maximumJSONBytes = 3_950" in HANDWRITING
+    and "static func encode(" in HANDWRITING
+    and "static func decode(" in HANDWRITING
+    and "return Data(bytes).base64EncodedString()" in HANDWRITING
+    and "static func resolvedKind(" in HANDWRITING
+    and 'return Self(json: trimmed) == nil ? nil : "handwriting"' in HANDWRITING
     and "private enum HandwritingVectorExporter" in HANDWRITING
     and "static func simplified(" in HANDWRITING
     and "private static func decimated(" in HANDWRITING
@@ -76,13 +83,26 @@ require(
 )
 require(
     'case "handwriting":' in PREVIEW
-    and 'label(mode == .doodle ? "[涂鸦]" : "[手写]")' in PREVIEW,
+    and 'label(mode == .doodle ? "[涂鸦]" : "[手写]")' in PREVIEW
+    and "let resolvedKind = HandwritingMessagePayload.resolvedKind(" in PREVIEW,
     "conversation, search, record and forward previews must label vector "
     "handwriting without leaking JSON coordinates",
 )
 require(
+    "HandwritingMessagePayload.resolvedKind(" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "HandwritingMessagePayload.resolvedKind(" in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8"),
+    "clients must recognize intact and old-server-truncated handwriting "
+    "payloads even when the stored kind was downgraded to text",
+)
+require(
     "function sanitizeHandwritingPayload(raw)" in SERVER
     and "pointCount > 3600" in SERVER
+    and "if (typeof o.packed === 'string')" in SERVER
+    and "bytes.readUInt16LE(offset) > 4095" in SERVER
     and "clean.length <= 160000" in SERVER
     and "'chat_record',\n    /* 2027-01-02：手写改为矢量笔画消息" in SERVER
     and "'location', 'redpacket', 'link', 'chat_record', 'handwriting'" in SERVER
@@ -102,6 +122,10 @@ require(
 require(
     "python3 tools/verify-vector-handwriting.py" in WORKFLOW,
     "vector handwriting regression must run in the iOS gate",
+)
+require(
+    "node server/test/handwriting-compact.test.js" in WORKFLOW,
+    "compact handwriting wire compatibility must run in the iOS gate",
 )
 
 print("vector-handwriting: passed")

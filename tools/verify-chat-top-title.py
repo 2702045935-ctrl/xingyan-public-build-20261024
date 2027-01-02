@@ -14,7 +14,12 @@ def require(condition: bool, message: str) -> None:
 require(
     "Text(displayedChatHeaderTitle)" in CHATS
     and "private var scrolledChatHeaderTitle: String" in CHATS
-    and '"\\(displayedChatHeaderTitle)（\\(max(0, app.chats.count))）"' in CHATS
+    and "let count = max(0, unreadTotal)" in CHATS
+    and '"\\(displayedChatHeaderTitle)（\\(count)）"' in CHATS
+    and "app.chats.count" not in (
+        CHATS.split("private var scrolledChatHeaderTitle", 1)[1]
+        .split("private var unreadTotal", 1)[0]
+    )
     and "Text(scrolledChatHeaderTitle)" in CHATS
     and "systemTextFont(" in CHATS
     and ".foregroundStyle(C.label)" in CHATS
@@ -42,7 +47,7 @@ require(
     and "value: chatTopScrolled" in CHATS,
     "conversation page must keep the large leading title at rest and "
     "scroll-morph it into one centered 17pt title with the live total "
-    "conversation count in parentheses and a spring interaction",
+    "unread message count used by the red badge and a spring interaction",
 )
 require(
     CHATS.count(".padding(.trailing, 104)") >= 2

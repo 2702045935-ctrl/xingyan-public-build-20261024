@@ -82,31 +82,79 @@ struct HandwritingMessagePayload: Codable, Hashable {
     }
 
     init?(json: String) {
-        guard let data = json.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode(
-                  Self.self,
-                  from: data
-              ),
-              let validated = HandwritingMessagePayload(
-                  version: decoded.version,
-                  mode: decoded.mode,
-                  aspect: decoded.aspect,
-                  background: decoded.background,
-                  strokes: decoded.strokes,
-                  duration: decoded.duration
-              ) else {
+        guard let data = json.data(using: .utf8) else { return nil }
+        if let decoded = try? JSONDecoder().decode(
+            Self.self,
+            from: data
+        ),
+           let validated = HandwritingMessagePayload(
+               version: decoded.version,
+               mode: decoded.mode,
+               aspect: decoded.aspect,
+               background: decoded.background,
+               strokes: decoded.strokes,
+               duration: decoded.duration
+           ) {
+            self = validated
+            return
+        }
+        guard let compact = HandwritingCompactWire.decode(
+            from: data
+        ) else {
             return nil
         }
-        self = validated
+        self = compact
+    }
+
+    /// Older chat servers did not know `kind=handwriting`, so they stored the
+    /// vector body as text and sometimes truncated it to the text limit or a
+    /// list preview. Recover every intact payload and keep broken historical
+    /// rows on the native handwriting card instead of exposing raw JSON.
+    static func resolvedKind(
+        kind rawKind: String,
+        content: String
+    ) -> String? {
+        let kind = rawKind
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        guard kind.isEmpty || kind == "text" else { return nil }
+        let trimmed = content.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard trimmed.first == "{", trimmed.utf8.count >= 32 else {
+            return nil
+        }
+        if let data = trimmed.data(using: .utf8),
+           (try? JSONSerialization.jsonObject(with: data)) != nil {
+            return Self(json: trimmed) == nil ? nil : "handwriting"
+        }
+        let head = String(trimmed.prefix(220))
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "\n", with: "")
+            .replacingOccurrences(of: "\r", with: "")
+            .replacingOccurrences(of: "\t", with: "")
+        guard head.contains("\"version\":1"),
+              head.contains("\"mode\":\"handwriting\"")
+                || head.contains("\"mode\":\"doodle\"") else {
+            return nil
+        }
+        return "handwriting"
     }
 
     var encodedJSON: String? {
         guard let data = try? JSONEncoder().encode(self),
-              let value = String(data: data, encoding: .utf8),
-              value.utf8.count <= 160_000 else {
-            return nil
+              let standard = String(
+                  data: data,
+                  encoding: .utf8
+              ) else { return nil }
+        if standard.utf8.count <= HandwritingCompactWire.maximumJSONBytes {
+            return standard
         }
-        return value
+        if let compact = HandwritingCompactWire.encode(self),
+           compact.utf8.count <= HandwritingCompactWire.maximumJSONBytes {
+            return compact
+        }
+        return standard.utf8.count <= 160_000 ? standard : nil
     }
 
     var bubbleSourceSize: CGSize {
@@ -127,6 +175,249 @@ struct HandwritingMessagePayload: Codable, Hashable {
                 || ($0.value >= 65 && $0.value <= 70)
                 || ($0.value >= 97 && $0.value <= 102)
         }
+    }
+}
+
+private enum HandwritingCompactWire {
+    static let maximumJSONBytes = 3_950
+
+    private struct Envelope: Decodable {
+        var version: Int
+        var mode: MessageHandwritingMode
+        var aspect: Float
+        var background: String
+        var duration: Float
+        var packed: String
+    }
+
+    static func encode(
+        _ payload: HandwritingMessagePayload
+    ) -> String? {
+        let minimum = max(1, payload.strokes.count)
+        guard payload.strokes.count > 0,
+              payload.strokes.count <= HandwritingMessagePayload.maximumStrokeCount
+        else { return nil }
+        var target = min(
+            max(minimum, 512),
+            max(minimum, payload.packedPointCount)
+        )
+        while target >= minimum {
+            let strokes = payload.strokes.map {
+                sampled($0, targetCount: target, totalCount: max(1, payload.packedPointCount))
+            }
+            guard let packed = pack(strokes) else { return nil }
+            let json = "{\"version\":\(payload.version),"
+                + "\"mode\":\"\(payload.mode.rawValue)\","
+                + "\"aspect\":\(payload.aspect),"
+                + "\"background\":\"\(payload.background)\","
+                + "\"duration\":\(payload.duration),"
+                + "\"packed\":\"\(packed)\"}"
+            guard json.utf8.count <= maximumJSONBytes else {
+                guard target > minimum else { return nil }
+                let reduced = max(
+                    minimum,
+                    Int((Double(target) * 0.86).rounded(.down))
+                )
+                target = min(target - 1, reduced)
+                continue
+            }
+            guard let data = json.data(using: .utf8),
+                  (try? JSONDecoder().decode(
+                      Envelope.self,
+                      from: data
+                  )) != nil else {
+                return nil
+            }
+            return json
+        }
+        return nil
+    }
+
+    static func decode(
+        from data: Data
+    ) -> HandwritingMessagePayload? {
+        guard let envelope = try? JSONDecoder().decode(
+            Envelope.self,
+            from: data
+        ),
+              envelope.version == HandwritingMessagePayload.currentVersion,
+              let packed = Data(base64Encoded: envelope.packed),
+              let strokes = unpack(packed) else {
+            return nil
+        }
+        return HandwritingMessagePayload(
+            version: envelope.version,
+            mode: envelope.mode,
+            aspect: envelope.aspect,
+            background: envelope.background,
+            strokes: strokes,
+            duration: envelope.duration
+        )
+    }
+
+    private static func sampled(
+        _ stroke: HandwritingStrokeRecord,
+        targetCount: Int,
+        totalCount: Int
+    ) -> HandwritingStrokeRecord {
+        let sourceCount = stroke.points.count
+        guard sourceCount > 1, targetCount < totalCount else {
+            return stroke
+        }
+        let share = Double(sourceCount) / Double(max(1, totalCount))
+        let desired = max(
+            1,
+            min(
+                sourceCount,
+                Int((share * Double(targetCount)).rounded())
+            )
+        )
+        guard desired < sourceCount else { return stroke }
+        let points: [HandwritingPointRecord]
+        if desired <= 1 {
+            points = [stroke.points[0]]
+        } else {
+            let step = Double(sourceCount - 1) / Double(desired - 1)
+            points = (0..<desired).map { index in
+                let source = min(
+                    sourceCount - 1,
+                    Int((Double(index) * step).rounded())
+                )
+                return stroke.points[source]
+            }
+        }
+        return HandwritingStrokeRecord(
+            points: points,
+            color: stroke.color,
+            width: stroke.width,
+            start: stroke.start
+        )
+    }
+
+    private static func pack(
+        _ strokes: [HandwritingStrokeRecord]
+    ) -> String? {
+        guard strokes.count > 0,
+              strokes.count <= HandwritingMessagePayload.maximumStrokeCount
+        else { return nil }
+        var bytes: [UInt8] = [UInt8(strokes.count)]
+        for stroke in strokes {
+            let color = colorBytes(stroke.color)
+            bytes.append(contentsOf: color)
+            append16(quantized(stroke.width, scale: 10_000), to: &bytes)
+            append16(quantized(stroke.start, scale: 100), to: &bytes)
+            append16(UInt16(stroke.points.count), to: &bytes)
+            for point in stroke.points {
+                append16(quantized(point.x, scale: 4_095), to: &bytes)
+                append16(quantized(point.y, scale: 4_095), to: &bytes)
+                append16(quantized(point.t, scale: 100), to: &bytes)
+            }
+        }
+        return Data(bytes).base64EncodedString()
+    }
+
+    private static func unpack(
+        _ data: Data
+    ) -> [HandwritingStrokeRecord]? {
+        guard let first = data.first else { return nil }
+        let count = Int(first)
+        guard count > 0,
+              count <= HandwritingMessagePayload.maximumStrokeCount else {
+            return nil
+        }
+        var offset = 1
+        var totalPoints = 0
+        var strokes: [HandwritingStrokeRecord] = []
+        strokes.reserveCapacity(count)
+        for _ in 0..<count {
+            guard offset + 10 <= data.count else { return nil }
+            let red = Int(data[offset])
+            let green = Int(data[offset + 1])
+            let blue = Int(data[offset + 2])
+            let alpha = Int(data[offset + 3])
+            guard let widthRaw = read16(data, offset: offset + 4),
+                  let startRaw = read16(data, offset: offset + 6),
+                  let pointCount = read16(data, offset: offset + 8) else {
+                return nil
+            }
+            offset += 10
+            guard pointCount > 0,
+                  totalPoints + pointCount
+                    <= HandwritingMessagePayload.maximumPointCount,
+                  offset + pointCount * 6 <= data.count else {
+                return nil
+            }
+            totalPoints += pointCount
+            var points: [HandwritingPointRecord] = []
+            points.reserveCapacity(pointCount)
+            for _ in 0..<pointCount {
+                guard let xRaw = read16(data, offset: offset),
+                      let yRaw = read16(data, offset: offset + 2),
+                      let timeRaw = read16(data, offset: offset + 4),
+                      xRaw <= 4_095,
+                      yRaw <= 4_095,
+                      timeRaw <= 12_000 else {
+                    return nil
+                }
+                offset += 6
+                points.append(HandwritingPointRecord(
+                    x: Float(xRaw) / 4_095,
+                    y: Float(yRaw) / 4_095,
+                    t: Float(timeRaw) / 100
+                ))
+            }
+            let color = String(
+                format: "#%02X%02X%02X%02X",
+                red,
+                green,
+                blue,
+                alpha
+            )
+            strokes.append(HandwritingStrokeRecord(
+                points: points,
+                color: color,
+                width: Float(widthRaw) / 10_000,
+                start: Float(startRaw) / 100
+            ))
+        }
+        return offset == data.count ? strokes : nil
+    }
+
+    private static func colorBytes(_ value: String) -> [UInt8] {
+        let clean = value.dropFirst()
+        guard let code = UInt32(clean, radix: 16) else {
+            return [0, 0, 0, 255]
+        }
+        return [
+            UInt8((code >> 24) & 0xFF),
+            UInt8((code >> 16) & 0xFF),
+            UInt8((code >> 8) & 0xFF),
+            UInt8(code & 0xFF)
+        ]
+    }
+
+    private static func quantized(
+        _ value: Float,
+        scale: Float
+    ) -> UInt16 {
+        let clamped = max(0, min(1, value))
+        return UInt16((clamped * scale).rounded())
+    }
+
+    private static func append16(
+        _ value: UInt16,
+        to bytes: inout [UInt8]
+    ) {
+        bytes.append(UInt8(value & 0xFF))
+        bytes.append(UInt8((value >> 8) & 0xFF))
+    }
+
+    private static func read16(
+        _ data: Data,
+        offset: Int
+    ) -> Int? {
+        guard offset >= 0, offset + 2 <= data.count else { return nil }
+        return Int(data[offset]) | (Int(data[offset + 1]) << 8)
     }
 }
 

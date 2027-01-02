@@ -399,9 +399,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 30,\n"
+        "                                        scrollDistance: 14,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 76\n"
+        "                                        bottomOverscan: 112\n"
         "                                    )" in CHATS
     and "if !landscape {\n"
         "                ScrollActiveGlassMask(\n"

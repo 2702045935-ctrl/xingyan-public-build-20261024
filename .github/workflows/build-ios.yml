@@ -508,6 +508,7 @@ jobs:
           node server/test/multishard-state.test.js
           node server/test/call-audio-relay.test.js
           node server/test/call-session-directory.test.js
+          node server/test/handwriting-compact.test.js
           node server/test/call-cross-shard.test.js
           node server/test/dual-cell-call-topology.test.js
           node server/test/dual-cell-key-domain.test.js
