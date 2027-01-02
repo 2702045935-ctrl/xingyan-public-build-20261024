@@ -28,7 +28,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS,
+    and "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS,
     "the conversation page must remain the #101012 dark-canvas baseline",
 )
 require(

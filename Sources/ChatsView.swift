@@ -26,7 +26,7 @@ private enum ChatListVisual {
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x455C75, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0x007AFF, 0xFA5151)
     static let timeInk = Color.dyn(0x8E8E93, 0x4D4D50)
     static let rule = Color(UIColor { trait in
@@ -1423,7 +1423,7 @@ struct ChatsView: View {
             : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
+        chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x101012) : chatsTopFill
@@ -1431,7 +1431,7 @@ struct ChatsView: View {
     private var chatsRowFill: Color {
         chatsIsDark
             ? Color(hex: 0x101012)
-            : C.chatsRowBg
+            : Color(hex: 0xFFFFFF)
     }
     private var chatsHeaderBackdropFill: LinearGradient {
         LinearGradient(
@@ -4746,10 +4746,10 @@ struct ChatsView: View {
         let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75))
+            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
         let rowBg = isDark
             ? UIColor(hex: 0x101012)
-            : UIColor(C.chatsRowBg)
+            : .systemBackground
         let timeColor = isDark
             ? UIColor(hex: 0x4D4D50)
             : .secondaryLabel

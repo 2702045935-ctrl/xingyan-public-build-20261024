@@ -42,7 +42,7 @@ enum NativeChatRowMetrics {
     static let dynamicTypeCap: CGFloat = 1.35
 
     static var titleRowHeight: CGFloat {
-        max(22, ceil(lightTitleFont.lineHeight))
+        max(22, ceil(titleEmphasisFont.lineHeight))
     }
 
     static var titleFont: UIFont {
@@ -50,16 +50,6 @@ enum NativeChatRowMetrics {
     }
 
     static var titleEmphasisFont: UIFont {
-        font(titleFontSize, weight: .semibold, textStyle: .headline)
-    }
-
-    /// The restored December 16 dock/list keeps a medium title in light mode,
-    /// a regular title on the dark canvas, and semibold for official rows.
-    static var lightTitleFont: UIFont {
-        font(titleFontSize, weight: .medium, textStyle: .headline)
-    }
-
-    static var lightTitleEmphasisFont: UIFont {
         font(titleFontSize, weight: .semibold, textStyle: .headline)
     }
 
@@ -97,14 +87,14 @@ enum NativeChatRowMetrics {
 
     static var titleBaseline: CGFloat {
         baselineConstants(
-            titleFont: titleFont,
+            titleFont: titleEmphasisFont,
             previewFont: previewFont
         ).title
     }
 
     static var previewBaseline: CGFloat {
         baselineConstants(
-            titleFont: titleFont,
+            titleFont: titleEmphasisFont,
             previewFont: previewFont
         ).preview
     }

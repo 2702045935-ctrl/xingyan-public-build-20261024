@@ -19,7 +19,7 @@ require(
     and "private var chatsPageFill: Color {\n        chatsIsDark\n"
         "            ? Color(hex: 0x101012)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
+    and "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)" in CHATS
@@ -58,12 +58,12 @@ require(
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n            : C.chatsRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x101012)\n            : UIColor(C.chatsRowBg)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n            : Color(hex: 0xFFFFFF)" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x101012)\n            : .systemBackground" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "iOS 27 conversation surfaces must unify on the exact row fill, with a "
-    "solid portrait header that fades only across its final 24pt",
+    "light conversation surfaces must lock the pure white Messages canvas "
+    "while dark surfaces stay on the exact #101012 row fill",
 )
 require(
     "showsDivider: true" in CHATS
@@ -144,24 +144,24 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75)" in CHATS
+    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
     and "let timeColor = isDark\n"
         "            ? UIColor(hex: 0x4D4D50)\n"
         "            : .secondaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x455C75, 0x9C9CA1)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
     and "static let timeInk = Color.dyn(0x8E8E93, 0x4D4D50)" in CHATS
     and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
-    "light conversation previews must use the restrained ballpoint-pen ink "
-    "while dark hierarchy and timestamps stay unchanged",
+    "light conversation previews must use Apple Messages system secondary "
+    "gray while dark hierarchy and timestamps stay unchanged",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x000000 < 0x455C75 < 0x8E8E93,
-    "light hierarchy must keep the title black, preview ballpoint-pen ink "
-    "and timestamps system gray",
+    0x000000 < 0x8E8E93 == 0x8E8E93,
+    "light hierarchy must use pure black titles with Apple Messages system-"
+    "gray previews and timestamps",
 )
 
 
@@ -185,11 +185,10 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFFFFFF) > contrast(0x455C75, 0xFFFFFF) * 2
-    and contrast(0x455C75, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 1.8
+    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
     and contrast(0x8E8E93, 0xFFFFFF) > 3.0,
-    "light conversation text must preserve the black, ballpoint-pen and "
-    "readable system-gray hierarchy on pure white",
+    "light conversation text must preserve Apple Messages black titles and "
+    "readable system-gray previews and timestamps on pure white",
 )
 require(
     contrast(0xF2F2F4, 0x101012) > contrast(0x9C9CA1, 0x101012) * 2

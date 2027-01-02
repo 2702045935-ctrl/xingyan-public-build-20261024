@@ -37,7 +37,7 @@ for token in (
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
 require(
-    "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
+    "chatsIsDark ? Color(hex: 0x101012) : Color(hex: 0xFFFFFF)" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
@@ -46,7 +46,7 @@ require(
         "            : Color(uiColor: .secondarySystemBackground)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75)" in CHATS
+    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
     and "let timeColor = isDark\n"
         "            ? UIColor(hex: 0x4D4D50)\n"
         "            : .secondaryLabel" in CHATS,
