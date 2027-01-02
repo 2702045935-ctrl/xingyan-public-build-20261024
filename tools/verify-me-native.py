@@ -54,14 +54,25 @@ require(
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 60" in ME
-    and "radius: 30" in ME
-    and "relativeTo: .title3" in ME
+    and "size: 68" in ME
+    and "radius: 34" in ME
+    and "relativeTo: .title2" in ME
     and 'Text("XINGYAN ID · " + username)' in ME
     and "cornerRadius: MeGroupMetrics.cornerRadius" in ME
     and "C.meCardBg" in ME,
     "the account identity card must use the iOS 27 horizontal Apple account "
     "hierarchy inside the same WhatsApp-style 12pt grouped surface",
+)
+require(
+    "private let quickMeActionKeys" in ME
+    and "private var quickMeItems" in ME
+    and "private var meQuickActionsCard" in ME
+    and "private func meQuickActionTile" in ME
+    and "quickSet.contains((it.action ?? \"\").lowercased())" in ME
+    and "MeLineIcon(" in ME
+    and "quickMeActionKeys" in ME,
+    "the Me page must promote four high-frequency actions and remove their "
+    "duplicates from the grouped list",
 )
 require(
     "private var currentMeRows: some View" in ME

@@ -67,17 +67,17 @@ require(
     and ".nicknameStyle(.profile)" in CONTACTS
     and ".nicknameStyle(.identity)" in SIDEBAR
     and "private var meProfileCard" in ME
-    and "relativeTo: .title3" in ME,
+    and "relativeTo: .title2" in ME,
     "contact rows, identity cards, account cards and the sidebar must not drift",
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 60" in ME
-    and "radius: 30" in ME
+    and "size: 68" in ME
+    and "radius: 34" in ME
     and "private var meProfileCard" in ME
     and "private var mePageHeader" in ME
     and 'Text("XINGYAN ID · " + username)' in ME
-    and ".tracking(0.12)" in ME,
+    and ".tracking(0.08)" in ME,
     "the iOS 27 Me account card must use the horizontal Apple identity hierarchy",
 )
 require(

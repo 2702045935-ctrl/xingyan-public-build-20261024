@@ -40,6 +40,16 @@ require(
     "the Me page must render through the iMessage grouped page builder",
 )
 require(
+    "private let quickMeActionKeys" in ME
+    and 'private var quickMeItems' in ME
+    and "private var meQuickActionsCard" in ME
+    and "case 2: return Tr(\"内容与动态\")" in ME
+    and "case 3: return Tr(\"社交与互动\")" in ME
+    and "quickSet.contains((it.action ?? \"\").lowercased())" in ME,
+    "Me page sections must use the redesigned quick-action and content/social "
+    "hierarchy without duplicate entries",
+)
+require(
     "return scheme == .dark\n"
     "            ? Color(hex: 0x101012)\n"
     "            : Color(hex: 0xF2F2F7)" in ME,

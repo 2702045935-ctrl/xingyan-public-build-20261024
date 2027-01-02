@@ -17,6 +17,7 @@ private enum MeVisual {
         case "moments": return green
         case "works", "channels": return violet
         case "cards": return teal
+        case "favorites": return amber
         case "shop", "mall": return amber
         case "settings": return graphite
         default: return blue
@@ -337,6 +338,9 @@ struct MeView: View {
             FestivalBlessingCard(occasion: occasion)
         }
         meProfileCard
+        if !quickMeItems.isEmpty {
+            meQuickActionsCard
+        }
         ForEach(grouped.indices, id: \.self) { gi in
             meGroupCard(grouped[gi])
         }
@@ -398,14 +402,17 @@ struct MeView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let username = app.me?.username ?? "-"
         let name = app.me?.name ?? Tr("星言用户")
+        let accent = festivalOccasion?.theme.accent(
+            dark: scheme == .dark
+        ) ?? C.link
         return Button {
             path.append("profile")
         } label: {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .center, spacing: 16) {
                 Avatar(
                     path: app.me?.avatarPath ?? "",
-                    size: 60,
-                    radius: 30,
+                    size: 68,
+                    radius: 34,
                     circle: true,
                     level: growth.shownLevel
                 )
@@ -416,7 +423,7 @@ struct MeView: View {
                             lineWidth: 0.75
                         )
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         if teenOn {
                             UmbrellaIcon(
@@ -426,9 +433,9 @@ struct MeView: View {
                         }
                         Text(name)
                             .font(systemTextFont(
-                                19,
+                                21,
                                 .semibold,
-                                relativeTo: .title3
+                                relativeTo: .title2
                             ))
                             .tracking(-0.02)
                             .foregroundStyle(C.label)
@@ -452,25 +459,79 @@ struct MeView: View {
                             .medium,
                             relativeTo: .footnote
                         ))
-                        .tracking(0.12)
+                        .tracking(0.08)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
-                        .font(systemTextFont(
-                            13,
-                            .regular,
-                            relativeTo: .footnote
-                        ))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(
+                            C.controlSurface.opacity(
+                                scheme == .dark ? 0.74 : 0.92
+                            ),
+                            in: Capsule(style: .continuous)
+                        )
+                        .copyOnLongPress(username) { app.show($0) }
+                    HStack(spacing: 7) {
+                        if growthShow {
+                            QQLevelBadge(
+                                level: growth.shownLevel,
+                                size: 13,
+                                maxIcons: 2
+                            )
+                            .fixedSize()
+                        }
+                        Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 6)
-                meChevron
+                Text(Tr("编辑"))
+                    .font(systemTextFont(
+                        12.5,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(C.link)
+                    .padding(.horizontal, 11)
+                    .frame(height: 32)
+                    .background(
+                        C.link.opacity(scheme == .dark ? 0.18 : 0.10),
+                        in: Capsule(style: .continuous)
+                    )
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(meCardBackground)
+            .overlay(alignment: .topTrailing) {
+                Circle()
+                    .fill(
+                        accent.opacity(
+                            scheme == .dark ? 0.13 : 0.08
+                        )
+                    )
+                    .frame(width: 150, height: 150)
+                    .blur(radius: 34)
+                    .offset(x: 44, y: -56)
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MeGroupMetrics.cornerRadius,
@@ -487,6 +548,101 @@ struct MeView: View {
         .buttonStyle(XDesignPressStyle(scale: 0.985))
         .accessibilityLabel(name)
         .accessibilityHint(Tr("编辑个人资料"))
+    }
+
+    private let quickMeActionKeys = [
+        "ai", "pay", "service", "cards"
+    ]
+
+    private var quickMeItems: [DiscoverItem] {
+        var seen = Set<String>()
+        return effectiveItems.filter { item in
+            let action = (item.action ?? "").lowercased()
+            if action == "service",
+               UIConfig.num("serviceShow", 1) <= 0 {
+                return false
+            }
+            return quickMeActionKeys.contains(action)
+                && seen.insert(action).inserted
+        }
+    }
+
+    private var meQuickActionsCard: some View {
+        let items = quickMeItems
+        let count = max(1, min(4, items.count))
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 8),
+            count: count
+        )
+        return VStack(alignment: .leading, spacing: 8) {
+            meSectionHeader(Tr("快捷入口"))
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(items) { item in
+                    meQuickActionTile(item)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 10)
+            .background(meCardBackground)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+            )
+        }
+    }
+
+    private func meQuickActionTile(
+        _ item: DiscoverItem
+    ) -> some View {
+        let colors = MeVisual.colors(for: item.action)
+        let tint = colors.last ?? C.link
+        let symbol = MeLineGlyph.symbol(
+            action: item.action,
+            label: item.label
+        )
+        return NavigationLink(value: routeKey(for: item)) {
+            VStack(spacing: 7) {
+                MeLineIcon(
+                    symbol: symbol,
+                    colors: colors
+                )
+                .padding(8)
+                .background(
+                    tint.opacity(scheme == .dark ? 0.20 : 0.10),
+                    in: RoundedRectangle(
+                        cornerRadius: 13,
+                        style: .continuous
+                    )
+                )
+                Text(meEntryLabel(item))
+                    .font(systemTextFont(
+                        11.5,
+                        .medium,
+                        relativeTo: .caption
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 82)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.97))
+        .accessibilityLabel(meEntryLabel(item))
     }
 
     private var meChevron: some View {
@@ -511,6 +667,17 @@ struct MeView: View {
                 }
             }
             .background(meCardBackground)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MeGroupMetrics.cornerRadius,
@@ -553,6 +720,17 @@ struct MeView: View {
                 )
             }
             .background(meCardBackground)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MeGroupMetrics.cornerRadius,
@@ -596,8 +774,8 @@ struct MeView: View {
     private func meSectionTitle(_ items: [DiscoverItem]) -> String {
         switch meGroup(for: items.first ?? cardsItem(group: 5)) {
         case 1: return Tr("服务")
-        case 2: return Tr("我的内容")
-        case 3: return Tr("生活圈")
+        case 2: return Tr("内容与动态")
+        case 3: return Tr("社交与互动")
         case 4: return Tr("设置")
         default: return Tr("更多")
         }
@@ -947,42 +1125,10 @@ struct MeView: View {
                 FestivalBlessingCard(occasion: occasion)
             }
             meProfileCard
-            meQRCodeCard
-        }
-    }
-
-    private var meQRCodeCard: some View {
-        Button {
-            showMyQR = true
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "qrcode")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(C.label)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(C.controlSurface)
-                    )
-                Text(Tr("我的二维码"))
-                    .font(systemTextFont(17, .regular, relativeTo: .body))
-                    .foregroundStyle(C.label)
-                Spacer(minLength: 0)
-                meChevron
+            if !quickMeItems.isEmpty {
+                meQuickActionsCard
             }
-            .padding(.horizontal, MeGroupMetrics.horizontalPadding)
-            .frame(height: MeGroupMetrics.rowHeight)
-            .background(meCardBackground)
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(XDesignPressStyle(scale: 0.985))
-        .accessibilityLabel(Tr("我的二维码"))
     }
 
     private var landscapeMeGroupColumns: [[Int]] {
@@ -1046,6 +1192,17 @@ struct MeView: View {
                 }
             }
             .background(meCardBackground)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MeGroupMetrics.cornerRadius,
@@ -1093,6 +1250,17 @@ struct MeView: View {
                 .buttonStyle(.plain)
             }
             .background(meCardBackground)
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                    lineWidth: 0.5
+                )
+                .allowsHitTesting(false)
+            }
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MeGroupMetrics.cornerRadius,
@@ -1107,8 +1275,12 @@ struct MeView: View {
         var last: Int? = nil
 
         let serviceOff = UIConfig.num("serviceShow", 1) <= 0
+        let quickSet = Set(quickMeActionKeys)
         for it in effectiveItems {
             if serviceOff, it.action == "service" { continue }
+            if quickSet.contains((it.action ?? "").lowercased()) {
+                continue
+            }
             let g = meGroup(for: it)
             if last == nil || g != last! { out.append([]); last = g }
             out[out.count - 1].append(it)

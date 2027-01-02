@@ -32,9 +32,10 @@ require(
     and "private var mePageHeader" in ME
     and "private var meProfileCard" in ME
     and ".textCase(.uppercase)" in ME
-    and "relativeTo: .title3" in ME
+    and "relativeTo: .title2" in ME
     and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME,
-    "me rows and account text must keep the 17pt body/34pt title hierarchy "
+    "me rows and account text must keep the 17pt body hierarchy with a "
+    "larger identity-card name and 34pt page title "
     "while WhatsApp-style section labels use restrained 13pt medium ink",
 )
 require(
