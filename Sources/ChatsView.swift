@@ -5154,7 +5154,8 @@ struct ChatsView: View {
                                     NativeTopBlurMask(
                                         active: chatTopScrolled > 0,
                                         tracksChatListScroll: true,
-                                        scrollDistance: 24
+                                        scrollDistance: 24,
+                                        sameBaseVeil: true
                                     )
                                         .frame(
                                             maxWidth: .infinity,

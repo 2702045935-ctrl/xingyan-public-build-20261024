@@ -64,7 +64,8 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 24\n"
+        "                                        scrollDistance: 24,\n"
+        "                                        sameBaseVeil: true\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -91,6 +92,12 @@ require(
     and "var progress: CGFloat? = nil" in NAV
     and "var tracksChatListScroll: Bool = false" in NAV
     and "var scrollDistance: CGFloat = 24" in NAV
+    and "var sameBaseVeil: Bool = false" in NAV
+    and "private let veilView = UIView()" in NAV
+    and "veilView.backgroundColor = dark\n"
+        "            ? UIColor(hex: 0x101012).withAlphaComponent(0.72)\n"
+        "            : UIColor.white.withAlphaComponent(0.62)" in NAV
+    and "veilView.alpha = nextProgress" in NAV
     and "NativeChatListScrollRegistry.shared.chats" in NAV
     and "\\.contentOffset" in NAV
     and "scroll.contentOffset.y\n"

@@ -35,7 +35,8 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 24\n"
+        "                                        scrollDistance: 24,\n"
+        "                                        sameBaseVeil: true\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS

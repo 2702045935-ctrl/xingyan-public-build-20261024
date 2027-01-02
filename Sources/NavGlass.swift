@@ -583,11 +583,13 @@ struct NativeTopGlassMask: View {
 final class NativeTopBlurMaskView: UIView {
     private let blurView = UIVisualEffectView(effect: nil)
     private let tintView = UIView()
+    private let veilView = UIView()
     private let fadeMask = CAGradientLayer()
     private var appliedDark: Bool?
     private var appliedReducedTransparency: Bool?
     private var appliedActive: Bool?
     private var appliedProgress: CGFloat?
+    private var appliedSameBaseVeil: Bool?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -599,6 +601,10 @@ final class NativeTopBlurMaskView: UIView {
         tintView.isUserInteractionEnabled = false
         tintView.backgroundColor = .clear
         blurView.contentView.addSubview(tintView)
+        veilView.isUserInteractionEnabled = false
+        veilView.backgroundColor = .clear
+        veilView.isHidden = true
+        addSubview(veilView)
 
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
@@ -621,7 +627,8 @@ final class NativeTopBlurMaskView: UIView {
         dark: Bool,
         reduceTransparency: Bool,
         active: Bool,
-        progress: CGFloat? = nil
+        progress: CGFloat? = nil,
+        sameBaseVeil: Bool = false
     ) {
         let nextProgress = min(
             1,
@@ -630,7 +637,8 @@ final class NativeTopBlurMaskView: UIView {
         guard appliedDark != dark
                 || appliedReducedTransparency != reduceTransparency
                 || appliedActive != active
-                || abs((appliedProgress ?? -1) - nextProgress) > 0.002 else {
+                || abs((appliedProgress ?? -1) - nextProgress) > 0.002
+                || appliedSameBaseVeil != sameBaseVeil else {
             return
         }
         let animated = progress == nil && appliedDark != nil
@@ -641,9 +649,12 @@ final class NativeTopBlurMaskView: UIView {
         appliedReducedTransparency = reduceTransparency
         appliedActive = active
         appliedProgress = nextProgress
+        appliedSameBaseVeil = sameBaseVeil
         if reduceTransparency {
             blurView.effect = nil
             blurView.alpha = 0
+            veilView.isHidden = true
+            veilView.alpha = 0
             isHidden = true
             return
         }
@@ -653,6 +664,11 @@ final class NativeTopBlurMaskView: UIView {
             ? UIColor(hex: 0x101012).withAlphaComponent(0.36)
             : .clear
         tintView.alpha = nextProgress
+        veilView.isHidden = !sameBaseVeil
+        veilView.backgroundColor = dark
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.72)
+            : UIColor.white.withAlphaComponent(0.62)
+        veilView.alpha = nextProgress
         if nextProgress > 0.001 {
             // Use the thinnest dark system material so rolling content still
             // blurs while the lunar 151517 header does not gain a grey veil.
@@ -701,6 +717,7 @@ final class NativeTopBlurMaskView: UIView {
         CATransaction.setDisableActions(true)
         blurView.frame = bounds
         tintView.frame = blurView.contentView.bounds
+        veilView.frame = bounds
         fadeMask.frame = bounds
         CATransaction.commit()
     }
@@ -714,6 +731,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
     var progress: CGFloat? = nil
     var tracksChatListScroll: Bool = false
     var scrollDistance: CGFloat = 24
+    var sameBaseVeil: Bool = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -731,7 +749,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
             active: active,
             progress: progress,
             tracksChatListScroll: tracksChatListScroll,
-            scrollDistance: scrollDistance
+            scrollDistance: scrollDistance,
+            sameBaseVeil: sameBaseVeil
         )
         return view
     }
@@ -744,7 +763,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
             active: active,
             progress: progress,
             tracksChatListScroll: tracksChatListScroll,
-            scrollDistance: scrollDistance
+            scrollDistance: scrollDistance,
+            sameBaseVeil: sameBaseVeil
         )
     }
 
@@ -767,6 +787,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
         private var progress: CGFloat?
         private var tracksChatListScroll = false
         private var scrollDistance: CGFloat = 24
+        private var sameBaseVeil = false
 
         func update(
             view: NativeTopBlurMaskView,
@@ -775,7 +796,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
             active: Bool,
             progress: CGFloat?,
             tracksChatListScroll: Bool,
-            scrollDistance: CGFloat
+            scrollDistance: CGFloat,
+            sameBaseVeil: Bool
         ) {
             self.view = view
             self.dark = dark
@@ -784,6 +806,7 @@ struct NativeTopBlurMask: UIViewRepresentable {
             self.progress = progress
             self.tracksChatListScroll = tracksChatListScroll
             self.scrollDistance = max(1, scrollDistance)
+            self.sameBaseVeil = sameBaseVeil
             guard tracksChatListScroll else {
                 observation = nil
                 scroll = nil
@@ -791,7 +814,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
                     dark: dark,
                     reduceTransparency: reduceTransparency,
                     active: active,
-                    progress: progress
+                    progress: progress,
+                    sameBaseVeil: sameBaseVeil
                 )
                 return
             }
@@ -862,7 +886,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
                     dark: dark,
                     reduceTransparency: reduceTransparency,
                     active: active,
-                    progress: progress
+                    progress: progress,
+                    sameBaseVeil: sameBaseVeil
                 )
                 return
             }
@@ -879,7 +904,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
                 dark: dark,
                 reduceTransparency: reduceTransparency,
                 active: next > 0.001,
-                progress: next
+                progress: next,
+                sameBaseVeil: sameBaseVeil
             )
         }
     }
