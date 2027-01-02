@@ -137,7 +137,7 @@ require(
     and "HStack(spacing: 0)" in header
     and "Spacer(minLength: 0)" in header,
     "the native iOS 27 Messages header must use monochrome glass back/video "
-    "controls and one centered 48pt portrait above a separate interactive glass "
+    "controls and one centered 58pt portrait above a separate interactive glass "
     "name capsule with 15pt name and typing state",
 )
 require(

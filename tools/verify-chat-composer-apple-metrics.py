@@ -29,7 +29,7 @@ require(
     "private enum ChatChromeMetrics" in CHAT
     and "static let hitTarget: CGFloat = 44" in CHAT
     and "static let headerControl: CGFloat = 44" in CHAT
-    and "static let headerAvatar: CGFloat = 48" in CHAT
+    and "static let headerAvatar: CGFloat = 58" in CHAT
     and "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
     and "static let floatingControl: CGFloat = 44" in CHAT
     and "static let floatingSegmentHeight: CGFloat = 44" in CHAT
@@ -44,7 +44,7 @@ require(
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 16" in CHAT
     and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
-    "chat controls must use the iMessage scale: 44pt hit targets, a 48pt "
+    "chat controls must use the iMessage scale: 44pt hit targets, a 58pt "
     "centered header portrait above its glass name capsule, "
     "42pt input capsule, 34pt circular controls, 8pt "
     "separation and 16pt page margins",

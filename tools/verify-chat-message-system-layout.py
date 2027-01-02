@@ -175,7 +175,7 @@ require(
     and "Text(title)" in header_block
     and "NativeUltraThinFrostedSurface(" in header_block,
     "the Messages header must keep one native navigation row with monochrome "
-    "interactive glass back and video controls while centering a 48pt "
+    "interactive glass back and video controls while centering a 58pt "
     "identity portrait above a separate Liquid Glass name capsule",
 )
 require(
@@ -210,13 +210,13 @@ require(
     and 'Tr("朗读")' in TRANSLATION
     and "NativeMediaGlassSurface(" in TRANSLATION
     and "private var messagesChatHeader: some View" in CHAT
-    and "static let headerAvatar: CGFloat = 48" in CHAT
+    and "static let headerAvatar: CGFloat = 58" in CHAT
     and "NativeTopBlurMask(" in CHAT
     and "? 1\n                            : CGFloat(chatHeaderBlurProgress)" in CHAT,
     "chat long-press translation must use Apple Translation on iOS 18+, "
     "support English, French and Japanese with a native glass result panel "
     "and dynamic replay plus native AVSpeechSynthesizer read-aloud, while "
-    "the Messages header keeps a 48pt avatar and "
+    "the Messages header keeps a 58pt avatar and "
     "progressive blur through the top safe area",
 )
 require(

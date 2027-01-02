@@ -443,7 +443,7 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 48
+    static let headerAvatar: CGFloat = 58
     static let messagesHeaderMinHeight: CGFloat = 44
     static let floatingControl: CGFloat = 44
     static let floatingSegmentHeight: CGFloat = 44
