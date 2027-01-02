@@ -62,9 +62,7 @@ def main() -> None:
 
     light_fill = {
         "linear-gradient": [
-            p3("#141E9C"),
             p3("#0761FF"),
-            p3("#0FB0FF"),
             p3("#042CB0"),
         ],
         "orientation": {
@@ -74,9 +72,7 @@ def main() -> None:
     }
     dark_fill = {
         "linear-gradient": [
-            p3("#10188C"),
             p3("#075EFF"),
-            p3("#17B8FF"),
             p3("#032296"),
         ],
         "orientation": {

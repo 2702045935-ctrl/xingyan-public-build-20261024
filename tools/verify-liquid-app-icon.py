@@ -81,10 +81,14 @@ require(
     and '"00-glass-base.png", "Tinted Glass Base", True' in PACKAGE_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#141E9C")' in PACKAGE_BUILD
     and 'p3("#0761FF")' in PACKAGE_BUILD
-    and 'p3("#0FB0FF")' in PACKAGE_BUILD
     and 'p3("#042CB0")' in PACKAGE_BUILD
+    and 'p3("#075EFF")' in PACKAGE_BUILD
+    and 'p3("#032296")' in PACKAGE_BUILD
+    and 'p3("#141E9C")' not in PACKAGE_BUILD
+    and 'p3("#0FB0FF")' not in PACKAGE_BUILD
+    and 'p3("#10188C")' not in PACKAGE_BUILD
+    and 'p3("#17B8FF")' not in PACKAGE_BUILD
     and "stops: tuple[tuple[float, tuple[int, int, int]], ...] = (" in GENERATOR
     and "(0.0, (20, 30, 156))" in GENERATOR
     and "(0.68, (15, 176, 255))" in GENERATOR
@@ -111,9 +115,10 @@ require(
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
-    "the Liquid Glass app icon must use one premium four-stop blue optical "
-    "gradient with a dimensional main star, thoughtful upward gaze and "
-    "frosted glass spectacles instead of orbit rings or extra accents",
+    "the Icon Composer package must use legal two-color system fills over a "
+    "premium four-stop blue glass raster, with a dimensional main star, "
+    "thoughtful upward gaze and frosted glass spectacles instead of orbit "
+    "rings or extra accents",
 )
 require(
     "def linear_field(" in GENERATOR
@@ -205,13 +210,11 @@ with tempfile.TemporaryDirectory() as temp:
     require(
         manifest.get("fill", {}).get("linear-gradient")
         == [
-            p3("#141E9C"),
             p3("#0761FF"),
-            p3("#0FB0FF"),
             p3("#042CB0"),
         ],
-        "the Liquid Glass icon fill must use the premium indigo-blue-cyan "
-        "cobalt gradient",
+        "the icon package fill must stay within Icon Composer's legal "
+        "two-color bright-blue to cobalt range",
     )
     specializations = manifest.get("fill-specializations", [])
     dark_fill = next(
@@ -225,13 +228,11 @@ with tempfile.TemporaryDirectory() as temp:
     require(
         dark_fill.get("linear-gradient")
         == [
-            p3("#10188C"),
             p3("#075EFF"),
-            p3("#17B8FF"),
             p3("#032296"),
         ],
-        "the dark Liquid Glass icon fill must keep the same premium blue "
-        "optical gradient hierarchy",
+        "the dark icon package fill must keep the same legal two-color "
+        "bright-blue to deep-cobalt hierarchy",
     )
     require(
         group.get("lighting") == "individual"
