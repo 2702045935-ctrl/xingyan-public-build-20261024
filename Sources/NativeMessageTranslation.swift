@@ -224,7 +224,7 @@ private final class TranslationSpeechController: NSObject,
         switch voice.quality {
         case .premium: return 3
         case .enhanced: return 2
-        default: return 1
+        case .default: return 1
         @unknown default: return 0
         }
     }

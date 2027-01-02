@@ -1221,15 +1221,30 @@ struct CallView: View {
                 )
                 .frame(width: bubbleSide, height: bubbleSide)
 
-                if call.isVideo,
-                   !cameraOff,
-                   let videoTrack {
-                    VideoSurface(track: videoTrack)
-                        .frame(
-                            width: bubbleSide - 12,
-                            height: bubbleSide - 12
+                Group {
+                    if call.isVideo,
+                       !cameraOff,
+                       let videoTrack {
+                        VideoSurface(track: videoTrack)
+                            .frame(
+                                width: bubbleSide - 12,
+                                height: bubbleSide - 12
+                            )
+                            .clipShape(Circle())
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(
+                                        Color.white.opacity(0.28),
+                                        lineWidth: 0.65
+                                    )
+                            }
+                    } else {
+                        Avatar(
+                            path: member.avatar,
+                            size: avatarSize,
+                            radius: avatarSize / 2,
+                            circle: true
                         )
-                        .clipShape(Circle())
                         .overlay {
                             Circle()
                                 .strokeBorder(
@@ -1237,19 +1252,6 @@ struct CallView: View {
                                     lineWidth: 0.65
                                 )
                         }
-                } else {
-                    Avatar(
-                        path: member.avatar,
-                        size: avatarSize,
-                        radius: avatarSize / 2,
-                        circle: true
-                    )
-                    .overlay {
-                        Circle()
-                            .strokeBorder(
-                                Color.white.opacity(0.28),
-                                lineWidth: 0.65
-                            )
                     }
                 }
                 .shadow(

@@ -631,7 +631,7 @@ struct MeView: View {
                     .font(systemTextFont(
                         11.5,
                         .medium,
-                        relativeTo: .caption
+                        relativeTo: .caption1
                     ))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
