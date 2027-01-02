@@ -16,8 +16,9 @@ require(
     "the Me page must use the current functional grouping",
 )
 require(
-    '"favorites", "moments", "works", "cards": return 2' in ME,
-    "moments must be grouped into My Content",
+    '"favorites", "moments", "cards", "stickers", "works": return 2' in ME,
+    "favorites, moments, cards, stickers and works must share the WeChat "
+    "content group",
 )
 require(
     'case "settings": return 4' in ME,
@@ -26,12 +27,16 @@ require(
 require(
     '"favorites": 10' in ME
     and '"moments": 11' in ME
-    and '"works": 12' in ME
-    and '"cards": 13' in ME,
-    "favorites must be first, moments second, then works and cards",
+    and '"cards": 12' in ME
+    and '"stickers": 13' in ME
+    and '"works": 14' in ME,
+    "the WeChat group order must be favorites, moments, cards, stickers, works",
 )
-require('if item.action == "stickers" { continue }' in ME,
-        "stickers must be hidden from the Me page")
+require(
+    'if item.action == "stickers" { continue }' not in ME
+    and '"stickers": 13' in ME,
+    "stickers must remain a real Me row in the WeChat content group",
+)
 require(
     "private var nativeMeList" in ME
     and "nativeMeListContent" in ME
@@ -40,14 +45,14 @@ require(
     "the Me page must render through the iMessage grouped page builder",
 )
 require(
-    "private let quickMeActionKeys" in ME
-    and 'private var quickMeItems' in ME
-    and "private var meQuickActionsCard" in ME
-    and "case 2: return Tr(\"内容与动态\")" in ME
-    and "case 3: return Tr(\"社交与互动\")" in ME
-    and "quickSet.contains((it.action ?? \"\").lowercased())" in ME,
-    "Me page sections must use the redesigned quick-action and content/social "
-    "hierarchy without duplicate entries",
+    "private let quickMeActionKeys" not in ME
+    and "private var meQuickActionsCard" not in ME
+    and "meQuickActionsCard" not in ME
+    and "quickSet.contains" not in ME
+    and "case 2: return Tr(\"内容与动态\")" not in ME
+    and "case 3: return Tr(\"社交与互动\")" not in ME,
+    "the Me page must follow WeChat's vertical hierarchy instead of promoting "
+    "a grid of duplicate shortcut tiles or invented section titles",
 )
 require(
     "return scheme == .dark\n"
@@ -85,8 +90,12 @@ require(
     "other Me page entries",
 )
 require(
-    "private func meSectionTitle" in ME,
-    "native list sections need user-facing headings",
+    "meSectionHeader" in ME
+    and "meGroupCard" in ME
+    and "meSectionHeader(meSectionTitle(items))" not in ME
+    and "meSectionHeader(Tr(\"管理\"))" in ME,
+    "normal WeChat groups must read as clean stacked cards without headings; "
+    "only the administrator management block keeps its explicit label",
 )
 require(
     "nativeMeItemRow(item)" in ME,

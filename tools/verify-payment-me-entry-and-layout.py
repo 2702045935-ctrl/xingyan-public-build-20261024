@@ -23,7 +23,7 @@ require(
     'private func payItem(group: Int?)' in ME
     and 'label: "星言支付"' in ME
     and 'action: "pay"' in ME
-    and '"pay": 1' in ME
+    and '"pay": 2' in ME
     and 'case "ai", "service", "pay": return 1' in ME
     and 'case "pay": path.append("pay")' in ME
     and '} else if key == "pay" {' in ME

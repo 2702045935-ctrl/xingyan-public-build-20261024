@@ -64,15 +64,12 @@ require(
     "hierarchy inside the same WhatsApp-style 12pt grouped surface",
 )
 require(
-    "private let quickMeActionKeys" in ME
-    and "private var quickMeItems" in ME
-    and "private var meQuickActionsCard" in ME
-    and "private func meQuickActionTile" in ME
-    and "quickSet.contains((it.action ?? \"\").lowercased())" in ME
-    and "MeLineIcon(" in ME
-    and "quickMeActionKeys" in ME,
-    "the Me page must promote four high-frequency actions and remove their "
-    "duplicates from the grouped list",
+    "private let quickMeActionKeys" not in ME
+    and "private var meQuickActionsCard" not in ME
+    and "quickSet.contains" not in ME
+    and "MeLineIcon(" in ME,
+    "the Me page must remove the shortcut grid and expose every capability "
+    "inside WeChat-style service, content and settings groups",
 )
 require(
     "private var currentMeRows: some View" in ME

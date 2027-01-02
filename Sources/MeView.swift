@@ -338,9 +338,6 @@ struct MeView: View {
             FestivalBlessingCard(occasion: occasion)
         }
         meProfileCard
-        if !quickMeItems.isEmpty {
-            meQuickActionsCard
-        }
         ForEach(grouped.indices, id: \.self) { gi in
             meGroupCard(grouped[gi])
         }
@@ -550,101 +547,6 @@ struct MeView: View {
         .accessibilityHint(Tr("编辑个人资料"))
     }
 
-    private let quickMeActionKeys = [
-        "ai", "pay", "service", "cards"
-    ]
-
-    private var quickMeItems: [DiscoverItem] {
-        var seen = Set<String>()
-        return effectiveItems.filter { item in
-            let action = (item.action ?? "").lowercased()
-            if action == "service",
-               UIConfig.num("serviceShow", 1) <= 0 {
-                return false
-            }
-            return quickMeActionKeys.contains(action)
-                && seen.insert(action).inserted
-        }
-    }
-
-    private var meQuickActionsCard: some View {
-        let items = quickMeItems
-        let count = max(1, min(4, items.count))
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: 8),
-            count: count
-        )
-        return VStack(alignment: .leading, spacing: 8) {
-            meSectionHeader(Tr("快捷入口"))
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(items) { item in
-                    meQuickActionTile(item)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 10)
-            .background(meCardBackground)
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-                .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
-                    lineWidth: 0.5
-                )
-                .allowsHitTesting(false)
-            }
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-            )
-        }
-    }
-
-    private func meQuickActionTile(
-        _ item: DiscoverItem
-    ) -> some View {
-        let colors = MeVisual.colors(for: item.action)
-        let tint = colors.last ?? C.link
-        let symbol = MeLineGlyph.symbol(
-            action: item.action,
-            label: item.label
-        )
-        return NavigationLink(value: routeKey(for: item)) {
-            VStack(spacing: 7) {
-                MeLineIcon(
-                    symbol: symbol,
-                    colors: colors
-                )
-                .padding(8)
-                .background(
-                    tint.opacity(scheme == .dark ? 0.20 : 0.10),
-                    in: RoundedRectangle(
-                        cornerRadius: 13,
-                        style: .continuous
-                    )
-                )
-                Text(meEntryLabel(item))
-                    .font(systemTextFont(
-                        11.5,
-                        .medium,
-                        relativeTo: .caption1
-                    ))
-                    .foregroundStyle(C.label)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 82)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(XDesignPressStyle(scale: 0.97))
-        .accessibilityLabel(meEntryLabel(item))
-    }
-
     private var meChevron: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 12.5, weight: .semibold))
@@ -653,38 +555,35 @@ struct MeView: View {
     }
 
     private func meGroupCard(_ items: [DiscoverItem]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            meSectionHeader(meSectionTitle(items))
-            VStack(spacing: 0) {
-                ForEach(
-                    Array(items.enumerated()),
-                    id: \.element.id
-                ) { index, item in
-                    meGroupRow(item)
-                    if index < items.count - 1 {
-                        HairLine(inset: MeGroupMetrics.dividerInset)
-                    }
+        VStack(spacing: 0) {
+            ForEach(
+                Array(items.enumerated()),
+                id: \.element.id
+            ) { index, item in
+                meGroupRow(item)
+                if index < items.count - 1 {
+                    HairLine(inset: MeGroupMetrics.dividerInset)
                 }
             }
-            .background(meCardBackground)
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-                .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
-                    lineWidth: 0.5
-                )
-                .allowsHitTesting(false)
-            }
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-            )
         }
+        .background(meCardBackground)
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: MeGroupMetrics.cornerRadius,
+                style: .continuous
+            )
+            .stroke(
+                C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                lineWidth: 0.5
+            )
+            .allowsHitTesting(false)
+        }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: MeGroupMetrics.cornerRadius,
+                style: .continuous
+            )
+        )
     }
 
     private func meGroupRow(_ item: DiscoverItem) -> some View {
@@ -769,16 +668,6 @@ struct MeView: View {
             .tracking(0.24)
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
-    }
-
-    private func meSectionTitle(_ items: [DiscoverItem]) -> String {
-        switch meGroup(for: items.first ?? cardsItem(group: 5)) {
-        case 1: return Tr("服务")
-        case 2: return Tr("内容与动态")
-        case 3: return Tr("社交与互动")
-        case 4: return Tr("设置")
-        default: return Tr("更多")
-        }
     }
 
     private func nativeMeItemRow(_ item: DiscoverItem) -> some View {
@@ -1125,9 +1014,6 @@ struct MeView: View {
                 FestivalBlessingCard(occasion: occasion)
             }
             meProfileCard
-            if !quickMeItems.isEmpty {
-                meQuickActionsCard
-            }
         }
     }
 
@@ -1163,53 +1049,49 @@ struct MeView: View {
     private func landscapeSectionCard(
         _ items: [DiscoverItem]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            meSectionHeader(meSectionTitle(items))
-
-            VStack(spacing: 0) {
-                ForEach(
-                    Array(items.enumerated()),
-                    id: \.element.id
-                ) { index, item in
-                    NavigationLink(value: routeKey(for: item)) {
-                        HStack(spacing: 12) {
-                            nativeMeItemRow(item)
-                            Spacer(minLength: 0)
-                            meChevron
-                        }
-                            .padding(
-                                .horizontal,
-                                MeGroupMetrics.horizontalPadding
-                            )
-                            .frame(height: MeGroupMetrics.rowHeight)
-                            .contentShape(Rectangle())
+        VStack(spacing: 0) {
+            ForEach(
+                Array(items.enumerated()),
+                id: \.element.id
+            ) { index, item in
+                NavigationLink(value: routeKey(for: item)) {
+                    HStack(spacing: 12) {
+                        nativeMeItemRow(item)
+                        Spacer(minLength: 0)
+                        meChevron
                     }
-                    .buttonStyle(.plain)
+                        .padding(
+                            .horizontal,
+                            MeGroupMetrics.horizontalPadding
+                        )
+                        .frame(height: MeGroupMetrics.rowHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
 
-                    if index < items.count - 1 {
-                        HairLine(inset: MeGroupMetrics.dividerInset)
-                    }
+                if index < items.count - 1 {
+                    HairLine(inset: MeGroupMetrics.dividerInset)
                 }
             }
-            .background(meCardBackground)
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-                .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
-                    lineWidth: 0.5
-                )
-                .allowsHitTesting(false)
-            }
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MeGroupMetrics.cornerRadius,
-                    style: .continuous
-                )
-            )
         }
+        .background(meCardBackground)
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: MeGroupMetrics.cornerRadius,
+                style: .continuous
+            )
+            .stroke(
+                C.hairline.opacity(scheme == .dark ? 0.34 : 0.40),
+                lineWidth: 0.5
+            )
+            .allowsHitTesting(false)
+        }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: MeGroupMetrics.cornerRadius,
+                style: .continuous
+            )
+        )
     }
 
     private var landscapeManageCard: some View {
@@ -1275,12 +1157,8 @@ struct MeView: View {
         var last: Int? = nil
 
         let serviceOff = UIConfig.num("serviceShow", 1) <= 0
-        let quickSet = Set(quickMeActionKeys)
         for it in effectiveItems {
             if serviceOff, it.action == "service" { continue }
-            if quickSet.contains((it.action ?? "").lowercased()) {
-                continue
-            }
             let g = meGroup(for: it)
             if last == nil || g != last! { out.append([]); last = g }
             out[out.count - 1].append(it)
@@ -1300,7 +1178,6 @@ struct MeView: View {
         }
 
         for item in items {
-            if item.action == "stickers" { continue }
             if !hasPay && !insertedPay && meGroup(for: item) >= 1 {
                 out.append(payItem(group: 1))
                 insertedPay = true
@@ -1321,13 +1198,14 @@ struct MeView: View {
             out.append(cardsItem(group: 2))
         }
         let priority: [String: Int] = [
-            "ai": 0,
             "service": 0,
-            "pay": 1,
+            "ai": 1,
+            "pay": 2,
             "favorites": 10,
             "moments": 11,
-            "works": 12,
-            "cards": 13,
+            "cards": 12,
+            "stickers": 13,
+            "works": 14,
             "settings": 90
         ]
         return out.enumerated().sorted { lhs, rhs in
@@ -1341,7 +1219,7 @@ struct MeView: View {
     private func meGroup(for item: DiscoverItem) -> Int {
         switch item.action ?? "" {
         case "ai", "service", "pay": return 1
-        case "favorites", "moments", "works", "cards": return 2
+        case "favorites", "moments", "cards", "stickers", "works": return 2
         case "settings": return 4
         default: return item.group ?? 5
         }

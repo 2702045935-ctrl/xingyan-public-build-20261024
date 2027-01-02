@@ -39,6 +39,7 @@ ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PLUGINS = (ROOT / "Sources" / "PluginsView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 EYES = (ROOT / "Sources" / "EyesSettings.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -60,6 +61,19 @@ require(
     and 'if key == "ai" {\n                    XiaoxingAssistantHostView()' in ME,
     "the Me page must always inject and route to Xiaoxing Assistant even "
     "when a server catalog replaces the built-in items",
+)
+
+require(
+    "private func isHiddenAssistantConversation(_ chat: Chat) -> Bool" in CHATS
+    and "if bot == \"ai\" || bot == \"housekeeper\" { return true }" in CHATS
+    and 'avatar.contains("bot-housekeeper")' in CHATS
+    and '"小星",' in CHATS
+    and '"小星助手",' in CHATS
+    and "guard retiredTitles.contains(title) else { return false }" in CHATS
+    and "guard !isHiddenAssistantConversation(c)," in CHATS,
+    "the red-avatar Xiaoxing conversation row must be purged from every "
+    "cached portrait and landscape chat snapshot instead of merely hidden "
+    "with styling",
 )
 
 require(

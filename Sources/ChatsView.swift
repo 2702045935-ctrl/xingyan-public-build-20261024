@@ -1717,12 +1717,37 @@ struct ChatsView: View {
         let bot = (chat.bot ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        if bot == "ai" { return true }
-        guard chat.botRank != nil else { return false }
+        if bot == "ai" || bot == "housekeeper" { return true }
+        let identity = (chat.stableOfficialIdentity ?? "").lowercased()
+        if identity == "bot:ai" || identity == "bot:housekeeper" {
+            return true
+        }
+        let avatar = (chat.avatar ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        if avatar.contains("bot-housekeeper")
+            || avatar.contains("xiaoxing")
+            || identity.contains("housekeeper") {
+            return true
+        }
         let title = (chat.title ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        return title == "ai 助手" || title == "ai助手"
+        let retiredTitles: Set<String> = [
+            "小星",
+            "小星助手",
+            "贾维斯ai",
+            "贾维斯 ai",
+            "xiaoxing",
+            "housekeeper",
+            "ai 助手",
+            "ai助手"
+        ]
+        guard retiredTitles.contains(title) else { return false }
+        return chat.botRank != nil
+            || !bot.isEmpty
+            || avatar.contains("bot-")
+            || identity.hasPrefix("bot:")
     }
 
     private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat] {

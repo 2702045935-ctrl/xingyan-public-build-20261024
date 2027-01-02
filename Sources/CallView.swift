@@ -85,6 +85,170 @@ struct CallDialogOverlay: View {
     }
 }
 
+private enum CallControlRole {
+    case glass
+    case active
+    case destructive
+    case accept
+
+    var ink: Color {
+        switch self {
+        case .active: return .black
+        case .glass, .destructive, .accept: return .white
+        }
+    }
+
+    var labelInk: Color {
+        switch self {
+        case .active: return .white.opacity(0.94)
+        case .glass: return .white.opacity(0.78)
+        case .destructive, .accept: return .white.opacity(0.88)
+        }
+    }
+
+    var baseFill: Color {
+        switch self {
+        case .glass:
+            return Color.black.opacity(0.18)
+        case .active:
+            return Color.white.opacity(0.90)
+        case .destructive:
+            return Color(uiColor: .systemRed).opacity(0.94)
+        case .accept:
+            return Color(uiColor: .systemGreen).opacity(0.92)
+        }
+    }
+
+    var glassTint: Color {
+        switch self {
+        case .glass:
+            return Color.black.opacity(0.14)
+        case .active:
+            return Color.white.opacity(0.94)
+        case .destructive:
+            return Color(uiColor: .systemRed).opacity(0.82)
+        case .accept:
+            return Color(uiColor: .systemGreen).opacity(0.82)
+        }
+    }
+
+    var veilStrength: Double {
+        switch self {
+        case .glass: return 0.14
+        case .active: return 0.72
+        case .destructive, .accept: return 0.80
+        }
+    }
+
+    var clearGlass: Bool { self == .glass }
+
+    var edge: Color {
+        switch self {
+        case .glass:
+            return Color.white.opacity(0.14)
+        case .active:
+            return Color.white.opacity(0.72)
+        case .destructive, .accept:
+            return Color.white.opacity(0.26)
+        }
+    }
+
+    var shadowOpacity: Double {
+        switch self {
+        case .glass: return 0.18
+        case .active: return 0.24
+        case .destructive, .accept: return 0.26
+        }
+    }
+}
+
+private struct CallControlCircleBackground: View {
+    let role: CallControlRole
+    let size: CGFloat
+    var elevated = true
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            Circle().fill(role.baseFill)
+            if !reduceTransparency {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Circle()),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: role.clearGlass,
+                    tint: role.glassTint,
+                    veilStrength: role.veilStrength
+                )
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay {
+            Circle().stroke(role.edge, lineWidth: 0.6)
+        }
+        .shadow(
+            color: Color.black.opacity(
+                elevated ? role.shadowOpacity : role.shadowOpacity * 0.62
+            ),
+            radius: elevated ? 8 : 4,
+            y: elevated ? 4 : 2
+        )
+    }
+}
+
+private struct CallControlCapsuleBackground: View {
+    let role: CallControlRole
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            Capsule(style: .continuous).fill(role.baseFill)
+            if !reduceTransparency {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: role.clearGlass,
+                    tint: role.glassTint,
+                    veilStrength: role.veilStrength
+                )
+            }
+        }
+        .clipShape(Capsule(style: .continuous))
+        .overlay {
+            Capsule(style: .continuous).stroke(role.edge, lineWidth: 0.55)
+        }
+    }
+}
+
+private struct CallControlPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.92
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? scale : 1
+            )
+            .brightness(configuration.isPressed ? 0.035 : 0)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.28,
+                        dampingFraction: 0.72,
+                        blendDuration: 0.02
+                    ),
+                value: configuration.isPressed
+            )
+    }
+}
+
 struct CallView: View {
     @ObservedObject private var call = CallCenter.shared
 
@@ -1511,11 +1675,22 @@ struct CallView: View {
             if call.phase == .incoming {
                 VStack(spacing: 18) {
                     HStack(spacing: 62) {
-                        roundKey(label: "拒绝", bg: Color(hex: 0xFA5151)) { call.reject() }
-                        roundKey(label: "接听", bg: Color(hex: 0x19A47A), ink: .white,
-                                 action: {
-                                     if call.isGroupCall { call.acceptGroupCall() } else { call.accept() }
-                                 }) {
+                        roundKey(
+                            label: "拒绝",
+                            role: .destructive,
+                            action: { call.reject() }
+                        )
+                        roundKey(
+                            label: "接听",
+                            role: .accept,
+                            action: {
+                                if call.isGroupCall {
+                                    call.acceptGroupCall()
+                                } else {
+                                    call.accept()
+                                }
+                            }
+                        ) {
                             Image(systemName: call.isVideo ? "video.fill" : "phone.fill")
                                 .font(.system(size: 27, weight: .medium))
                         }
@@ -1612,7 +1787,7 @@ struct CallView: View {
     }
 
     private var groupRoomControls: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             dockMicKey
             dockSpeakerKey
             dockInviteKey
@@ -1621,27 +1796,27 @@ struct CallView: View {
             }
             dockHangupKey
         }
-        .padding(.horizontal, 7)
-        .frame(height: 64)
+        .padding(.horizontal, 8)
+        .frame(height: 84)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(
                     RoundedRectangle(
-                        cornerRadius: 30,
+                        cornerRadius: 36,
                         style: .continuous
                     )
                 ),
                 interactive: true,
                 showsEdge: true,
                 clear: false,
-                tint: Color(hex: 0x12161C).opacity(0.56),
-                veilStrength: 0.28
+                tint: Color(hex: 0x12161C).opacity(0.52),
+                veilStrength: 0.26
             )
         }
-        .shadow(color: .black.opacity(0.30), radius: 20, y: 10)
-        .padding(.horizontal, 20)
-        .padding(.top, 14)
-        .padding(.bottom, 24)
+        .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
+        .padding(.horizontal, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 20)
         .frame(maxWidth: .infinity)
         .background(callBottomFalloff)
     }
@@ -1649,8 +1824,7 @@ struct CallView: View {
     private var dockInviteKey: some View {
         dockKey(
             label: Tr("邀请"),
-            bg: Color.white.opacity(0.18),
-            ink: .white,
+            role: .glass,
             accessibilityLabel: Tr("邀请成员加入房间")
         ) {
             showInvite = true
@@ -1685,20 +1859,18 @@ struct CallView: View {
                     .font(pf(12.5, .medium))
                     .lineLimit(1)
             }
-            .foregroundColor(active ? .black : .white.opacity(0.88))
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .background(
-                Capsule().fill(
-                    active ? Color.white : Color.white.opacity(0.14)
-                )
+            .foregroundColor(
+                (active ? CallControlRole.active : CallControlRole.glass).ink
             )
-            .overlay {
-                Capsule()
-                    .stroke(Color.white.opacity(active ? 0 : 0.10), lineWidth: 0.6)
+            .padding(.horizontal, 13)
+            .frame(height: 34)
+            .background {
+                CallControlCapsuleBackground(
+                    role: active ? .active : .glass
+                )
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CallControlPressStyle(scale: 0.95))
     }
 
     private var micKey: some View {
@@ -1706,7 +1878,7 @@ struct CallView: View {
                  symbol: call.muted ? "mic.slash.fill" : "mic.fill",
                  builtin: call.muted ? I.callMicOff : I.callMic,
                  label: call.muted ? "麦克风已关" : "麦克风已开",
-                 engaged: call.muted) { call.toggleMute() }
+                 role: call.muted ? .active : .glass) { call.toggleMute() }
     }
 
     private var dockMicKey: some View {
@@ -1741,10 +1913,9 @@ struct CallView: View {
     private var dockHangupKey: some View {
         dockKey(
             label: call.phase == .active ? Tr("挂断") : Tr("取消"),
-            bg: Color(hex: 0xFA5151),
-            ink: .white,
+            role: .destructive,
             accessibilityLabel: call.phase == .active ? Tr("挂断通话") : Tr("取消通话"),
-            prominent: true
+            primary: true
         ) {
             call.hangup()
         } icon: {
@@ -1760,8 +1931,7 @@ struct CallView: View {
     private var dockCameraKey: some View {
         dockKey(
             label: call.cameraOff ? Tr("打开视频") : Tr("关闭视频"),
-            bg: call.cameraOff ? Color.white : Color.white.opacity(0.18),
-            ink: call.cameraOff ? .black : .white,
+            role: call.cameraOff ? .active : .glass,
             accessibilityLabel: call.cameraOff ? Tr("打开摄像头") : Tr("关闭摄像头"),
             engaged: call.cameraOff
         ) {
@@ -1775,8 +1945,7 @@ struct CallView: View {
     private var dockFlipKey: some View {
         dockKey(
             label: Tr("翻转"),
-            bg: Color.white.opacity(0.18),
-            ink: .white,
+            role: .glass,
             accessibilityLabel: Tr("翻转摄像头")
         ) {
             call.flipCamera()
@@ -1794,63 +1963,51 @@ struct CallView: View {
         engaged: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        let ink: Color = engaged ? .black : .white
+        let role: CallControlRole = engaged ? .active : .glass
         return dockKey(
             label: label,
-            bg: engaged ? Color.white : Color.white.opacity(0.18),
-            ink: ink,
+            role: role,
             accessibilityLabel: label,
             engaged: engaged,
             action: action
         ) {
-            CallIcon(key: key, symbol: symbol, builtin: builtin, size: 24, color: ink)
+            CallIcon(
+                key: key,
+                symbol: symbol,
+                builtin: builtin,
+                size: 24,
+                color: role.ink
+            )
         }
     }
 
     private func dockKey<Icon: View>(
         label: String,
-        bg: Color,
-        ink: Color = .white,
+        role: CallControlRole,
         accessibilityLabel: String,
         engaged: Bool = false,
-        prominent: Bool = false,
+        primary: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> Icon
     ) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 7) {
             Button(action: action) {
                 icon()
-                    .foregroundColor(ink)
-                    .frame(width: 58, height: 58)
-                    .background(Circle().fill(bg))
+                    .foregroundColor(role.ink)
+                    .frame(width: 56, height: 56)
                     .background {
-                        if !engaged && !prominent {
-                            NativeMediaGlassCircleBackground()
-                        }
+                        CallControlCircleBackground(
+                            role: role,
+                            size: 56
+                        )
                     }
-                    .overlay {
-                        Circle()
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.20),
-                                        Color.white.opacity(0.03),
-                                        Color.black.opacity(0.14)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.7
-                            )
-                    }
-                    .shadow(color: Color.black.opacity(0.28), radius: 10, y: 5)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle())
             .accessibilityLabel(Text(accessibilityLabel))
 
             Text(label)
-                .font(pfExact(11.5, prominent ? .semibold : .medium))
-                .foregroundColor(engaged ? .white.opacity(0.96) : .white.opacity(0.76))
+                .font(pfExact(11.5, primary ? .semibold : .medium))
+                .foregroundColor(role.labelInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
         }
@@ -1875,7 +2032,7 @@ struct CallView: View {
                     .padding(.vertical, 6)
                     .overlay(Capsule().stroke(Color.white.opacity(0.75), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle(scale: 0.94))
             Button { call.openMicSettings() } label: {
                 Text(Tr("去开启"))
                     .font(pfExact(13.5, .semibold))
@@ -1884,7 +2041,7 @@ struct CallView: View {
                     .padding(.vertical, 6)
                     .background(Capsule().fill(Color.white))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle(scale: 0.94))
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
@@ -1899,7 +2056,7 @@ struct CallView: View {
                  symbol: call.speakerOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                  builtin: call.speakerOn ? I.callSpeaker : I.callSpeakerOff,
                  label: call.speakerOn ? "扬声器已开" : "扬声器已关",
-                 engaged: call.speakerOn) { call.toggleSpeaker() }
+                 role: call.speakerOn ? .active : .glass) { call.toggleSpeaker() }
 
             .onLongPressGesture(minimumDuration: 0.35) {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -1910,13 +2067,12 @@ struct CallView: View {
 
     private var hangupKey: some View {
         roundKey(label: call.phase == .active ? "挂断" : "取消",
-                 bg: Color(hex: 0xFA5151)) { call.hangup() }
+                 role: .destructive) { call.hangup() }
     }
 
     private var flipKey: some View {
         roundKey(label: "翻转",
-                 bg: Color.white.opacity(0.18),
-                 ink: .white,
+                 role: .glass,
                  action: { call.flipCamera() }) {
             Image(systemName: "arrow.triangle.2.circlepath.camera")
                 .font(.system(size: 26, weight: .medium))
@@ -1925,8 +2081,7 @@ struct CallView: View {
 
     private var cameraKey: some View {
         roundKey(label: call.cameraOff ? "摄像头已关" : "摄像头已开",
-                 bg: call.cameraOff ? Color.white : Color.white.opacity(0.18),
-                 ink: call.cameraOff ? .black : .white,
+                 role: call.cameraOff ? .active : .glass,
                  action: { call.toggleCamera() }) {
             Image(systemName: call.cameraOff ? "video.slash.fill" : "video.fill")
                 .font(.system(size: 26, weight: .medium))
@@ -1934,55 +2089,54 @@ struct CallView: View {
     }
 
     private func roundKey(key: String, symbol: String, builtin: String,
-                          label: String, engaged: Bool,
+                          label: String, role: CallControlRole,
                           action: @escaping () -> Void) -> some View {
-        let ink: Color = engaged ? .black : .white
         return
         roundKey(label: label,
-                 bg: engaged ? Color.white : Color.white.opacity(0.18),
-                 ink: ink,
+                 role: role,
                  action: action) {
-            CallIcon(key: key, symbol: symbol, builtin: builtin, size: 30, color: ink)
+            CallIcon(
+                key: key,
+                symbol: symbol,
+                builtin: builtin,
+                size: 30,
+                color: role.ink
+            )
         }
     }
 
-    private func roundKey(label: String, bg: Color,
+    private func roundKey(label: String, role: CallControlRole,
                           action: @escaping () -> Void) -> some View {
-        roundKey(label: label, bg: bg, ink: .white, action: action) {
-            CallIcon(key: "ui.callHangup", symbol: "phone.down.fill", builtin: I.callHangup, size: 72)
+        roundKey(label: label, role: role, action: action) {
+            CallIcon(
+                key: "ui.callHangup",
+                symbol: "phone.down.fill",
+                builtin: I.callHangup,
+                size: 72,
+                color: role.ink
+            )
         }
     }
 
-    private func roundKey<Icon: View>(label: String, bg: Color, ink: Color,
+    private func roundKey<Icon: View>(label: String, role: CallControlRole,
                                       action: @escaping () -> Void,
                                       @ViewBuilder icon: () -> Icon) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Button(action: action) {
                 icon()
-                    .foregroundColor(ink)
+                    .foregroundColor(role.ink)
                     .frame(width: 72, height: 72)
-                    .background(Circle().fill(bg))
-                    .overlay {
-                        Circle()
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.16),
-                                        Color.white.opacity(0.03),
-                                        Color.black.opacity(0.14)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.8
-                            )
+                    .background {
+                        CallControlCircleBackground(
+                            role: role,
+                            size: 72
+                        )
                     }
-                    .shadow(color: Color.black.opacity(0.28), radius: 12, y: 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle(scale: 0.91))
             Text(label)
                 .font(pfExact(13, .medium))
-                .foregroundColor(.white.opacity(0.78))
+                .foregroundColor(role.labelInk)
         }
     }
 
@@ -1994,12 +2148,16 @@ struct CallView: View {
                 CallIcon(key: "ui.callMinimize", symbol: "rectangle.inset.bottomright.filled",
                          builtin: I.callMinimize, size: 20)
                     .frame(width: 42, height: 42)
-                    .background(Circle().fill(Color.black.opacity(0.16)))
-                    .background(NativeMediaGlassCircleBackground())
-                    .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
+                    .background {
+                        CallControlCircleBackground(
+                            role: .glass,
+                            size: 42,
+                            elevated: false
+                        )
+                    }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle(scale: 0.94))
             .padding(.leading, 16)
 
             Spacer()
@@ -2009,12 +2167,16 @@ struct CallView: View {
             } label: {
                 CallIcon(key: "ui.callAdd", symbol: "plus", builtin: I.callAdd, size: 17)
                     .frame(width: 42, height: 42)
-                    .background(Circle().fill(Color.black.opacity(0.16)))
-                    .background(NativeMediaGlassCircleBackground())
-                    .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
+                    .background {
+                        CallControlCircleBackground(
+                            role: .glass,
+                            size: 42,
+                            elevated: false
+                        )
+                    }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CallControlPressStyle(scale: 0.94))
             .padding(.trailing, 16)
         }
         .overlay {

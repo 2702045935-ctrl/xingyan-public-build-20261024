@@ -177,10 +177,22 @@ require(
     and "private var dockCameraKey" in CALL
     and "private var dockFlipKey" in CALL
     and "callSecondaryPill(" in CALL
+    and "private enum CallControlRole" in CALL
+    and "private struct CallControlCircleBackground" in CALL
+    and "private struct CallControlCapsuleBackground" in CALL
+    and "private struct CallControlPressStyle" in CALL
+    and "CallControlCircleBackground(" in CALL
+    and "CallControlCapsuleBackground(" in CALL
+    and "CallControlPressStyle(" in CALL
+    and "frame(width: 56, height: 56)" in CALL
+    and "frame(width: 72, height: 72)" in CALL
+    and "veilStrength: role.veilStrength" in CALL
+    and ".interactiveSpring(" in CALL
     and "topPill(" not in CALL
     and "RoundedRectangle(cornerRadius: 22, style: .continuous)" in CALL,
-    "voice and video must share one immersive call language with a mode label, "
-    "stable primary controls, secondary actions, readable falloffs and a rounded PiP",
+    "voice and video must share one iOS 27 immersive call language with "
+    "real glass circle/capsule controls, restrained role colors, spring press "
+    "feedback, a mode label, readable falloffs and a rounded PiP",
 )
 require(
     "private var groupLayer" in CALL
