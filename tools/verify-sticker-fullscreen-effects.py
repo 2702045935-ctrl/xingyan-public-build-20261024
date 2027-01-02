@@ -111,14 +111,16 @@ require(
 )
 require(
     "private func playHearts(token: UUID)" in EFFECT
-    and "AnatomicalHeartArt.cgImage" in EFFECT
-    and "AnatomicalHeartArt.loveMoteImage" in EFFECT
-    and "loveEmitter.mask = silhouetteMask" in EFFECT
+    and "IMessageHeartArt.cgImage" in EFFECT
+    and "IMessageHeartArt.loveMoteImage" in EFFECT
+    and "risingHearts.emitterCells" in EFFECT
+    and "risingHearts.emitterPosition" in EFFECT
     and "heartbeat.keyTimes =" in EFFECT
+    and "case .hearts: return 2.80" in EFFECT
     and "private func drawHearts(" in SEND_EFFECTS
-    and "AnatomicalHeartArt.path(in: heartRect)" in SEND_EFFECTS,
-    "the hearts effect must pulse one anatomical heart and animate love "
-    "particles upward from inside its real silhouette",
+    and "Image(uiImage: IMessageHeartArt.image)" in SEND_EFFECTS,
+    "the hearts effect must pulse one glossy Apple Messages-style heart "
+    "and animate small hearts upward across the fullscreen stage",
 )
 require(
     "enum XingyanEmojiArtwork" in ARTWORK

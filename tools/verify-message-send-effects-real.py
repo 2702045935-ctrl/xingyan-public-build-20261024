@@ -19,7 +19,7 @@ EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
 HANDWRITING = (ROOT / "Sources" / "MessageHandwriting.swift").read_text(
     encoding="utf-8"
 )
-HEART = (ROOT / "Sources" / "AnatomicalHeartArt.swift").read_text(
+HEART = (ROOT / "Sources" / "IMessageHeartArt.swift").read_text(
     encoding="utf-8"
 )
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -218,49 +218,72 @@ require(
     "a compact tool rail instead of being confined to the auxiliary pane",
 )
 require(
-    "enum AnatomicalHeartArt" in HEART
+    "enum IMessageHeartArt" in HEART
     and "static let image: UIImage" in HEART
     and "static let cgImage: CGImage" in HEART
     and "static let loveMoteImage: CGImage" in HEART
     and "static func uiPath(in rect: CGRect) -> UIBezierPath" in HEART
-    and "private static func drawVessels(" in HEART
     and "private static func drawBody(" in HEART
-    and "drawVessels(in: context, rect: rect)" not in HEART
-    and "cleft.addCurve(" in HEART
-    and "UIColor(hex: 0xFFD7E2)" in HEART
-    and "heartLayer.contents = AnatomicalHeartArt.cgImage" in EFFECT
-    and "silhouetteMask.path = AnatomicalHeartArt.uiPath(" in EFFECT
-    and "loveEmitter.mask = silhouetteMask" in EFFECT
-    and "Image(uiImage: AnatomicalHeartArt.image)" in SEND
-    and "layer.clip(to: AnatomicalHeartArt.path(in: heartRect))" in SEND,
-    "the replayable heart effect must use one luminous, stylized heart with "
-    "a soft inner cleft instead of a medical-looking organ, plus a "
-    "silhouette-masked stream of rising affection particles",
+    and "drawVessels" not in HEART
+    and "0.070, 0.350" in HEART
+    and "0.930, 0.350" in HEART
+    and "glossyArc" in HEART
+    and "format.scale = 3" in HEART
+    and "UIColor(hex: 0xFF4665)" in HEART
+    and "UIColor(hex: 0x790022)" in HEART
+    and "AnatomicalHeartArt" not in HEART
+    and "AnatomicalHeartArt" not in EFFECT
+    and "AnatomicalHeartArt" not in SEND
+    and "heartLayer.contents = IMessageHeartArt.cgImage" in EFFECT
+    and "IMessageHeartArt.loveMoteImage" in EFFECT
+    and "risingHearts.emitterCells = moteSpecs.map" in EFFECT
+    and "heartbeat.values = [" in EFFECT
+    and "case .hearts: return 2.80" in EFFECT
+    and "Image(uiImage: IMessageHeartArt.image)" in SEND
+    and "heartRect.height * 1.22" in SEND,
+    "the replayable heart effect must match Apple Messages: a symmetrical "
+    "glossy red heart with dimensional shading, a double-beat entrance and "
+    "small hearts rising freely above it instead of an anatomical or "
+    "silhouette-clipped treatment",
 )
 require(
-    "private func burstFirework(" in EFFECT
+    "private enum FireworkShellStyle: Equatable" in EFFECT
+    and "case peony" in EFFECT
+    and "case chrysanthemum" in EFFECT
+    and "case willow" in EFFECT
+    and "case ring" in EFFECT
+    and "case palm" in EFFECT
+    and "case crossette" in EFFECT
+    and "case strobe" in EFFECT
+    and "case doubleShell" in EFFECT
+    and "case heart" in EFFECT
+    and "case saturn" in EFFECT
+    and "private func burstFirework(" in EFFECT
     and "control: CGPoint" in EFFECT
     and "path.addQuadCurve(" in EFFECT
     and "follow.path = path.cgPath" in EFFECT
     and "flash.type = .radial" in EFFECT
-    and "style == 1" in EFFECT
-    and "isWillow" in EFFECT
-    and "case .firework: return 8.0" in EFFECT
-    and "for sequence in 0..<16" in EFFECT
-    and "let accent = palette[" in EFFECT
-    and "let accentSpark = particleCell(" in EFFECT
-    and "emitter.emitterCells = [\n"
-        "            primary,\n"
-        "            accentSpark,\n"
-        "            ember,\n"
-        "            haze\n"
-        "        ]" in EFFECT
+    and "case .firework: return 10.65" in EFFECT
+    and "addVeil(strength: 0.30, duration: 10.48)" in EFFECT
+    and "let volleys: [" in EFFECT
+    and "for sequence in 0..<volleys.count" in EFFECT
+    and "x: bounds.width * shell.x" in EFFECT
+    and "y: bounds.height * shell.y" in EFFECT
+    and "let flightDuration = 0.34" in EFFECT
+    and "for index in 0..<8" in EFFECT
+    and "private func burstShapeFirework(" in EFFECT
+    and "case .heart:" in EFFECT
+    and "case .saturn:" in EFFECT
+    and "let count = 40" in EFFECT
+    and "min(bounds.width, bounds.height) * 0.35" in EFFECT
     and "let accentColors: [Color] = [" in SEND
-    and "radius * q * q * 0.48" in SEND,
-    "long-press fireworks must launch along a curved flight path with a "
-    "following smoke and spark trail, radial flash, multi-color paired "
-    "ring and willow bursts, gravity-driven embers and an eight-second "
-    "multi-volley sequence",
+    and "radius * q * q * 0.56" in SEND
+    and "size.height * 0.54" in SEND
+    and "if style == 4" in SEND,
+    "long-press fireworks must be a full-screen 10.65-second show with "
+    "curved rocket trails and distinct peony, chrysanthemum, willow, ring, "
+    "palm, crossette, strobe, double-shell, heart and Saturn shells, each "
+    "with physical gravity, fading embers and its own preview silhouette",
 )
 require(
     "enum MessageSendEffectStore" in SEND

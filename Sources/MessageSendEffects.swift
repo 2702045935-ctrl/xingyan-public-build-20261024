@@ -1879,14 +1879,14 @@ private struct SendEffectThumbnailArtwork: View {
         in size: CGSize
     ) {
         let pulse = 0.985 + 0.022 * sin(phase * .pi * 4)
-        let heartHeight = min(
-            size.height * 0.72,
-            size.width * 0.70
+        let heartWidth = min(
+            size.width * 0.64,
+            size.height * 0.58
         ) * pulse
-        let heartWidth = heartHeight * 240 / 280
+        let heartHeight = heartWidth * 224 / 240
         let heartRect = CGRect(
             x: size.width * 0.50 - heartWidth / 2,
-            y: size.height * 0.51 - heartHeight / 2,
+            y: size.height * 0.54 - heartHeight / 2,
             width: heartWidth,
             height: heartHeight
         )
@@ -1907,47 +1907,45 @@ private struct SendEffectThumbnailArtwork: View {
         }
 
         let resolvedHeart = context.resolve(
-            Image(uiImage: AnatomicalHeartArt.image)
+            Image(uiImage: IMessageHeartArt.image)
         )
         context.draw(resolvedHeart, in: heartRect)
 
-        context.drawLayer { layer in
-            layer.clip(to: AnatomicalHeartArt.path(in: heartRect))
-            for index in 0..<16 {
-                let seed = CGFloat(index)
-                let rise = (
-                    phase * 1.55
-                        + seed / 16
-                ).truncatingRemainder(dividingBy: 1)
-                let x = heartRect.midX
-                    + sin(rise * .pi * 4.2 + seed * 0.73)
-                    * heartRect.width * 0.22
-                let y = heartRect.maxY
-                    - rise * heartRect.height * 0.92
-                let side = heartRect.width
-                    * (0.028 + 0.012 * (0.5 + 0.5 * sin(seed * 1.7)))
-                let mote = Self.heartPath(
-                    center: CGPoint(x: x, y: y),
-                    side: side
-                )
-                let warm = index.isMultiple(of: 3)
-                layer.fill(
-                    mote,
-                    with: .color(
-                        (warm
-                         ? Color(hex: 0xFFE4A8)
-                         : Color(hex: 0xFFB2CC))
-                            .opacity(
-                                Double(
-                                    0.38
-                                        + 0.34
-                                        * (0.5 + 0.5
-                                           * sin(seed + phase * 8))
-                                )
+        for index in 0..<16 {
+            let seed = CGFloat(index)
+            let rise = (
+                phase * 1.45
+                    + seed / 16
+            ).truncatingRemainder(dividingBy: 1)
+            let x = heartRect.midX
+                + sin(rise * .pi * 3.2 + seed * 0.73)
+                * heartRect.width * 0.34
+            let y = heartRect.midY
+                + heartRect.height * 0.10
+                - rise * heartRect.height * 1.22
+            let side = heartRect.width
+                * (0.046 + 0.022 * (0.5 + 0.5 * sin(seed * 1.7)))
+            let mote = Self.heartPath(
+                center: CGPoint(x: x, y: y),
+                side: side
+            )
+            let warm = index.isMultiple(of: 3)
+            context.fill(
+                mote,
+                with: .color(
+                    (warm
+                     ? Color(hex: 0xFF8299)
+                     : Color(hex: 0xF32654))
+                        .opacity(
+                            Double(
+                                0.34
+                                    + 0.44
+                                    * (0.5 + 0.5
+                                       * sin(seed + phase * 8))
                             )
-                    )
+                        )
                 )
-            }
+            )
         }
 
         drawSparkle(
@@ -2038,41 +2036,66 @@ private struct SendEffectThumbnailArtwork: View {
         in size: CGSize
     ) {
         let accentColors: [Color] = [
-            Color(hex: 0x63E7FF),
-            Color(hex: 0xFF74B8),
-            Color(hex: 0xFFD36B),
-            Color(hex: 0x87F2B5),
-            Color(hex: 0xFF8B72)
+            Color(hex: 0xFF4164),
+            Color(hex: 0xFFC857),
+            Color(hex: 0xA56BFF),
+            Color(hex: 0x4CD7B5),
+            Color(hex: 0x58B8FF),
+            Color(hex: 0xFF8A4C),
+            Color(hex: 0xDDE6F5)
         ]
-        let bursts: [(CGPoint, CGFloat, Color, Int)] = [
+        let bursts: [(
+            center: CGPoint,
+            delay: CGFloat,
+            color: Color,
+            accent: Color,
+            style: Int
+        )] = [
             (
-                CGPoint(x: size.width * 0.29, y: size.height * 0.34),
+                CGPoint(x: size.width * 0.16, y: size.height * 0.29),
                 0.00,
-                Color(hex: 0xFFD36B),
+                accentColors[1],
+                accentColors[5],
                 0
             ),
             (
-                CGPoint(x: size.width * 0.70, y: size.height * 0.27),
-                0.26,
-                Color(hex: 0xFF71B4),
+                CGPoint(x: size.width * 0.84, y: size.height * 0.25),
+                0.20,
+                accentColors[2],
+                accentColors[4],
                 1
             ),
             (
-                CGPoint(x: size.width * 0.49, y: size.height * 0.43),
-                0.52,
-                Color(hex: 0x63E7FF),
+                CGPoint(x: size.width * 0.49, y: size.height * 0.42),
+                0.42,
+                accentColors[1],
+                accentColors[6],
                 2
+            ),
+            (
+                CGPoint(x: size.width * 0.26, y: size.height * 0.53),
+                0.62,
+                accentColors[3],
+                accentColors[4],
+                3
+            ),
+            (
+                CGPoint(x: size.width * 0.73, y: size.height * 0.49),
+                0.82,
+                accentColors[0],
+                accentColors[5],
+                4
             )
         ]
         for (burstIndex, item) in bursts.enumerated() {
-            let p = (phase + item.1)
+            let p = (phase + item.delay)
                 .truncatingRemainder(dividingBy: 1)
-            let launchEnd: CGFloat = 0.17
+            let launchEnd: CGFloat = 0.18
             if p < launchEnd {
                 let t = p / launchEnd
                 let start = CGPoint(
-                    x: item.0.x
-                        + (item.0.x < size.width * 0.5
+                    x: item.center.x
+                        + (item.center.x < size.width * 0.5
                             ? -size.width * 0.07
                             : size.width * 0.06),
                     y: size.height
@@ -2080,10 +2103,10 @@ private struct SendEffectThumbnailArtwork: View {
                 var trail = Path()
                 trail.move(to: start)
                 trail.addQuadCurve(
-                    to: item.0,
+                    to: item.center,
                     control: CGPoint(
-                        x: item.0.x
-                            + (item.0.x < size.width * 0.5
+                        x: item.center.x
+                            + (item.center.x < size.width * 0.5
                                 ? -size.width * 0.12
                                 : size.width * 0.10),
                         y: size.height * 0.68
@@ -2092,15 +2115,15 @@ private struct SendEffectThumbnailArtwork: View {
                 context.stroke(
                     trail.trimmedPath(from: 0, to: t),
                     with: .color(
-                        item.2.opacity(0.86)
+                        item.color.opacity(0.90)
                     ),
-                    lineWidth: 1.6
+                    lineWidth: 1.4
                 )
                 let head = CGPoint(
                     x: start.x
-                        + (item.0.x - start.x) * t,
+                        + (item.center.x - start.x) * t,
                     y: start.y
-                        + (item.0.y - start.y) * t
+                        + (item.center.y - start.y) * t
                 )
                 context.fill(
                     Path(
@@ -2117,104 +2140,145 @@ private struct SendEffectThumbnailArtwork: View {
             }
 
             let q = (p - launchEnd) / (1 - launchEnd)
-            let radius = size.width * (0.035 + q * 0.31)
-            let fade = Double(max(0.10, 1 - q * 0.88))
+            let radius = size.width * (0.032 + q * 0.31)
+            let fade = Double(max(0.06, 1 - q * 0.94))
             context.drawLayer { layer in
                 layer.addFilter(.blur(radius: 5))
                 layer.fill(
                     Path(ellipseIn: CGRect(
-                        x: item.0.x - radius * 0.34,
-                        y: item.0.y - radius * 0.34,
+                        x: item.center.x - radius * 0.34,
+                        y: item.center.y - radius * 0.34,
                         width: radius * 0.68,
                         height: radius * 0.68
                     )),
-                    with: .color(item.2.opacity(0.46 * fade))
+                    with: .color(item.color.opacity(0.42 * fade))
                 )
             }
-            let style = item.3
-            let accent = accentColors[
-                (burstIndex * 2 + 1) % accentColors.count
-            ]
-            let rayCount = style == 1 ? 14 : 20
+            let accent = item.accent
+            let rayCount = item.style == 1 ? 40 : 24
+            if item.style == 4 {
+                for index in 0..<32 {
+                    let angle = CGFloat(index) * .pi * 2 / 32
+                    let sine = sin(angle)
+                    let x: CGFloat = 16 * sine * sine * sine
+                    let y: CGFloat = 13 * cos(angle)
+                        - 5 * cos(angle * 2)
+                        - 2 * cos(angle * 3)
+                        - cos(angle * 4)
+                    let target = CGPoint(
+                        x: item.center.x
+                            + x / 16 * radius * 0.62,
+                        y: item.center.y
+                            - y / 17 * radius * 0.60
+                            + radius * q * q * 0.10
+                    )
+                    let start = CGPoint(
+                        x: item.center.x + x / 16 * radius * 0.16,
+                        y: item.center.y - y / 17 * radius * 0.16
+                    )
+                    var line = Path()
+                    line.move(to: start)
+                    line.addLine(to: target)
+                    context.stroke(
+                        line,
+                        with: .color(
+                            (index.isMultiple(of: 4)
+                                ? Color.white
+                                : (index.isMultiple(of: 2)
+                                    ? item.color
+                                    : accent))
+                                .opacity(fade)
+                        ),
+                        lineWidth: index.isMultiple(of: 4) ? 1.35 : 0.85
+                    )
+                    context.fill(
+                        Path(ellipseIn: CGRect(
+                            x: target.x - 1.2,
+                            y: target.y - 1.2,
+                            width: 2.4,
+                            height: 2.4
+                        )),
+                        with: .color(accent.opacity(fade * 0.9))
+                    )
+                }
+                continue
+            }
             for ray in 0..<rayCount {
                 let angle = CGFloat(ray) * .pi * 2
                     / CGFloat(rayCount)
                     + CGFloat(burstIndex) * 0.18
-                let inner = radius * (style == 1 ? 0.48 : 0.22)
+                let inner: CGFloat
                 let outer: CGFloat
-                if style == 1 {
+                let gravity: CGFloat
+                switch item.style {
+                case 1:
+                    inner = radius * 0.82
                     outer = radius
-                } else {
+                        * (0.98 + CGFloat(ray % 3) * 0.025)
+                    gravity = radius * q * q * 0.05
+                case 2:
+                    inner = radius * 0.12
                     outer = radius
-                        * (
-                            0.80
-                                + CGFloat((ray * 7) % 5)
-                                * 0.055
-                        )
+                        * (0.82 + CGFloat((ray * 7) % 5) * 0.05)
+                    gravity = radius * q * q * 0.56
+                case 3:
+                    let innerShell = ray.isMultiple(of: 3)
+                    inner = innerShell ? radius * 0.28 : radius * 0.10
+                    outer = innerShell
+                        ? radius * 0.58
+                        : radius * 1.04
+                    gravity = radius * q * q * 0.10
+                default:
+                    inner = radius * 0.16
+                    outer = radius
+                        * (0.80 + CGFloat((ray * 7) % 5) * 0.055)
+                    gravity = radius * q * q * 0.10
                 }
-                let gravity: CGFloat = style == 2
-                    ? radius * q * q * 0.48
-                    : radius * q * q * 0.08
                 let end = CGPoint(
-                    x: item.0.x + cos(angle) * outer,
-                    y: item.0.y + sin(angle) * outer + gravity
+                    x: item.center.x + cos(angle) * outer,
+                    y: item.center.y + sin(angle) * outer + gravity
                 )
                 let mid = CGPoint(
-                    x: item.0.x
-                        + cos(angle) * outer * 0.64,
-                    y: item.0.y
-                        + sin(angle) * outer * 0.64
+                    x: item.center.x
+                        + cos(angle) * outer * 0.62,
+                    y: item.center.y
+                        + sin(angle) * outer * 0.62
                         + gravity * 0.34
                 )
                 var line = Path()
                 line.move(to: CGPoint(
-                    x: item.0.x + cos(angle) * inner,
-                    y: item.0.y + sin(angle) * inner
+                    x: item.center.x + cos(angle) * inner,
+                    y: item.center.y + sin(angle) * inner
                 ))
-                line.addQuadCurve(
-                    to: end,
-                    control: mid
-                )
+                line.addQuadCurve(to: end, control: mid)
                 context.stroke(
                     line,
                     with: .color(
-                        (
-                            ray.isMultiple(of: 4)
-                                ? Color.white
-                                : (
-                                    ray.isMultiple(of: 2)
-                                        ? item.2
-                                        : accent
-                                )
-                        )
+                        (ray.isMultiple(of: 5)
+                            ? Color.white
+                            : (ray.isMultiple(of: 2)
+                                ? item.color
+                                : accent))
                             .opacity(fade)
                     ),
-                    lineWidth: ray.isMultiple(of: 4)
-                        ? 1.75
-                        : 0.95
+                    lineWidth: ray.isMultiple(of: 5) ? 1.7 : 0.9
                 )
                 if ray.isMultiple(of: 3) {
                     context.fill(
-                        Path(
-                            ellipseIn: CGRect(
-                                x: end.x - 1.2,
-                                y: end.y - 1.2,
-                                width: 2.4,
-                                height: 2.4
-                            )
-                        ),
-                        with: .color(
-                            accent.opacity(
-                                fade * 0.72
-                            )
-                        )
+                        Path(ellipseIn: CGRect(
+                            x: end.x - 1.2,
+                            y: end.y - 1.2,
+                            width: 2.4,
+                            height: 2.4
+                        )),
+                        with: .color(accent.opacity(fade * 0.76))
                     )
                 }
             }
             context.fill(
                 Path(ellipseIn: CGRect(
-                    x: item.0.x - 2,
-                    y: item.0.y - 2,
+                    x: item.center.x - 2.2,
+                    y: item.center.y - 2.2,
                     width: 4,
                     height: 4
                 )),
@@ -3121,11 +3185,11 @@ private struct SendEffectPreviewArtwork: View {
                 }
             case .screen(.hearts):
                 let pulse = 0.985 + 0.022 * sin(phase * .pi * 4)
-                let heartHeight = min(
-                    size.height * 0.72,
-                    size.width * 0.70
+                let heartWidth = min(
+                    size.width * 0.64,
+                    size.height * 0.58
                 ) * pulse
-                let heartWidth = heartHeight * 240 / 280
+                let heartHeight = heartWidth * 224 / 240
                 let heartRect = CGRect(
                     x: center.x - heartWidth / 2,
                     y: center.y - heartHeight / 2,
@@ -3145,46 +3209,42 @@ private struct SendEffectPreviewArtwork: View {
                     )
                 }
                 let resolvedHeart = context.resolve(
-                    Image(uiImage: AnatomicalHeartArt.image)
+                    Image(uiImage: IMessageHeartArt.image)
                 )
                 context.draw(resolvedHeart, in: heartRect)
-                context.drawLayer { layer in
-                    layer.clip(
-                        to: AnatomicalHeartArt.path(in: heartRect)
+                for index in 0..<14 {
+                    let seed = CGFloat(index)
+                    let rise = (
+                        phase * 1.45 + seed / 14
+                    ).truncatingRemainder(dividingBy: 1)
+                    let wave = sin(
+                        rise * .pi * 3.2 + seed * 0.73
                     )
-                    for index in 0..<14 {
-                        let seed = CGFloat(index)
-                        let rise = (
-                            phase * 1.55 + seed / 14
-                        ).truncatingRemainder(dividingBy: 1)
-                        let wave = sin(
-                            rise * .pi * 4.2 + seed * 0.73
+                    let x: CGFloat = heartRect.midX
+                        + wave * heartRect.width * 0.34
+                    let y = heartRect.midY
+                        + heartRect.height * 0.10
+                        - rise * heartRect.height * 1.22
+                    let sideWave: CGFloat = 0.5
+                        + 0.5 * sin(seed * 1.7)
+                    let side: CGFloat = heartRect.width
+                        * (0.046 + 0.022 * sideWave)
+                    let mote = SendEffectThumbnailArtwork.heartPath(
+                        center: CGPoint(x: x, y: y),
+                        side: side
+                    )
+                    let baseColor = index.isMultiple(of: 3)
+                        ? Color(hex: 0xFF8299)
+                        : Color(hex: 0xF32654)
+                    let pulse: CGFloat = 0.5
+                        + 0.5 * sin(seed + phase * 8)
+                    let alpha = Double(0.34 + 0.44 * pulse)
+                    context.fill(
+                        mote,
+                        with: .color(
+                            baseColor.opacity(alpha)
                         )
-                        let x: CGFloat = heartRect.midX
-                            + wave * heartRect.width * 0.22
-                        let y: CGFloat = heartRect.maxY
-                            - rise * heartRect.height * 0.92
-                        let sideWave: CGFloat = 0.5
-                            + 0.5 * sin(seed * 1.7)
-                        let side: CGFloat = heartRect.width
-                            * (0.028 + 0.012 * sideWave)
-                        let mote = SendEffectThumbnailArtwork.heartPath(
-                            center: CGPoint(x: x, y: y),
-                            side: side
-                        )
-                        let baseColor = index.isMultiple(of: 3)
-                            ? Color(hex: 0xFFE4A8)
-                            : Color(hex: 0xFFB2CC)
-                        let pulse: CGFloat = 0.5
-                            + 0.5 * sin(seed + phase * 8)
-                        let alpha = Double(0.38 + 0.34 * pulse)
-                        layer.fill(
-                            mote,
-                            with: .color(
-                                baseColor.opacity(alpha)
-                            )
-                        )
-                    }
+                    )
                 }
             case .screen(.lasers):
                 let edges = [
@@ -3213,36 +3273,123 @@ private struct SendEffectPreviewArtwork: View {
                 }
             case .screen(.firework):
                 let bursts = [
-                    CGPoint(x: size.width * 0.28, y: size.height * 0.34),
-                    CGPoint(x: size.width * 0.72, y: size.height * 0.30)
+                    (
+                        CGPoint(x: size.width * 0.18, y: size.height * 0.31),
+                        Color(hex: 0xFFD66B),
+                        Color(hex: 0xFF8A4C),
+                        0
+                    ),
+                    (
+                        CGPoint(x: size.width * 0.82, y: size.height * 0.27),
+                        Color(hex: 0xB083FF),
+                        Color(hex: 0x76C9FF),
+                        1
+                    ),
+                    (
+                        CGPoint(x: size.width * 0.48, y: size.height * 0.42),
+                        Color(hex: 0xFFD66B),
+                        Color(hex: 0xFFF0C5),
+                        2
+                    ),
+                    (
+                        CGPoint(x: size.width * 0.25, y: size.height * 0.54),
+                        Color(hex: 0x66E1C2),
+                        Color(hex: 0x76C9FF),
+                        3
+                    ),
+                    (
+                        CGPoint(x: size.width * 0.73, y: size.height * 0.50),
+                        Color(hex: 0xFF5675),
+                        Color(hex: 0xFFA0B6),
+                        4
+                    )
                 ]
-                for (burstIndex, burst) in bursts.enumerated() {
+                for (burstIndex, item) in bursts.enumerated() {
+                    let burst = item.0
+                    let color = item.1
+                    let accent = item.2
+                    let style = item.3
                     let p = (phase + CGFloat(burstIndex) * 0.28)
                         .truncatingRemainder(dividingBy: 1)
-                    let radius = 18 + p * 58
-                    for ray in 0..<16 {
-                        let angle = CGFloat(ray) * .pi * 2 / 16
-                        let inner = radius * 0.46
+                    let radius = 16 + p * 64
+                    let fade = Double(max(0.06, 1 - p * 0.90))
+                    if style == 4 {
+                        for ray in 0..<30 {
+                            let angle = CGFloat(ray) * .pi * 2 / 30
+                            let sine = sin(angle)
+                            let x: CGFloat = 16 * sine * sine * sine
+                            let y: CGFloat = 13 * cos(angle)
+                                - 5 * cos(angle * 2)
+                                - 2 * cos(angle * 3)
+                                - cos(angle * 4)
+                            let target = CGPoint(
+                                x: burst.x + x / 16 * radius * 0.62,
+                                y: burst.y - y / 17 * radius * 0.60
+                            )
+                            var path = Path()
+                            path.move(to: burst)
+                            path.addLine(to: target)
+                            context.stroke(
+                                path,
+                                with: .color(
+                                    (ray.isMultiple(of: 3)
+                                        ? Color.white
+                                        : (ray.isMultiple(of: 2)
+                                            ? color
+                                            : accent))
+                                        .opacity(fade)
+                                ),
+                                lineWidth: 1.4
+                            )
+                        }
+                        continue
+                    }
+                    for ray in 0..<24 {
+                        let angle = CGFloat(ray) * .pi * 2 / 24
+                        let inner: CGFloat
+                        let outer: CGFloat
+                        let gravity: CGFloat
+                        switch style {
+                        case 1:
+                            inner = radius * 0.82
+                            outer = radius
+                            gravity = radius * p * p * 0.05
+                        case 2:
+                            inner = radius * 0.14
+                            outer = radius * 0.94
+                            gravity = radius * p * p * 0.54
+                        case 3:
+                            let innerShell = ray.isMultiple(of: 3)
+                            inner = innerShell
+                                ? radius * 0.26
+                                : radius * 0.10
+                            outer = innerShell
+                                ? radius * 0.58
+                                : radius
+                            gravity = radius * p * p * 0.10
+                        default:
+                            inner = radius * 0.18
+                            outer = radius * 0.94
+                            gravity = radius * p * p * 0.10
+                        }
                         var path = Path()
                         path.move(to: CGPoint(
                             x: burst.x + cos(angle) * inner,
                             y: burst.y + sin(angle) * inner
                         ))
                         path.addLine(to: CGPoint(
-                            x: burst.x + cos(angle) * radius,
-                            y: burst.y + sin(angle) * radius
+                            x: burst.x + cos(angle) * outer,
+                            y: burst.y + sin(angle) * outer + gravity
                         ))
                         context.stroke(
                             path,
                             with: .color(
                                 (ray.isMultiple(of: 2)
-                                    ? Color(hex: 0xFFD66B)
-                                    : Color(hex: 0x76C9FF))
-                                    .opacity(
-                                        Double(0.76 * (1 - p * 0.72))
-                                    )
+                                    ? color
+                                    : accent)
+                                    .opacity(fade)
                             ),
-                            lineWidth: 2
+                            lineWidth: ray.isMultiple(of: 5) ? 2 : 1.25
                         )
                     }
                 }
