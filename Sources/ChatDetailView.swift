@@ -2975,7 +2975,7 @@ struct ChatDetailView: View {
         case "asr":
             transcribeMessage(m)
         case "speak":
-            Speaker.shared.speak(readableText(m))
+            Speaker.shared.speakAutomatically(readableText(m))
             app.show(Tr("正在朗读…"))
         case "copy":
             UIPasteboard.general.string = m.kindName == "text" ? m.body : "[" + m.kindName + "]"
